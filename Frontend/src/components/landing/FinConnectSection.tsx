@@ -21,6 +21,9 @@ import {
   type LucideIcon,
 } from "lucide-react"
 
+import { useNavigate } from "react-router-dom"
+
+import { getAccessToken } from "../../services/api"
 import { listSiteImages, type SiteImageSlot } from "../../services/siteImages"
 
 import {
@@ -1037,6 +1040,7 @@ function FinCarousel({
 // ---------------------------------------------------------------------------
 
 export default function FinConnectSection() {
+  const navigate = useNavigate()
   const [area, setArea] = useState<FinAreaId | null>(null)
   const triggerRef = useRef<HTMLElement | null>(null)
   const sectionRef = useRef<HTMLElement>(null)
@@ -1077,6 +1081,11 @@ export default function FinConnectSection() {
   }, [])
 
   const openArea = (id: FinAreaId, trigger: HTMLElement) => {
+    // Visitors who are not logged in are sent to the login page instead.
+    if (!getAccessToken()) {
+      navigate("/login")
+      return
+    }
     triggerRef.current = trigger
     setArea(id)
   }
