@@ -20,7 +20,7 @@ export interface Program {
 export interface BackendApplication {
   id: string;
   user_id: string;
-  program_id: string;
+  program_id: string | null;
   program_name: string;
   status: string;
   resume_filename: string | null;
@@ -108,11 +108,15 @@ export interface NotificationPreferences {
   opportunity_alerts: boolean;
 }
 
-export function listPrograms(search = "", category = "All", status = "open") {
+export function listPrograms(search = "", category = "All", status = "open", page?: { limit: number; offset: number }) {
   const params = new URLSearchParams();
   if (search.trim()) params.set("search", search.trim());
   if (category !== "All") params.set("category", category);
   if (status !== "open") params.set("status", status);
+  if (page) {
+    params.set("limit", String(page.limit));
+    params.set("offset", String(page.offset));
+  }
   const query = params.size ? `?${params}` : "";
   return apiRequest<Program[]>(`/api/programs${query}`);
 }

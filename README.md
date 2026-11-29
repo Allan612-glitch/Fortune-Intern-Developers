@@ -11,6 +11,7 @@ The project includes a FastAPI backend, PostgreSQL database, Alembic migrations,
 - Ghana-focused university and company selections
 - Internship program catalog with search and filtering
 - Application submission with resume upload
+- Work-and-study registration for signed-in students, with account-owned submission history
 - Application history and status tracking
 - Frontend-only GHS 4 application fee display
 - Personalized user dashboard
@@ -139,7 +140,12 @@ CORS_ORIGINS=http://localhost:5500,http://127.0.0.1:5500
 RESEND_API_KEY=re_your_resend_api_key
 RESEND_FROM_EMAIL=noreply@your-verified-domain.com
 TURNSTILE_SECRET_KEY=your_cloudflare_turnstile_secret_key
+SITE_IMAGES_BASE_URL=https://your-public-backend-domain
 ```
+
+Set `SITE_IMAGES_BASE_URL` to the public HTTPS backend origin for landing-page
+image uploads. Apply the latest migration and allow that origin in the
+frontend's `img-src` CSP; the production backend domain is already allowed.
 
 `JWT_SECRET` must be at least 32 characters. The backend will refuse to start with the example placeholder or an insecure short value.
 Account deletion disables access immediately and retains account data for 30 days before scheduled permanent deletion. Configure `CRON_SECRET` in the production deployment; the daily Vercel Cron job uses it to authenticate the cleanup endpoint. Run the database migration after deployment so the deletion schedule can be stored.
@@ -158,6 +164,10 @@ Create the PostgreSQL database and user referenced by `DATABASE_URL`, then run m
 ```
 
 The migrations create the users, profiles, programs, applications, notifications, mentors, mentorships, announcements, founding-member registry, shared chapter directory, chapter applications, admin role, moderation flags, and registration-verification support tables. The latest migrations add lookup indexes, preserve existing application rows even if they contain active duplicates, and add login-failure counts to the rate-limit buckets. The privacy-retention migration adds consent records, date of birth on applications, program-cycle closure timestamps, and persistent letter references. The founding-member migration seeds the public founding team registry; only administrators can create, edit, or delete its records. The chapters page reads chapters and executive boards from the shared database directory rather than browser storage; when the directory is empty, the first administrator visit initializes it from the starter directory. Only administrators can save directory changes. Chapter position applications are tied to the signed-in account; only administrators can review submissions and update their status. The daily scheduled maintenance job closes programs when their application deadline has passed. Application records and uploaded resumes are purged three years after that recorded closure; consent logs are retained until three years after account deletion. Application submissions are checked in the API and serialized with a PostgreSQL transaction-scoped advisory lock so concurrent API requests cannot create a duplicate for the same user and program. The profile index remains unique and the migration stops if duplicate profiles need manual review.
+
+Personal internship applications are not tied to a program listing and are purged three years after submission. Active personal applications are checked for duplicates per applicant and company; applying to a different company remains possible. Apply the latest migration before accepting personal applications.
+
+Work-and-study registrations are stored by `POST /api/work-study` and can be retrieved by the signed-in student at `GET /api/work-study/mine`; `GET /api/work-study` and the read-only registration list in the staff Applications workspace are limited to staff with applications access. Registration records and their consent timestamps are deleted with the account. No payment is collected for work-and-study registration. Internship application CVs are optional; when supplied, the application API accepts only PDF files of at most 5 MiB. Profile documents and supervisor assessments retain their existing upload rules.
 
 ## Run the Backend
 
@@ -184,6 +194,8 @@ npm run dev
 ```
 
 Set `VITE_TURNSTILE_SITE_KEY` in `Frontend/.env.local` for signup and elevated-risk login challenges. Vite proxies `/api` requests to `http://127.0.0.1:8000` by default. Set `API_PROXY_TARGET` to change the development backend address. When the frontend and backend are hosted separately, set the frontend build variable `VITE_API_URL` to the backend origin and include the frontend origin in backend `CORS_ORIGINS`.
+
+Internship application payment is temporarily bypassed by default, including in production builds; applications are submitted to the backend without collecting a fee. To re-enable the existing Paystack checkout, set the frontend build variable `VITE_APPLICATION_CHECKOUT_ENABLED=true`, configure `VITE_PAYSTACK_PUBLIC_KEY` and the matching backend `PAYSTACK_SECRET_KEY`, then rebuild and deploy the frontend. The application API does not enforce or link payment verification, so this frontend setting is not a payment-enforcement mechanism.
 
 ## Admin Access
 
@@ -252,11 +264,10 @@ node -e "const fs=require('fs'); const html=fs.readFileSync('Frontend/index.html
 
 ## Current Development Notes
 
-- Payment is currently a frontend-only GHS 4 display. No payment provider or backend payment processing is connected.
+- Internship checkout is temporarily bypassed by default. When re-enabled, Paystack verification is recorded in the finance ledger; application creation remains separate and does not enforce or link a verified payment. Refund automation is not implemented.
 - Registration requires an email OTP sent through Resend before the account is created.
 - Mentor approval is required before a mentor appears in the public mentor directory.
 - Application status changes are controlled by admins.
-- Payment is reported by the frontend's Paystack callback; the backend does not verify or persist payment status.
-- Profile experience, skills, CGPA, documents, and the application applicant/academic details are persisted by the backend. Profile name/username editing and payment verification are not supported.
+- Profile experience, skills, CGPA, documents, and the application applicant/academic details are persisted by the backend. Profile name/username editing is not supported.
 - Profile and resume documents use the configured Cloudflare R2 bucket. Document uploads require the R2 settings in `.env`.
 - Email verification codes can be resent for pending registrations, with a 60-second cooldown.
