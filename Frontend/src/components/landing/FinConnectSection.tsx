@@ -21,7 +21,7 @@ import {
   type LucideIcon,
 } from "lucide-react"
 
-import { useNavigate } from "react-router-dom"
+import { useLocation, useNavigate } from "react-router-dom"
 
 import { getAccessToken } from "../../services/api"
 import { listSiteImages, type SiteImageSlot } from "../../services/siteImages"
@@ -1039,9 +1039,35 @@ function FinCarousel({
 // The landing page section
 // ---------------------------------------------------------------------------
 
+// Remembers which slide a logged-out visitor clicked, for this browser tab only,
+// so its window can open when login sends them back to this section.
+const PENDING_AREA_KEY = "fin_connect_pending_area"
+
+function readPendingArea(hash: string): FinAreaId | null {
+  try {
+    const saved = sessionStorage.getItem(PENDING_AREA_KEY)
+    const known = finDoorways.some((doorway) => doorway.id === saved)
+    // Only open it when they were sent back here (#fin-connect) and are logged in.
+    if (known && hash === "#fin-connect" && getAccessToken()) return saved as FinAreaId
+  } catch {
+    /* Storage can be blocked; the visitor just clicks the slide again. */
+  }
+  return null
+}
+
 export default function FinConnectSection() {
   const navigate = useNavigate()
-  const [area, setArea] = useState<FinAreaId | null>(null)
+  const location = useLocation()
+  const [area, setArea] = useState<FinAreaId | null>(() => readPendingArea(location.hash))
+
+  // The saved slide is used once, then forgotten.
+  useEffect(() => {
+    try {
+      sessionStorage.removeItem(PENDING_AREA_KEY)
+    } catch {
+      /* Nothing to clear. */
+    }
+  }, [])
   const triggerRef = useRef<HTMLElement | null>(null)
   const sectionRef = useRef<HTMLElement>(null)
   const [photos, setPhotos] = useState<Partial<Record<SiteImageSlot, string>>>({})
@@ -1081,9 +1107,15 @@ export default function FinConnectSection() {
   }, [])
 
   const openArea = (id: FinAreaId, trigger: HTMLElement) => {
-    // Visitors who are not logged in are sent to the login page instead.
+    // Visitors who are not logged in are sent to the login page instead, and
+    // after login they come back to this section (App.tsx allows this address).
     if (!getAccessToken()) {
-      navigate("/login")
+      try {
+        sessionStorage.setItem(PENDING_AREA_KEY, id)
+      } catch {
+        /* Storage can be blocked; the visitor just clicks the slide again. */
+      }
+      navigate("/login?returnTo=%2F%23fin-connect")
       return
     }
     triggerRef.current = trigger

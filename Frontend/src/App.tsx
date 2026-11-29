@@ -60,6 +60,8 @@ export type AppPage =
 
 function studentReturnTo(value: string | null) {
   if (value === "/chapters.html" || value === "/chapters") return "/chapters"
+  // FIN CONNECT on the landing page: login sends the visitor back to that section.
+  if (value === "/#fin-connect") return value
   if (!value || value.includes("\\")) return null
   const path = value.split(/[?#]/, 1)[0]
   return /^\/app(?:\/(?:home|dashboard|programs|applications|announcements|documents|placements|support|account|profile|more|apply))?\/?$/.test(path) ||
@@ -287,18 +289,17 @@ export default function App() {
        <Route
           path="/"
           element={
-            user ? (
-              <Navigate to={authenticatedPath} replace />
-            ) : (
-              <LandingPage
-                onStudentPortal={(mode = "login") => navigateAuth(`/${mode}`)}
-                onApplyToProgram={(programId) => {
-                  setPendingProgramId(programId)
-                  pendingProgramIdRef.current = programId
-                  navigate(`/login?program=${encodeURIComponent(programId)}`)
-                }}
-              />
-            )
+            <LandingPage
+              onStudentPortal={(mode = "login") => navigateAuth(`/${mode}`)}
+              onApplyToProgram={(programId) => {
+                setPendingProgramId(programId)
+                pendingProgramIdRef.current = programId
+                // Signed-in visitors go straight to the program; others log in first.
+                navigate(user ? "/app/programs" : `/login?program=${encodeURIComponent(programId)}`)
+              }}
+              loggedIn={Boolean(user)}
+              onGoToApp={() => navigate("/app/dashboard")}
+            />
           }
         />
         <Route path="/login" element={authPage("login")} />

@@ -198,6 +198,10 @@ export default function MainApp({
           navigate(isAdminWorkspace ? "/app/admin/account" : "/app/account");
           setSidebarOpen(false);
         }}
+        onGoWebsite={() => {
+          navigate("/");
+          setSidebarOpen(false);
+        }}
         onLogout={() => setShowLogout(true)}
         onToggleNotifications={() => setNotificationsOpen((o) => !o)}
         onOpenNotification={(n) => void openNotification(n)}

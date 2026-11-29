@@ -25,6 +25,11 @@ interface LandingPageProps {
   onStudentPortal: (mode?: "login" | "register") => void
 
   onApplyToProgram: (programId: string) => void
+
+  // Set when a signed-in visitor is looking at the public landing page.
+  loggedIn?: boolean
+
+  onGoToApp?: () => void
 }
 
 const navLinks = [
@@ -282,6 +287,10 @@ export default function LandingPage({
   onStudentPortal,
 
   onApplyToProgram,
+
+  loggedIn = false,
+
+  onGoToApp,
 }: LandingPageProps) {
   const heroRef = useRef<HTMLElement>(null)
 
@@ -475,10 +484,10 @@ export default function LandingPage({
 
           <div className="hidden md:flex items-center ml-7">
             <button
-              onClick={() => onStudentPortal("login")}
+              onClick={() => (loggedIn ? onGoToApp?.() : onStudentPortal("login"))}
               className="px-5 py-2.5 hover:cursor-pointer text-sm font-semibold rounded-xl bg-accent text-accent-foreground hover:bg-amber-300 transition-colors"
             >
-              Sign In
+              {loggedIn ? "Go to dashboard" : "Sign In"}
             </button>
           </div>
 
@@ -508,10 +517,10 @@ export default function LandingPage({
             </nav>
             <div className="mt-4 pt-4 border-t border-border">
               <button
-                onClick={() => onStudentPortal("login")}
+                onClick={() => (loggedIn ? onGoToApp?.() : onStudentPortal("login"))}
                 className="w-full py-3 rounded-xl bg-accent text-accent-foreground text-sm font-semibold hover:bg-amber-300 transition-colors"
               >
-                Sign In
+                {loggedIn ? "Go to dashboard" : "Sign In"}
               </button>
             </div>
           </div>
@@ -538,12 +547,14 @@ export default function LandingPage({
                 >
                   Find an Internship <Icon name="arrow" className="w-4 h-4" />
                 </button>
-                <button
-                  onClick={() => onStudentPortal("register")}
-                  className="px-6 py-3.5 rounded-xl border-2 border-primary text-primary text-sm hover:cursor-pointer font-bold hover:bg-primary hover:text-white transition-colors flex items-center justify-center"
-                >
-                  Create an Account
-                </button>
+                {!loggedIn && (
+                  <button
+                    onClick={() => onStudentPortal("register")}
+                    className="px-6 py-3.5 rounded-xl border-2 border-primary text-primary text-sm hover:cursor-pointer font-bold hover:bg-primary hover:text-white transition-colors flex items-center justify-center"
+                  >
+                    Create an Account
+                  </button>
+                )}
               </div>
               <a className="story-hero-link" href="#about">
                 Explore the FIN journey

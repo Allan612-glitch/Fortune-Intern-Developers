@@ -1,5 +1,5 @@
 import ThemeToggle from "../ThemeToggle";
-import { ChevronDown, ChevronRight, LogOut, Settings } from "lucide-react";
+import { ChevronDown, ChevronRight, Globe, LogOut, Settings } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import ProfileAvatar from "./ProfileAvatar";
 import type { NotificationItem } from "../../services/platform";
@@ -22,6 +22,7 @@ interface TopBarProps {
   onToggleSidebar: () => void;
   onGoHome: () => void;
   onGoAccount: () => void;
+  onGoWebsite?: () => void;
   onLogout: () => void;
   onToggleNotifications: () => void;
   onOpenNotification: (n: NotificationItem) => void;
@@ -44,6 +45,7 @@ export default function TopBar({
   onToggleSidebar,
   onGoHome,
   onGoAccount,
+  onGoWebsite,
   onLogout,
   onToggleNotifications,
   onOpenNotification,
@@ -240,6 +242,19 @@ export default function TopBar({
               <Settings className="size-4" aria-hidden="true" />
               {workspace === "admin" ? "Staff account" : "Student profile"}
             </button>
+            {onGoWebsite && (
+              <button
+                type="button"
+                onClick={() => {
+                  profileMenuRef.current?.hidePopover();
+                  onGoWebsite();
+                }}
+                className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium hover:bg-muted"
+              >
+                <Globe className="size-4" aria-hidden="true" />
+                Visit website
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
