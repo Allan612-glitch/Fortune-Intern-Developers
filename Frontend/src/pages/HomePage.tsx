@@ -134,16 +134,16 @@ export default function HomePage({ user, setPage }: HomePageProps) {
             </p>
             <div className="flex flex-col sm:flex-row gap-3 mt-8">
               <button
-                onClick={() => setPage("programs")}
+                onClick={() => setPage("apply")}
                 className="px-6 py-3.5 rounded-xl bg-accent text-accent-foreground text-sm font-bold hover:bg-amber-300 transition-colors"
               >
-                Explore internships
+                Apply
               </button>
               <button
-                onClick={() => setPage("apply")}
+                onClick={() => setPage("programs")}
                 className="px-6 py-3.5 rounded-xl border border-white/20 bg-white/10 text-white text-sm font-semibold hover:bg-white/15 transition-colors"
               >
-                Start an application
+                Explore programs
               </button>
             </div>
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 mt-7 text-xs text-white/70">

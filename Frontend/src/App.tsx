@@ -287,10 +287,10 @@ export default function App() {
        <Route
           path="/"
           element={
-            user ? (
-              <Navigate to={authenticatedPath} replace />
-            ) : (
+            (
               <LandingPage
+                isLoggedIn={Boolean(user)}
+                onSignOut={handleLogout}
                 onStudentPortal={(mode = "login") => navigateAuth(`/${mode}`)}
                 onApplyToProgram={(programId) => {
                   setPendingProgramId(programId)
