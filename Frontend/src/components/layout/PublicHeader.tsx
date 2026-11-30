@@ -8,6 +8,7 @@ const links = [
   { label: "Home", to: "/" },
   { label: "Opportunities", to: "/#internships" },
   { label: "About", to: "/about" },
+  { label: "FAQs", to: "/faq" },
   { label: "Contact", to: "/contact" },
 ];
 

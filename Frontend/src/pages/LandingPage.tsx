@@ -18,7 +18,6 @@ import aboutImage from "../assets/About.webp"
 
 import Footer from "../components/layout/Footer"
 import FinConnectSection from "../components/landing/FinConnectSection"
-import FaqSection from "../components/landing/FaqSection"
 
 import { listPrograms, type Program } from "../services/platform"
 import { applicationCheckoutEnabled } from "../services/applicationCheckout"
@@ -445,6 +444,11 @@ export default function LandingPage({
     // closes makes the scroll land too far down.
     flushSync(() => setMobileMenu(false))
 
+    if (id === "faqs") {
+      navigate("/faq")
+      return
+    }
+
     document.getElementById(id)?.scrollIntoView()
   }
 
@@ -772,7 +776,6 @@ export default function LandingPage({
           </div>
         </section>
 
-        <FaqSection />
       </main>
 
       <Footer />

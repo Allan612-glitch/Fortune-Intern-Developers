@@ -28,6 +28,7 @@ const About = lazy(() => import("./pages/companypages/About"))
 const Contact = lazy(() => import("./pages/companypages/ContactUs"))
 const PrivacyPolicy = lazy(() => import("./pages/companypages/PrivacyPolicy"))
 const Terms = lazy(() => import("./pages/companypages/TAC"))
+const FaqPage = lazy(() => import("./pages/FaqPage"))
 const VerifyLetterPage = lazy(() => import("./pages/VerifyLetterPage"))
 const ChaptersPage = lazy(() => import("./pages/ChaptersPage"))
 
@@ -382,6 +383,10 @@ export default function App() {
               <Footer />
             </>
           }
+        />
+        <Route
+          path="/faq"
+          element={<FaqPage />}
         />
         <Route
           path="/cookie-policy"

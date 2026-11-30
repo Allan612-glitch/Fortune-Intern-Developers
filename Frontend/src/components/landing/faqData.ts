@@ -197,8 +197,8 @@ export const faqs: FaqItem[] = [
     q: "How do I register for an event like the Career Summit?",
     a: [
       "Open ",
-      { text: "FIN CONNECT", href: "#fin-connect" },
-      " on this page, choose Programs and Events, pick your event or program and press Register. That opens a WhatsApp message to the FIN desk with the program name and fee already filled in. Send it and the desk replies on WhatsApp; free events are confirmed within 72 hours.",
+      { text: "FIN CONNECT", href: "/#fin-connect" },
+      " on the homepage, choose Programs and Events, pick your event or program and press Register. That opens a WhatsApp message to the FIN desk with the program name and fee already filled in. Send it and the desk replies on WhatsApp; free events are confirmed within 72 hours.",
     ],
   },
   {
@@ -220,7 +220,7 @@ export const faqs: FaqItem[] = [
     q: "What is the FIN Developer Lab and how do I join?",
     a: [
       "It is the engineering chamber of the Academy, building productive, efficient and scalable digital solutions, including this very website ecosystem. Apply through ",
-      { text: "FIN CONNECT", href: "#fin-connect" },
+      { text: "FIN CONNECT", href: "/#fin-connect" },
       ", and if shortlisted you complete a paid work sample within seven days before onboarding to a squad with a mentor and a shipped project per cycle.",
     ],
   },

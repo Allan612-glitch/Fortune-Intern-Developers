@@ -59,6 +59,7 @@ export default function Footer() {
           links={[
             { name: "About Us", href: "/about" },
             { name: "Contact", href: "/contact" },
+            { name: "FAQs", href: "/faq" },
             { name: "Privacy Policy", href: "/privacy-policy" },
             { name: "Terms & Conditions", href: "/terms" },
           ]}
