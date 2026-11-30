@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import type { AppUser, AppPage } from "../App";
 import AsyncState from "../components/AsyncState";
 import { getDashboard, listPrograms, type DashboardSummary, type Program } from "../services/platform";
@@ -121,6 +122,26 @@ export default function HomePage({ user, setPage }: HomePageProps) {
         <div className="absolute inset-0 hero-grid opacity-20" />
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6 py-10 lg:py-20 grid lg:grid-cols-[1.08fr_.92fr] gap-10 items-center">
           <div>
+            <Link
+              to="/"
+              className="flex w-fit items-center gap-2 min-h-[44px] px-4 mb-6 rounded-xl border border-white/20 bg-white/10 text-white text-sm font-semibold hover:bg-white/15 transition-colors"
+            >
+              <svg
+                className="w-4 h-4 flex-shrink-0"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M15 19l-7-7 7-7"
+                />
+              </svg>
+              Back to landing page
+            </Link>
             <div className="inline-flex items-center gap-2 text-white/70 text-xs font-semibold uppercase tracking-[0.18em] mb-5">
               Welcome back, {user.name.split(" ")[0]}
             </div>
