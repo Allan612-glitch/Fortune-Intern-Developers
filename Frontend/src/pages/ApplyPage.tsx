@@ -59,7 +59,7 @@ export default function ApplyPage({ user }: { user: AppUser }) {
   return <StudentPage title="Application portals" description="Choose a portal to explore your next step with FIN."
     action={<Link className={studentLink} to="/app/applications">My applications</Link>}>
     <div className="apply-portal-grid">
-      <section className="student-panel overflow-hidden" aria-labelledby="internship-title">
+      <section className="student-panel hover-lift overflow-hidden" aria-labelledby="internship-title">
         <div className="apply-portal-intro apply-portal-internship">
           <div className="apply-portal-header">
             <p className="apply-portal-label">Portal A</p>
@@ -68,25 +68,25 @@ export default function ApplyPage({ user }: { user: AppUser }) {
           <h2 id="internship-title">Internship Application Portal</h2>
           <p className="apply-portal-description">Explore internships and attachments with organisations across a range of industries.</p>
           <details className="apply-portal-details">
-          <summary>How it works and features</summary>
-          <ol className="apply-portal-steps">
-            <li>Provide your personal, academic and placement details for a listed or personal internship.</li>
-            <li>{applicationCheckoutEnabled ? "Optionally attach a PDF CV, then pay securely through Paystack and submit." : "Optionally attach a PDF CV and submit. No application fee is currently collected."}</li>
-            <li>Keep your application reference and track progress in My applications.</li>
-            <li>Access your placement documents and submit your supervisor assessment when available.</li>
-          </ol>
-          <ul className="apply-portal-tags" aria-label="Internship features">
-            <li>Internships and attachments</li><li>Application tracking</li><li>Assessment form</li>
-            <li>Certificate on completion</li>
-          </ul>
+            <summary>How it works and features</summary>
+            <ol className="apply-portal-steps">
+              <li>Provide your personal, academic and placement details for a listed or personal internship.</li>
+              <li>{applicationCheckoutEnabled ? "Optionally attach a PDF CV, then pay securely through Paystack and submit." : "Optionally attach a PDF CV and submit. No application fee is currently collected."}</li>
+              <li>Keep your application reference and track progress in My applications.</li>
+              <li>Access your placement documents and submit your supervisor assessment when available.</li>
+            </ol>
+            <ul className="apply-portal-tags" aria-label="Internship features">
+              <li>Internships and attachments</li><li>Application tracking</li><li>Assessment form</li>
+              <li>Certificate on completion</li>
+            </ul>
           </details>
         </div>
         <div className="p-3">
           <button type="button" aria-expanded={internshipOpen} aria-controls="internship-portal"
             onClick={() => { setInternshipOpen(open => !open); setInternshipStarted(true); }}
-            className="flex min-h-12 w-full items-center justify-between gap-3 rounded-lg border border-border px-3 text-left text-sm font-semibold text-primary hover:bg-secondary">
+            className="flex min-h-12 w-full items-center justify-between gap-3 rounded-lg border border-border px-3 text-left text-sm font-semibold text-primary transition-colors hover:bg-secondary">
             {internshipOpen ? "Close internship application" : "Open and Apply"}
-            <ChevronDown className={`size-4 shrink-0 ${internshipOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+            <ChevronDown className={`size-4 shrink-0 transition-transform duration-200 ${internshipOpen ? "rotate-180" : ""}`} aria-hidden="true" />
           </button>
           <div id="internship-portal" hidden={!internshipOpen} className="mt-4">
             {programId && loading ? <AsyncState kind="loading" message="Loading selected program…" /> : error ?
@@ -113,7 +113,7 @@ export default function ApplyPage({ user }: { user: AppUser }) {
         </div>
       </section>
 
-      <section id="work-study-portal-section" className="student-panel overflow-hidden" aria-labelledby="work-study-title">
+      <section id="work-study-portal-section" className="student-panel hover-lift overflow-hidden" aria-labelledby="work-study-title">
         <div className="apply-portal-intro apply-portal-work-study">
           <div className="apply-portal-header">
             <p className="apply-portal-label">Portal B</p>
@@ -122,25 +122,25 @@ export default function ApplyPage({ user }: { user: AppUser }) {
           <h2 id="work-study-title">Work and Study Registration Portal</h2>
           <p className="apply-portal-description">Explore flexible earning roles on and near campus that can fit around your studies.</p>
           <details className="apply-portal-details">
-          <summary>How it works and roles</summary>
-          <ol className="apply-portal-steps">
-            <li>Open the form and register your availability and preferred role type.</li>
-            <li>No payment is collected with this registration. Contact the FIN desk for current fee information.</li>
-            <li>Share your institution and chapter details to help the team understand where you are based.</li>
-            <li>Keep your registration reference for follow-up with the FIN desk.</li>
-          </ol>
-          <ul className="apply-portal-tags" aria-label="Possible work and study roles">
-            <li>Tutoring</li><li>Event logistics</li><li>Departmental support</li>
-            <li>Insurance sales</li><li>Retail and admin</li>
-          </ul>
+            <summary>How it works and roles</summary>
+            <ol className="apply-portal-steps">
+              <li>Open the form and register your availability and preferred role type.</li>
+              <li>No payment is collected with this registration. Contact the FIN desk for current fee information.</li>
+              <li>Share your institution and chapter details to help the team understand where you are based.</li>
+              <li>Keep your registration reference for follow-up with the FIN desk.</li>
+            </ol>
+            <ul className="apply-portal-tags" aria-label="Possible work and study roles">
+              <li>Tutoring</li><li>Event logistics</li><li>Departmental support</li>
+              <li>Insurance sales</li><li>Retail and admin</li>
+            </ul>
           </details>
         </div>
         <div className="p-3">
           <button type="button" aria-expanded={workStudyOpen} aria-controls="work-study-portal"
             onClick={() => { setWorkStudyOpen(open => !open); setWorkStudyStarted(true); }}
-            className="flex min-h-12 w-full items-center justify-between gap-3 rounded-lg border border-border px-3 text-left text-sm font-semibold text-primary hover:bg-secondary">
+            className="flex min-h-12 w-full items-center justify-between gap-3 rounded-lg border border-border px-3 text-left text-sm font-semibold text-primary transition-colors hover:bg-secondary">
             {workStudyOpen ? "Close registration form" : "Open registration form"}
-            <ChevronDown className={`size-4 shrink-0 ${workStudyOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+            <ChevronDown className={`size-4 shrink-0 transition-transform duration-200 ${workStudyOpen ? "rotate-180" : ""}`} aria-hidden="true" />
           </button>
           <div id="work-study-portal" hidden={!workStudyOpen} className="mt-4 space-y-3 text-sm">
             {workStudyStarted && <WorkStudyRegistration user={user} />}

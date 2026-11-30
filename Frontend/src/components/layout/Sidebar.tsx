@@ -119,7 +119,7 @@ function WorkspaceNavigation({ page, onNavigate, adminNavigation }: Pick<Sidebar
               type="button"
               aria-current={adminNavigation.activeId === id ? "page" : undefined}
               onClick={() => adminNavigation.onNavigate(id)}
-              className="admin-sidebar-item flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium"
+              className="admin-sidebar-item flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium transition-colors"
             >
               <Icon aria-hidden="true" className="size-[1.125rem] shrink-0" />
               {label}
@@ -148,7 +148,7 @@ function WorkspaceNavigation({ page, onNavigate, adminNavigation }: Pick<Sidebar
             type="button"
             aria-current={active ? "page" : undefined}
             onClick={() => onNavigate(item.id as AppPage)}
-            className={`w-full flex items-center gap-3 px-3 py-3 lg:py-2.5 rounded-xl text-sm font-medium ${active ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-secondary"}`}
+            className={`w-full flex items-center gap-3 px-3 py-3 lg:py-2.5 rounded-xl text-sm font-medium transition-colors ${active ? "bg-primary text-primary-foreground shadow-sm" : "text-foreground hover:bg-secondary"}`}
           >
             <svg aria-hidden="true" className="size-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               {item.icon}

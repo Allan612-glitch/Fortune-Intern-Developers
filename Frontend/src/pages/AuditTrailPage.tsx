@@ -134,7 +134,7 @@ export default function AuditTrailPage() {
 
   return (
     <section className="audit-page admin-page mx-auto w-full max-w-[86rem] space-y-4 px-4 py-5 sm:px-6 lg:px-8">
-      <header className="admin-panel flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
+      <header className="admin-section-header flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
         <div><h1 className="flex items-center gap-2 text-2xl font-bold"><History aria-hidden="true" className="size-6" /> Audit trail</h1>
           <p className="mt-1 text-sm text-muted-foreground">Investigate recorded activity and follow related events.</p></div>
         <label className="text-xs font-semibold">Export filtered results

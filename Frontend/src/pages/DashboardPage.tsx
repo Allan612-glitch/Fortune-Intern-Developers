@@ -21,7 +21,7 @@ export default function DashboardPage() {
           { label: "In progress", value: data.active_applications, Icon: Clock3, path: "/app/applications?status=active" },
           { label: "Accepted", value: data.accepted_applications, Icon: CheckCircle2, path: "/app/applications?status=Accepted" },
           { label: "Open programs", value: data.open_programs, Icon: Briefcase, path: "/app/programs" },
-        ].map(({ label, value, Icon, path }) => <Link className="student-panel p-2.5 sm:p-3 hover:border-primary" to={path} key={label}>
+        ].map(({ label, value, Icon, path }) => <Link className="student-panel hover-lift p-2.5 sm:p-3 hover:border-primary" to={path} key={label}>
           <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Icon className="size-4 shrink-0 text-primary" aria-hidden="true" />{label}</span>
           <strong className="mt-1 block text-xl">{value}</strong>
         </Link>)}
@@ -42,7 +42,7 @@ export default function DashboardPage() {
           </header>
           {data.recent_applications.length ? <ul className="divide-y divide-border border-t border-border">
             {data.recent_applications.slice(0, 5).map(item => <li key={item.id}>
-              <Link to={"/app/applications?" + new URLSearchParams({ ref: item.id })} className="flex min-h-12 items-center justify-between gap-3 px-3 py-2 hover:bg-secondary">
+              <Link to={"/app/applications?" + new URLSearchParams({ ref: item.id })} className="flex min-h-12 items-center justify-between gap-3 px-3 py-2 transition-colors hover:bg-secondary">
                 <span className="min-w-0 break-words text-sm font-semibold">{item.program_name}</span>
                 <span className="max-w-[7rem] rounded bg-secondary px-2 py-1 text-xs text-primary">{applicationStatusLabel(item.status)}</span>
               </Link>
@@ -56,7 +56,7 @@ export default function DashboardPage() {
             { label: "My placements", path: "/app/placements", Icon: Briefcase },
             { label: "Finance documents", path: "/app/documents", Icon: FileText },
             { label: "Support tickets", path: "/app/support", Icon: LifeBuoy },
-          ].map(({ label, path, Icon }) => <li key={path}><Link to={path} className="flex min-h-11 items-center gap-2 px-3 text-sm hover:bg-secondary"><Icon className="size-4 text-primary" aria-hidden="true" />{label}</Link></li>)}</ul>
+          ].map(({ label, path, Icon }) => <li key={path}><Link to={path} className="flex min-h-11 items-center gap-2 px-3 text-sm transition-colors hover:bg-secondary"><Icon className="size-4 text-primary" aria-hidden="true" />{label}</Link></li>)}</ul>
           {data.next_deadline && <p className="border-t border-border px-3 py-2 text-xs text-muted-foreground">Next program deadline · {dateTime(data.next_deadline)}</p>}
         </section>
       </div>

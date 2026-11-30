@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import logo from "../assets/attach1.png";
+import ThemeToggle from "../components/ThemeToggle";
 import { acceptStaffInvite } from "../services/platform";
 
 import { staffInviteStorageKey } from "../services/auth";
@@ -24,14 +26,20 @@ export default function StaffInvitePage({ email, onLogout }: { email?: string; o
   };
 
   return (
-    <main className="grid min-h-screen place-items-center bg-cream p-4">
-      <section className="w-full max-w-md rounded-2xl border border-border bg-white p-6 shadow-sm">
+    <main className="auth-scene relative grid min-h-screen place-items-center bg-surface px-4 py-20">
+      <ThemeToggle showLabel className="absolute right-4 top-4 z-40 px-3" />
+      <section className="auth-panel w-full max-w-md rounded-2xl border border-border bg-white p-8 shadow-sm">
+        <img
+          src={logo}
+          alt="Fortune Intern Network"
+          className="mb-5 h-14 w-14 rounded-2xl object-contain"
+        />
         <h1 className="text-2xl font-bold text-primary">Fortune Intern staff invitation</h1>
         {!token ? <p className="mt-3 text-sm text-muted-foreground">Open the invitation link sent to you.</p>
           : email ? (
             <>
               <p className="mt-3 break-words text-sm text-muted-foreground">Accept using the invited address. You’re signed in as {email}.</p>
-              <button type="button" onClick={() => void accept()} disabled={busy} className="mt-5 min-h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-white disabled:opacity-60">
+              <button type="button" onClick={() => void accept()} disabled={busy} className="mt-5 min-h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-white transition-colors hover:bg-primary-hover disabled:opacity-60">
                 {busy ? "Accepting…" : "Accept invitation"}
               </button>
               <button type="button" disabled={busy} className="ml-3 text-sm font-semibold text-primary underline"
@@ -43,7 +51,7 @@ export default function StaffInvitePage({ email, onLogout }: { email?: string; o
               <div className="mt-5 flex flex-wrap gap-3">
                 {["login", "register"].map((mode) => (
                   <button type="button" key={mode} onClick={() => { sessionStorage.setItem(staffInviteStorageKey, token); navigate(`/${mode}`); }}
-                    className="min-h-11 rounded-lg border border-border px-4 text-sm font-semibold text-primary">
+                    className="min-h-11 rounded-xl border border-border px-4 text-sm font-semibold text-primary transition-colors hover:bg-secondary">
                     {mode === "login" ? "Sign in" : "Create account"}
                   </button>
                 ))}

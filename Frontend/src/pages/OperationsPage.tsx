@@ -20,9 +20,9 @@ export default function OperationsPage({ canInvestigate }: { canInvestigate: boo
 
   return (
     <section className="admin-page mx-auto w-full max-w-[86rem] space-y-4 px-4 py-5 sm:px-6 lg:px-8">
-      <header className="admin-panel flex flex-wrap items-center justify-between gap-3 p-5">
+      <header className="admin-section-header flex flex-wrap items-center justify-between gap-3 p-5">
         <div><h1 className="text-2xl font-bold">Operations & analytics</h1><p className="mt-1 text-sm text-muted-foreground">Application activity, program availability, and recorded system outcomes.</p></div>
-        {canInvestigate && <Link to="/app/admin/audit" className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">Open audit trail</Link>}
+        {canInvestigate && <Link to="/app/admin/audit" className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover">Open audit trail</Link>}
       </header>
       <SystemHealth />
       {error ? <AsyncState kind="error" message={error} onRetry={() => setRetry(n => n + 1)} /> : !data ? <AsyncState kind="loading" message="Loading operations…" /> : (

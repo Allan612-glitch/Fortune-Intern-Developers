@@ -49,9 +49,9 @@ export default function ResetPasswordPage({
     }
   };
   return (
-    <div className="min-h-screen bg-surface flex items-center justify-center px-4 py-20">
+    <div className="auth-scene relative min-h-screen bg-surface flex items-center justify-center px-4 py-20">
       <ThemeToggle showLabel className="absolute right-4 top-4 z-40 px-3" />
-      <div className="w-full max-w-md bg-white border border-border rounded-2xl shadow-sm p-8">
+      <div className="auth-panel w-full max-w-md bg-white border border-border rounded-2xl shadow-sm p-8">
         <img
           src={logo}
           alt="Fortune Intern Network"
@@ -68,7 +68,7 @@ export default function ResetPasswordPage({
             </p>
             <button
               onClick={onLogin}
-              className="w-full mt-6 py-3 rounded-xl bg-primary text-white font-semibold"
+              className="w-full mt-6 py-3 rounded-xl bg-primary text-white font-semibold hover:bg-primary-hover transition-colors"
             >
               Go to Login
             </button>
@@ -102,14 +102,14 @@ export default function ResetPasswordPage({
               {error && <p className="text-xs text-red-600">{error}</p>}
               <button
                 disabled={loading}
-                className="w-full py-3 rounded-xl bg-primary text-white font-semibold disabled:opacity-60"
+                className="w-full py-3 rounded-xl bg-primary text-white font-semibold hover:bg-primary-hover transition-colors disabled:opacity-60"
               >
                 {loading ? "Updating..." : "Reset Password"}
               </button>
               <button
                 type="button"
                 onClick={onForgot}
-                className="w-full text-sm text-primary font-semibold"
+                className="w-full text-sm text-primary font-semibold hover:underline"
               >
                 Request New Reset Link
               </button>

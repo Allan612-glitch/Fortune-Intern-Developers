@@ -181,10 +181,10 @@ export default function HomePage({ user, setPage }: HomePageProps) {
                   ].map(([label, value], index) => (
                     <div
                       key={label}
-                      className={`rounded-xl p-3 ${index === 3 ? "bg-accent" : "bg-secondary"}`}
+                      className={`rounded-xl p-3 ${index === 3 ? "bg-accent text-accent-foreground" : "bg-secondary"}`}
                     >
                       <p className="text-xl font-display">{value}</p>
-                      <p className="text-[9px] text-muted-foreground mt-1">
+                      <p className={`text-[9px] mt-1 ${index === 3 ? "text-accent-foreground/80 font-semibold" : "text-muted-foreground"}`}>
                         {label}
                       </p>
                     </div>

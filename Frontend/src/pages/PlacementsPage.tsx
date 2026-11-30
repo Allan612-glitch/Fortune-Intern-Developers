@@ -101,8 +101,11 @@ export default function PlacementsPage() {
   }
 
   return <div className="admin-page mx-auto grid max-w-[86rem] gap-3 px-3 py-4 sm:gap-4 sm:px-6 sm:py-6 lg:px-8">
-    <header className="flex flex-wrap items-center justify-between gap-2">
-      <h1 className="text-xl font-semibold sm:text-2xl">Employers & placements</h1>
+    <header className="admin-section-header flex flex-wrap items-center justify-between gap-3 p-4 sm:p-6">
+      <div>
+        <h1 className="text-xl font-bold sm:text-2xl">Employers &amp; placements</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Manage host employers, openings, and active student placements.</p>
+      </div>
       <button type="button" className={primary} onClick={() => {
         setEditEmployer(undefined); setEditOpening(undefined); setFormError("");
         createDialog.current?.querySelector("form")?.reset();

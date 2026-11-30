@@ -60,6 +60,15 @@
   border: 1px solid var(--admin-line);
   border-radius: 1.25rem;
   background: var(--card);
+  box-shadow: 0 1px 3px rgb(26 31 58 / 5%);
+}
+
+.admin-section-header h1 {
+  color: var(--brand-ink);
+}
+
+.admin-overview-header h1 {
+  color: inherit;
 }
 
 .admin-overview-header {

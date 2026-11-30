@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import ThemeToggle from "../components/ThemeToggle";
 import logo from "../assets/attach1.png";
 import { ApiError, apiRequest } from "../services/api";
 
@@ -98,8 +99,15 @@ export default function VerifyLetterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-surface flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white border border-border rounded-2xl shadow-sm p-8">
+    <div className="auth-scene relative min-h-screen bg-surface flex items-center justify-center px-4 py-20">
+      <ThemeToggle showLabel className="absolute right-4 top-4 z-40 px-3" />
+      <Link
+        to="/"
+        className="fixed top-4 left-4 z-40 inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white/90 border border-border shadow-sm text-xs font-semibold text-primary hover:bg-white transition-colors"
+      >
+        <span aria-hidden="true">←</span> Back to home
+      </Link>
+      <div className="auth-panel w-full max-w-md bg-white border border-border rounded-2xl shadow-sm p-8">
         <img
           src={logo}
           alt="Fortune Intern Network"

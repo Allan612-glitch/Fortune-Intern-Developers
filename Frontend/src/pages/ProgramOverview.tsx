@@ -43,7 +43,7 @@ export default function ProgramOverview({ id, canReview, refresh, canManageProgr
       {error ? <AsyncState kind="error" message={error} onRetry={() => { setError(""); setRetry(n => n + 1); }} />
         : !program ? <AsyncState kind="loading" message="Loading program…" />
           : (
-            <header className="admin-panel p-5 sm:p-7">
+            <header className="admin-section-header p-5 sm:p-7">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h1 className="min-w-0 break-words text-2xl font-bold tracking-tight sm:text-3xl">{program.name}</h1>
                 {canInvestigate && <Link to={`/app/admin/audit?${new URLSearchParams({entity_type: "program", entity: id})}`}

@@ -4,6 +4,7 @@ import { Link } from "react-router-dom"
 import logo from "../assets/logo.webp"
 import type { AppUser } from "../App"
 import Footer from "../components/layout/Footer"
+import ThemeToggle from "../components/ThemeToggle"
 import type { Chapter, Executive } from "../services/chapters"
 import { getSlideDefs } from "./chapters/BlueprintSlides"
 import BlueprintTab from "./chapters/BlueprintTab"
@@ -197,7 +198,7 @@ export default function ChaptersPage({ user }: { user: AppUser }) {
 
   return (
     <div className="landing-fonts min-h-screen bg-surface text-foreground">
-      <header className="sticky top-0 z-50 border-b border-border/70 bg-white/95 backdrop-blur-md print:hidden">
+      <header className="story-header sticky top-0 z-50 border-b border-border/70 bg-white/95 backdrop-blur-md print:hidden">
         <div className="mx-auto flex h-18 max-w-7xl items-center px-4 sm:px-6">
           <Link to="/" className="flex items-center gap-2.5">
             <img src={logo} alt="" className="h-10 w-10 rounded-xl object-contain" />
@@ -251,6 +252,7 @@ export default function ChaptersPage({ user }: { user: AppUser }) {
               <Menu className="h-5 w-5 text-primary" strokeWidth={2.4} aria-hidden="true" />
             )}
           </button>
+          <ThemeToggle className="ml-2 sm:ml-4" />
         </div>
 
         {menuOpen ? (

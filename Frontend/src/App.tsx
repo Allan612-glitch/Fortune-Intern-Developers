@@ -12,6 +12,7 @@ import CookieConsent from "./components/CookieConsent"
 import InstallBanner from "./components/InstallBanner"
 import LandingPage from "./pages/LandingPage"
 import Footer from "./components/layout/Footer"
+import PublicHeader from "./components/layout/PublicHeader"
 import { getCurrentUser, getProfile, logout, profilePhotoUpdatedEvent, staffInviteStorageKey } from "./services/auth"
 import { ApiError, getAccessToken, setAccessToken } from "./services/api"
 
@@ -366,6 +367,7 @@ export default function App() {
           path="/about"
           element={
             <>
+              <PublicHeader />
               <About />
               <Footer />
             </>
@@ -375,6 +377,7 @@ export default function App() {
           path="/contact"
           element={
             <>
+              <PublicHeader />
               <Contact />
               <Footer />
             </>
@@ -388,6 +391,7 @@ export default function App() {
           path="/privacy-policy"
           element={
             <>
+              <PublicHeader />
               <PrivacyPolicy />
               <Footer />
             </>
@@ -401,6 +405,7 @@ export default function App() {
           path="/terms"
           element={
             <>
+              <PublicHeader />
               <Terms />
               <Footer />
             </>

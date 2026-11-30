@@ -310,16 +310,41 @@
 }
 
 .auth-scene,
+.company-shell,
 .chapters-intro,
 .platform-main {
   background-image: radial-gradient(ellipse at top right, var(--secondary), transparent 44rem);
 }
 
-.auth-panel { border-top: .25rem solid var(--gold); }
+.auth-panel {
+  border-top: .25rem solid var(--gold);
+  box-shadow: 0 10px 30px rgb(26 31 58 / 7%);
+}
 
-.chapters-intro,
-.platform-main {
+.chapters-intro {
   border-top: 2px solid var(--gold);
+}
+
+.student-heading,
+.admin-section-header:not(.admin-overview-header),
+.company-hero-card {
+  border-top: 2px solid var(--gold);
+}
+
+:is(.student-panel, .admin-panel, .admin-stat, .company-card) {
+  transition:
+    border-color var(--motion-quick) var(--motion-ease),
+    box-shadow var(--motion-quick) var(--motion-ease),
+    transform var(--motion-quick) var(--motion-ease),
+    background-color var(--motion-quick) var(--motion-ease);
+}
+
+.student-disclosure-trigger {
+  transition: background-color var(--motion-quick) var(--motion-ease);
+}
+
+.student-disclosure-trigger > svg {
+  transition: rotate var(--motion-quick) var(--motion-ease);
 }
 
 .journey-viewport:focus-visible {
@@ -336,9 +361,22 @@
   .story-hero-media,
   #root h1:not(.story-hero h1),
   .auth-panel,
+  .company-shell main > div,
   .platform-page .platform-heading,
+  .student-heading,
+  .admin-section-header,
+  .chapters-intro,
   .chapters-content > section:not([hidden]) {
     animation: scene-enter var(--motion-enter) var(--motion-ease) both;
+  }
+
+  .student-page > :not(.student-heading),
+  .admin-page > :not(.admin-section-header),
+  .company-card,
+  .student-disclosure-body:not([hidden]),
+  dialog[open],
+  [popover]:popover-open {
+    animation: fadeIn var(--motion-quick) var(--motion-ease) both;
   }
 
   .chapters-content > section:not([hidden]) { animation-name: fadeIn; }

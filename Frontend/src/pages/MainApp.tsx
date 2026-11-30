@@ -256,15 +256,15 @@ export default function MainApp({
           {page === "support" && <SupportPage student />}
           {page === "profile" && <ProfilePage user={user} onAccountDeleted={onLogout} />}
           {page === "more" && (
-            <StudentPage title="More">
-              <ul className="student-panel">{[
+            <StudentPage title="More" description="Access announcements, placements, finance documents, support, and campus chapters.">
+              <ul className="student-panel divide-y divide-border overflow-hidden">{[
                 { text: "Announcements", path: "/app/announcements", Icon: Megaphone },
                 { text: "My placements", path: "/app/placements", Icon: FolderOpen },
                 { text: "Finance documents", path: "/app/documents", Icon: Wallet },
                 { text: "Support tickets", path: "/app/support", Icon: LifeBuoy },
                 { text: "Student profile", path: "/app/account", Icon: Users },
                 { text: "Chapters", path: "/chapters", Icon: FolderOpen },
-              ].map(({ text, path, Icon }) => <li key={path}><Link to={path} className="flex min-h-12 items-center gap-2 px-3 text-sm font-semibold hover:bg-secondary">
+              ].map(({ text, path, Icon }) => <li key={path}><Link to={path} className="flex min-h-12 items-center gap-3 px-4 text-sm font-semibold transition-colors hover:bg-secondary">
                 <Icon className="size-4 text-primary" aria-hidden="true" />{text}
               </Link></li>)}</ul>
             </StudentPage>

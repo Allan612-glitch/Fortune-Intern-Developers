@@ -76,7 +76,7 @@ export default function TopBar({
   };
 
   return (
-    <header className={`fixed top-0 left-0 right-0 z-40 h-14 bg-white border-b border-border flex items-center px-4 shadow-sm ${workspace === "admin" ? "admin-topbar lg:px-6" : ""}`}>
+    <header className={`fixed top-0 left-0 right-0 z-40 h-14 bg-white/95 backdrop-blur-md border-b border-border flex items-center px-4 shadow-sm ${workspace === "admin" ? "admin-topbar lg:px-6" : ""}`}>
       {/* Hamburger (mobile) */}
       <button
         onClick={onToggleSidebar}

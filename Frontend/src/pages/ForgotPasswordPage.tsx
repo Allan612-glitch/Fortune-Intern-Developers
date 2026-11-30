@@ -72,7 +72,7 @@ export default function ForgotPasswordPage({
               }}
               placeholder="Enter your email address"
               type="email"
-              className="mt-1.5 w-full px-4 py-3 rounded-xl border border-border bg-muted/30 text-sm"
+              className="mt-1.5 w-full px-4 py-3 rounded-xl border border-border bg-muted/30 text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-ring"
             />
             {error && (
               <span className="block text-xs text-red-600 mt-1.5">{error}</span>
@@ -80,14 +80,14 @@ export default function ForgotPasswordPage({
           </label>
           <button
             disabled={loading}
-            className="w-full mt-5 py-3 rounded-xl bg-primary text-white font-semibold disabled:opacity-60"
+            className="w-full mt-5 py-3 rounded-xl bg-primary text-white font-semibold hover:bg-primary-hover transition-colors disabled:opacity-60"
           >
             {loading ? "Sending..." : "Send Reset Link"}
           </button>
           <button
             type="button"
             onClick={onBack}
-            className="w-full mt-3 py-3 rounded-xl border border-border text-sm font-semibold"
+            className="w-full mt-3 py-3 rounded-xl border border-border text-sm font-semibold hover:bg-secondary transition-colors"
           >
             Back to Login
           </button>
@@ -99,9 +99,9 @@ export default function ForgotPasswordPage({
 
 function AuthShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-surface flex items-center justify-center px-4 py-20">
+    <div className="auth-scene relative min-h-screen bg-surface flex items-center justify-center px-4 py-20">
       <ThemeToggle showLabel className="absolute right-4 top-4 z-40 px-3" />
-      <div className="w-full max-w-md bg-white border border-border rounded-2xl shadow-sm p-8">
+      <div className="auth-panel w-full max-w-md bg-white border border-border rounded-2xl shadow-sm p-8">
         {children}
         <p className="text-center text-xs text-muted-foreground mt-8">
           © 2026 Fortune Intern Network · Accra, Ghana

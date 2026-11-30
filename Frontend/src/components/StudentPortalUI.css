@@ -11,18 +11,20 @@
   align-items: center;
   justify-content: space-between;
   gap: .625rem;
-  padding: .75rem;
+  padding: .875rem 1rem;
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: .75rem;
+  border-radius: .875rem;
+  box-shadow: 0 1px 3px rgb(26 31 58 / 5%);
 }
-.student-heading h1 { font-size: 1.25rem; font-weight: 700; line-height: 1.2; }
+.student-heading h1 { font-size: 1.25rem; font-weight: 700; line-height: 1.2; color: var(--brand-ink); }
 .student-heading p { margin-top: .25rem; color: var(--muted-foreground); font-size: .8125rem; }
 .student-panel {
   min-width: 0;
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: .75rem;
+  border-radius: .875rem;
+  box-shadow: 0 1px 2px rgb(26 31 58 / 4%);
 }
 .student-panel > li + li { border-top: 1px solid var(--border); }
 .student-disclosure-trigger {
