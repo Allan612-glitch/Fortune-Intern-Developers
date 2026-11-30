@@ -546,7 +546,7 @@ export default function LandingPage({
               <div className="flex flex-col sm:flex-row gap-3 mt-8">
                 <button
                   onClick={isLoggedIn ? () => navigate("/app/home") : () => goTo("internships")}
-                  className="px-6 py-3.5 rounded-xl bg-primary text-white text-sm hover:cursor-pointer font-bold hover:bg-primary-hover transition-colors flex items-center justify-center gap-2"
+                  className={`px-6 py-3.5 rounded-xl text-sm hover:cursor-pointer font-bold transition-colors flex items-center justify-center gap-2 ${isLoggedIn ? "bg-accent text-accent-foreground hover:bg-amber-300" : "bg-primary text-white hover:bg-primary-hover"}`}
                 >
                   {isLoggedIn ? "Apply for an Internship" : "Find an Internship"} <Icon name="arrow" className="w-4 h-4" />
                 </button>
