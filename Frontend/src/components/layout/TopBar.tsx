@@ -91,15 +91,6 @@ export default function TopBar({
       {/* Logo */}
       <button onClick={onGoHome} className="flex min-w-0 items-center gap-2">
         <img src={logo} alt="FIN" className="h-9 w-9 shrink-0 rounded-xl object-contain" />
-        <div className="min-w-0 text-left leading-tight">
-          <span className="font-display text-[13px] leading-none text-primary sm:text-lg">
-            Fortune
-          </span>
-          <div className="mt-0.5 text-[8px] leading-none sm:text-[9px]">
-            <span style={{ color: "#F5B731" }}>INTERN</span>
-            <span style={{ color: "var(--brand-ink)" }}> NETWORK</span>
-          </div>
-        </div>
       </button>
 
       {adminSectionLabel && (
