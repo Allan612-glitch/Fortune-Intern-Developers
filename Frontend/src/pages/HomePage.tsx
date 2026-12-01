@@ -167,11 +167,13 @@ export default function HomePage({ user, setPage }: HomePageProps) {
                 Explore programs
               </button>
             </div>
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 mt-7 text-xs text-white/70">
-              <span className="flex items-center gap-2">
-                <CheckIcon /> {applicationCheckoutEnabled ? "Secure Paystack checkout" : "No application fee currently collected"}
-              </span>
-            </div>
+            {applicationCheckoutEnabled && (
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 mt-7 text-xs text-white/70">
+                <span className="flex items-center gap-2">
+                  <CheckIcon /> Secure Paystack checkout
+                </span>
+              </div>
+            )}
           </div>
 
           <div className="relative">

@@ -173,10 +173,6 @@ export default function MainApp({
   const isAudit = adminSection === "audit";
   const isOperations = adminSection === "operations";
   const canInvestigate = user.isAdmin;
-  const portalLabel = ({ account: "Student profile", profile: "Student profile", applications: "My applications", documents: "Finance documents", placements: "My placements", support: "Support tickets" } as Partial<Record<AppPage, string>>)[page] ?? page.charAt(0).toUpperCase() + page.slice(1);
-  const breadcrumbLabel = isAdminWorkspace
-    ? isAdminAccount ? "Account" : activeAdminSection?.label || "Overview"
-    : portalLabel;
   const directorySections = allowedAdminNavigation.map(item => item.id)
     .filter((id): id is AdminSection => id !== "audit" && id !== "operations" && id !== "finance" && id !== "support" && id !== "placements");
 
@@ -229,16 +225,6 @@ export default function MainApp({
 
       <main className="platform-main flex-1 pt-14 lg:pl-56 pb-safe">
         <div className="platform-page min-h-[calc(100dvh-3.5rem)]">
-          {!programDetailId && (
-            <nav aria-label="Breadcrumb" className="student-breadcrumb mx-auto flex max-w-[86rem] flex-wrap items-center gap-2 px-4 pt-4 text-sm text-muted-foreground sm:px-6 lg:px-8">
-              <Link to={isAdminWorkspace ? "/app/admin" : "/app/dashboard"} className="font-semibold text-primary hover:underline">
-                {isAdminWorkspace ? "Admin" : "Student Portal"}
-              </Link>
-              <span aria-hidden="true">/</span>
-              {page === "programs" && adminSegment ? <><Link to="/app/programs" className="hover:underline">Programs</Link><span aria-hidden="true">/</span><span aria-current="page">Program details</span></> :
-                <span aria-current="page">{breadcrumbLabel}</span>}
-            </nav>
-          )}
           {page === "dashboard" && <DashboardPage />}
           {page === "home" && <HomePage user={user} setPage={goTo} />}
           {page === "apply" && <ApplyPage user={user} />}
