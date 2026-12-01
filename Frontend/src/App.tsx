@@ -105,6 +105,8 @@ export default function App() {
   const requestedReturnTo = new URLSearchParams(location.search).get("returnTo")
   const returnTo = studentReturnTo(requestedReturnTo)
   const authenticatedPath = returnTo || (selectedProgramId ? "/app/programs" : "/")
+  // Where a user lands right after signing in: the in-app homepage by default.
+  const postLoginPath = returnTo || (selectedProgramId ? "/app/programs" : "/app/home")
   const programIdFromUrl = new URLSearchParams(location.search).get("program")
 
   useEffect(() => {
@@ -204,7 +206,7 @@ export default function App() {
       setUser({ ...pendingUser, verified: true })
       setPendingUser(null)
       setShowOTP(false)
-      navigate(sessionStorage.getItem(staffInviteStorageKey) ? "/staff-invite" : returnTo || (selectedProgram ? "/app/programs" : "/"))
+      navigate(sessionStorage.getItem(staffInviteStorageKey) ? "/staff-invite" : returnTo || (selectedProgram ? "/app/programs" : "/app/home"))
     }
   }
   const handleLogin = (userData: AppUser, programId?: string | null) => {
@@ -214,7 +216,7 @@ export default function App() {
       setPendingProgramId(selectedProgram)
     }
     setUser(userData)
-    navigate(sessionStorage.getItem(staffInviteStorageKey) ? "/staff-invite" : returnTo || (selectedProgram ? "/app/programs" : "/"))
+    navigate(sessionStorage.getItem(staffInviteStorageKey) ? "/staff-invite" : returnTo || (selectedProgram ? "/app/programs" : "/app/home"))
   }
 
   const handleLogout = () => {
@@ -233,7 +235,7 @@ export default function App() {
   const authPage = (mode: "login" | "register") =>
     user ? (
       <Navigate
-        to={sessionStorage.getItem(staffInviteStorageKey) ? "/staff-invite" : authenticatedPath}
+        to={sessionStorage.getItem(staffInviteStorageKey) ? "/staff-invite" : postLoginPath}
         replace
       />
     ) : (
