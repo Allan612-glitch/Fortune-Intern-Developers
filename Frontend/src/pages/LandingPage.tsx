@@ -38,6 +38,8 @@ const navLinks = [
 
   ["About", "about-us"],
 
+  ["FIN Connect", "fin-connect"],
+
   ["FAQs", "faqs"],
 
   ["Contact", "contact"],
