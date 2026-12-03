@@ -63,7 +63,6 @@ export default function ApplyPage({ user }: { user: AppUser }) {
         <div className="apply-portal-intro apply-portal-internship">
           <div className="apply-portal-header">
             <p className="apply-portal-label">Portal A</p>
-            <p className="apply-portal-price"><strong>GHS 5</strong><span>One time fee</span><small>Display only</small></p>
           </div>
           <h2 id="internship-title">Internship Application Portal</h2>
           <p className="apply-portal-description">Explore internships and attachments with organisations across a range of industries.</p>
@@ -101,7 +100,7 @@ export default function ApplyPage({ user }: { user: AppUser }) {
               </div>)}
               <ApplyFormModal key={activeProgram?.id || "personal"} inline programId={activeProgram?.id} prefilledCompany={activeProgram?.company}
                 prefilledRole={activeProgram?.name} ownerEmail={user.email} ownerName={user.name}
-                onBusyChange={setFormBusy}
+                submitPrice="GHS 5" onBusyChange={setFormBusy}
                 onClose={() => setInternshipOpen(false)} onViewApplications={() => navigate("/app/applications")}
                 onBackDashboard={() => navigate("/app/dashboard")} />
             </>}
@@ -117,7 +116,6 @@ export default function ApplyPage({ user }: { user: AppUser }) {
         <div className="apply-portal-intro apply-portal-work-study">
           <div className="apply-portal-header">
             <p className="apply-portal-label">Portal B</p>
-            <p className="apply-portal-price"><strong>GHS 10</strong><span>One time fee</span><small>Display only</small></p>
           </div>
           <h2 id="work-study-title">Work and Study Registration Portal</h2>
           <p className="apply-portal-description">Explore flexible earning roles on and near campus that can fit around your studies.</p>
@@ -143,7 +141,7 @@ export default function ApplyPage({ user }: { user: AppUser }) {
             <ChevronDown className={`size-4 shrink-0 ${workStudyOpen ? "rotate-180" : ""}`} aria-hidden="true" />
           </button>
           <div id="work-study-portal" hidden={!workStudyOpen} className="mt-4 space-y-3 text-sm">
-            {workStudyStarted && <WorkStudyRegistration user={user} />}
+            {workStudyStarted && <WorkStudyRegistration user={user} submitPrice="GHS 10" />}
             <div className="flex flex-wrap gap-x-4 gap-y-2 font-semibold">
               <a className="text-primary underline" href="https://wa.me/233257038948" target="_blank" rel="noopener noreferrer">WhatsApp the desk</a>
               <a className="text-primary underline" href="mailto:fortuneintern.gh@gmail.com">Email the desk</a>
