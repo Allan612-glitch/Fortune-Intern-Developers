@@ -387,6 +387,13 @@ export default function LandingPage({
     }
   }, [retryCount])
 
+  // The opportunity list changes the page height when it loads, so a jump to a
+  // section (e.g. /#fin-connect from the portal) has to be made again after it.
+  useEffect(() => {
+    if (programsLoading || !window.location.hash) return
+    document.getElementById(window.location.hash.slice(1))?.scrollIntoView()
+  }, [programsLoading])
+
   const availableCategories = useMemo(
     () =>
       [...new Set(programs.map((program) => program.category).filter(Boolean))]

@@ -81,6 +81,24 @@ interface HomePageProps {
   setPage: (p: AppPage) => void;
 }
 
+// Same navy and gold card style as the Chapters card on the landing page.
+const communityCards = [
+  {
+    eyebrow: "One network, many doorways",
+    title: "FIN Connect",
+    desc: "Explore our live programs, the curriculum, the Developer Lab and our partner ecosystem.",
+    action: "Explore FIN Connect",
+    to: "/#fin-connect",
+  },
+  {
+    eyebrow: "Find your FIN community",
+    title: "FIN Chapters",
+    desc: "Discover the campus communities connecting students across Ghana, meet the founding team, and see how FIN helps students learn, lead, and grow.",
+    action: "Explore FIN Chapters",
+    to: "/chapters",
+  },
+];
+
 export default function HomePage({ user, setPage }: HomePageProps) {
   const [programs, setPrograms] = useState<Program[]>([]);
   const [dashboard, setDashboard] = useState<DashboardSummary | null>(null);
@@ -424,6 +442,29 @@ export default function HomePage({ user, setPage }: HomePageProps) {
           ))}
         </div>
         )}
+      </section>
+
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-12 lg:pb-20 grid md:grid-cols-2 gap-4">
+        {communityCards.map((card) => (
+          <article
+            key={card.to}
+            className="chapter-callout flex flex-col items-center rounded-3xl p-7 sm:p-10 text-center"
+          >
+            <span className="text-xs uppercase tracking-[0.18em] font-bold text-[var(--story-gold)]">
+              {card.eyebrow}
+            </span>
+            <h2 className="font-display text-3xl sm:text-4xl mt-3">
+              {card.title}
+            </h2>
+            <p className="text-sm leading-relaxed mt-4 mb-8">{card.desc}</p>
+            <Link
+              to={card.to}
+              className="mt-auto px-6 py-3.5 inline-flex items-center justify-center rounded-xl text-sm font-bold transition-colors"
+            >
+              {card.action}
+            </Link>
+          </article>
+        ))}
       </section>
 
       <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-14 lg:pb-20">
