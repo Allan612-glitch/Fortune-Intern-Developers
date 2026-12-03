@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Bell, Bookmark, CalendarDays, Clock3, MapPin, Search, ShieldCheck, X } from "lucide-react";
+import {
+  ArrowRight, BarChart3, Bell, BookOpen, Bookmark, Briefcase, Clock3, Code, GraduationCap, HeartPulse, Landmark,
+  MapPin, Megaphone, PenTool, RadioTower, Search, ShieldCheck, Users, X, type LucideIcon,
+} from "lucide-react";
 import { Link, useMatch, useNavigate, useSearchParams } from "react-router-dom";
 import type { AppUser } from "../App";
 import AsyncState from "../components/AsyncState";
@@ -20,7 +23,7 @@ const isRemote = (program: Program) => program.opportunity?.work_mode
   : /remote|hybrid/i.test(program.location);
 const isWorkStudyProgram = (program: Program) => {
   const category = program.category.toLowerCase().replace(/[&-]/g, " ").replace(/\s+/g, " ").trim();
-  return category === "work and study" || category === "work study";
+  return ["work and study", "work study", "study and work", "study work"].includes(category);
 };
 const opportunityLabel = (program: Program) => isWorkStudyProgram(program)
   ? "Work and Study"
@@ -38,6 +41,42 @@ const closingLabel = (program: Program) => {
   if (days === 1) return `Closes in 1 day · ${formatDate(program.deadline)}`;
   if (days <= 7) return `Closes in ${days} days · ${formatDate(program.deadline)}`;
   return `Closes ${formatDate(program.deadline)}`;
+};
+const closingTone = (program: Program) => {
+  if (!program.deadline) return "";
+  const days = Math.ceil((new Date(program.deadline).getTime() - Date.now()) / 86_400_000);
+  if (days <= 0) return "";
+  if (days <= 7) return " is-hot";
+  if (days <= 21) return " is-warn";
+  return " is-ok";
+};
+
+// Colour and icon for each program pad, picked from its category so the same
+// category always gets the same look. Unknown categories fall back to a stable hash.
+const padColours = ["blue", "green", "navy", "gold", "wine", "orange"] as const;
+const workStudyPattern = /work\s*(and|&|-)?\s*study|study\s*(and|&|-)?\s*work/;
+const padThemes: { test: RegExp; colour: typeof padColours[number]; icon: LucideIcon }[] = [
+  { test: workStudyPattern, colour: "green", icon: BookOpen },
+  { test: /^internships?$/, colour: "blue", icon: Briefcase },
+  { test: /tech|software|engineer|\bit\b|computer|develop/, colour: "blue", icon: Code },
+  { test: /data|analytic|intelligence|research/, colour: "navy", icon: BarChart3 },
+  { test: /financ|bank|account|insur/, colour: "gold", icon: Landmark },
+  { test: /telecom|network/, colour: "wine", icon: RadioTower },
+  { test: /market|media|communic|brand|design/, colour: "orange", icon: PenTool },
+  { test: /health|medic|pharm|nurs/, colour: "wine", icon: HeartPulse },
+  { test: /educat|teach|tutor/, colour: "green", icon: GraduationCap },
+  { test: /human|hr\b|people|admin/, colour: "navy", icon: Users },
+  { test: /sales|retail|business/, colour: "orange", icon: Megaphone },
+];
+// Programs tab split: "Study and Work" / "Work and Study" categories go to the Work and Study tab, everything else to Internships.
+const isWorkStudyTab = (program: Program) => isWorkStudyProgram(program) || workStudyPattern.test((program.category || "").toLowerCase());
+const padTheme = (program: Program) => {
+  const category = (program.category || "").toLowerCase();
+  const match = padThemes.find(theme => theme.test.test(category));
+  if (match) return { colour: match.colour, Icon: match.icon };
+  let hash = 0;
+  for (const letter of category) hash = (hash * 31 + letter.charCodeAt(0)) >>> 0;
+  return { colour: padColours[hash % padColours.length], Icon: Briefcase };
 };
 
 async function listAllOpenPrograms() {
@@ -59,7 +98,8 @@ export default function ProgramsPage({ user, initialSelectedProgramId, onInitial
   const selectedId = useMatch("/app/programs/:id")?.params.id;
   const [params, setParams] = useSearchParams();
   const search = params.get("q") || "";
-  const category = params.get("category") || "";
+  const typeParam = params.get("type");
+  const programType = typeParam === "work-study" || typeParam === "internship" ? typeParam : "all";
   const view = params.get("view") || "all";
   const sort = params.get("sort") || "closing";
   const remoteOnly = params.get("remote") === "1";
@@ -116,12 +156,12 @@ export default function ProgramsPage({ user, initialSelectedProgramId, onInitial
   const savedPrograms = savedResult?.data ?? [];
   const savedById = useMemo(() => new Map(savedPrograms.map(item => [item.program.id, item])), [savedPrograms]);
   const source = view === "saved" ? savedPrograms.map(item => item.program) : programs;
-  const categories = useMemo(() => [...new Set(programs.map(program => program.category).filter(Boolean))].sort(), [programs]);
+  const workStudyCount = programs.filter(isWorkStudyTab).length;
   const query = search.trim().toLowerCase();
   const results = useMemo(() => {
     const matches = source.filter(program => {
       if (view === "matches" && (!profile || !matchReasons(program, profile).length)) return false;
-      if (category && program.category !== category) return false;
+      if (programType !== "all" && isWorkStudyTab(program) !== (programType === "work-study")) return false;
       if (remoteOnly && !isRemote(program)) return false;
       if (verifiedOnly && !program.opportunity?.employer_verified) return false;
       if (!query) return true;
@@ -147,7 +187,7 @@ export default function ProgramsPage({ user, initialSelectedProgramId, onInitial
       const secondDeadline = second.deadline ? new Date(second.deadline).getTime() : Number.POSITIVE_INFINITY;
       return firstDeadline - secondDeadline || first.name.localeCompare(second.name);
     });
-  }, [category, profile, query, remoteOnly, savedById, sort, source, verifiedOnly, view]);
+  }, [programType, profile, query, remoteOnly, savedById, sort, source, verifiedOnly, view]);
 
   const listedProgram = programs.find(program => program.id === selectedId);
   const savedProgram = savedById.get(selectedId || "")?.program;
@@ -158,8 +198,9 @@ export default function ProgramsPage({ user, initialSelectedProgramId, onInitial
   const selectedDetails = selected?.opportunity || emptyOpportunity;
   const selectedMatchReasons = selected && profile ? matchReasons(selected, profile) : [];
   useEffect(() => {
-    if (selected && params.get("apply") === "1" && isOpen(selected) && !isWorkStudyProgram(selected)) {
-      navigate(`/app/apply?${new URLSearchParams({ portal: "internship", program: selected.id })}`, { replace: true });
+    if (selected && params.get("apply") === "1" && isOpen(selected)) {
+      navigate(isWorkStudyTab(selected) ? "/app/apply?portal=work-study"
+        : `/app/apply?${new URLSearchParams({ portal: "internship", program: selected.id })}`, { replace: true });
     }
   }, [navigate, params, selected]);
 
@@ -203,21 +244,12 @@ export default function ProgramsPage({ user, initialSelectedProgramId, onInitial
     setParams(next, { replace: true, preventScrollReset: true });
   }
 
-  function selectView(nextView: string) {
-    const next = new URLSearchParams(params);
-    if (nextView === "all") next.delete("view");
-    else next.set("view", nextView);
-    next.delete("category");
-    next.delete("apply");
-    setParams(next, { replace: true, preventScrollReset: true });
-  }
-
-  function selectCategory(nextCategory: string) {
+  function selectType(nextType: "all" | "internship" | "work-study") {
     const next = new URLSearchParams(params);
     next.delete("view");
     next.delete("apply");
-    if (nextCategory) next.set("category", nextCategory);
-    else next.delete("category");
+    if (nextType === "all") next.delete("type");
+    else next.set("type", nextType);
     setParams(next, { replace: true, preventScrollReset: true });
   }
 
@@ -231,15 +263,6 @@ export default function ProgramsPage({ user, initialSelectedProgramId, onInitial
     navigate({ pathname: "/app/programs", search: next.toString() }, { preventScrollReset: true, state: { keepScroll: true } });
   }
 
-  const listingTabs = [
-    { value: "", label: "All programs", count: programs.length },
-    ...categories.map(value => ({
-      value,
-      label: value,
-      count: programs.filter(program => program.category === value).length,
-    })),
-  ];
-
   return <StudentPage
     title="Open Program Pads"
     description="Browse current opportunities, check closing dates, and save programs for later."
@@ -247,22 +270,17 @@ export default function ProgramsPage({ user, initialSelectedProgramId, onInitial
   >
     <section className="program-board" aria-label="Open program pads">
       <nav className="program-tabs" aria-label="Filter programs">
-        <button type="button" aria-pressed={view === "all" && !category}
-          className="program-tab" onClick={() => selectCategory("")}>
+        <button type="button" aria-pressed={view === "all" && programType === "all"}
+          className="program-tab" onClick={() => selectType("all")}>
           All programs <span>{programs.length}</span>
         </button>
-        {listingTabs.slice(1).map(tab => <button key={tab.value} type="button"
-          aria-pressed={view === "all" && category === tab.value} className="program-tab"
-          onClick={() => selectCategory(tab.value)}>
-          {tab.label} <span>{tab.count}</span>
-        </button>)}
-        <button type="button" aria-pressed={view === "saved"} className="program-tab"
-          onClick={() => selectView(view === "saved" ? "all" : "saved")}>
-          Saved and drafts <span>{savedPrograms.length}</span>
+        <button type="button" aria-pressed={view === "all" && programType === "internship"}
+          className="program-tab" onClick={() => selectType("internship")}>
+          Internships <span>{programs.length - workStudyCount}</span>
         </button>
-        <button type="button" aria-pressed={view === "matches"} className="program-tab"
-          onClick={() => selectView(view === "matches" ? "all" : "matches")}>
-          Matches for you
+        <button type="button" aria-pressed={view === "all" && programType === "work-study"}
+          className="program-tab" onClick={() => selectType("work-study")}>
+          Work and Study <span>{workStudyCount}</span>
         </button>
       </nav>
 
@@ -315,37 +333,41 @@ export default function ProgramsPage({ user, initialSelectedProgramId, onInitial
               const details = program.opportunity || emptyOpportunity;
               const saved = savedById.get(program.id);
               const open = isOpen(program);
-              return <article className="program-card" key={program.id}>
-                <div className="program-card-top">
-                  <div>
-                    <p className="program-category">{program.category || opportunityLabel(program)}</p>
-                    <p className={`program-status${open ? " is-open" : " is-closed"}`}>{displayStatus(program)}</p>
-                    <p className="program-verified">{details.employer_verified
-                      ? <><ShieldCheck className="size-3.5" aria-hidden="true" /> Verified employer</> : "Unverified employer"}</p>
+              const { colour, Icon } = padTheme(program);
+              return <article className={`program-card pad-${colour}`} key={program.id}>
+                <div className="program-card-head">
+                  <span className="program-card-icon"><Icon aria-hidden="true" /></span>
+                  <p className="program-card-category">{program.category || opportunityLabel(program)}</p>
+                </div>
+                <div className="program-card-body">
+                  <h2>{program.name}</h2>
+                  <p className="program-company">{program.company}</p>
+                  <div className="program-facts">
+                    <span><MapPin className="size-3.5" aria-hidden="true" />{program.location || "Location not specified"}</span>
+                    <span><Clock3 className="size-3.5" aria-hidden="true" />{program.duration || "Duration not specified"}</span>
+                    <span className="program-verified">{details.employer_verified
+                      ? <><ShieldCheck className="size-3.5" aria-hidden="true" /> Verified employer</> : "Unverified employer"}</span>
                   </div>
-                  {(open || saved?.saved) && <button type="button" className={`program-save${saved?.saved ? " is-saved" : ""}`}
-                    aria-label={saved?.saved ? `Remove ${program.name} from saved programs` : `Save ${program.name}`}
-                    aria-pressed={Boolean(saved?.saved)} disabled={!savedResult?.data || saving}
-                    onClick={() => void save(program)}>
-                    <Bookmark className="size-4" aria-hidden="true" />
-                  </button>}
-                </div>
-                <h2>{program.name}</h2>
-                <p className="program-company">{program.company}</p>
-                <div className="program-facts">
-                  <span><MapPin className="size-4" aria-hidden="true" />{program.location || "Location not specified"}</span>
-                  <span><Clock3 className="size-4" aria-hidden="true" />{program.duration || "Duration not specified"}</span>
-                  <span><CalendarDays className="size-4" aria-hidden="true" />{closingLabel(program)}</span>
-                </div>
-                {program.skills.length > 0 && <ul className="program-skills" aria-label="Skills">
-                  {program.skills.slice(0, 4).map(skill => <li key={skill}>{skill}</li>)}
-                  {program.skills.length > 4 && <li>+{program.skills.length - 4}</li>}
-                </ul>}
-                <div className="program-card-actions">
-                  <button type="button" className={studentLink} onClick={() => openDetails(program.id)}>
-                    View details <ArrowRight className="size-4" aria-hidden="true" />
-                  </button>
-                  {saved?.has_draft && <span className="program-draft-label">Draft saved</span>}
+                  {program.skills.length > 0 && <ul className="program-skills" aria-label="Skills">
+                    {program.skills.slice(0, 4).map(skill => <li key={skill}>{skill}</li>)}
+                    {program.skills.length > 4 && <li>+{program.skills.length - 4}</li>}
+                  </ul>}
+                  <p className={`program-closing${open ? closingTone(program) : " is-closed"}`}>
+                    <span className="program-closing-dot" aria-hidden="true" />
+                    {open ? closingLabel(program) : `${displayStatus(program)}${program.deadline ? ` · ${formatDate(program.deadline)}` : ""}`}
+                  </p>
+                  {saved?.has_draft && <p className="program-draft-label">Draft saved</p>}
+                  <div className="program-card-actions">
+                    <button type="button" className="program-view" onClick={() => openDetails(program.id)}>
+                      View pad <ArrowRight className="size-4" aria-hidden="true" />
+                    </button>
+                    {(open || saved?.saved) && <button type="button" className={`program-save${saved?.saved ? " is-saved" : ""}`}
+                      aria-label={saved?.saved ? `Remove ${program.name} from saved programs` : `Save ${program.name}`}
+                      aria-pressed={Boolean(saved?.saved)} disabled={!savedResult?.data || saving}
+                      onClick={() => void save(program)}>
+                      <Bookmark className="size-4" aria-hidden="true" />
+                    </button>}
+                  </div>
                 </div>
               </article>;
             })}
@@ -354,9 +376,10 @@ export default function ProgramsPage({ user, initialSelectedProgramId, onInitial
             <p>{view === "saved" ? "Save an open program to keep it here for later." :
               view === "matches" ? "Update your career profile to improve your matches." : "Try another search or clear the selected filters."}</p>
             {view === "matches" ? <Link className="program-application-link" to="/app/account">Update career profile</Link> :
-              (search || category || remoteOnly || verifiedOnly || view === "saved") && <button type="button" className={button} onClick={() => {
+              (search || remoteOnly || verifiedOnly || view === "saved") && <button type="button" className={button} onClick={() => {
               const next = new URLSearchParams();
               if (sort !== "closing") next.set("sort", sort);
+              if (programType !== "all") next.set("type", programType);
               setParams(next, { replace: true, preventScrollReset: true });
             }}>Clear filters</button>}
           </div>}
@@ -364,7 +387,7 @@ export default function ProgramsPage({ user, initialSelectedProgramId, onInitial
 
     {selectedId && <div className="program-drawer-layer">
       <button type="button" className="program-scrim" aria-label="Close program details" onClick={closeDetails} />
-      <aside className="program-drawer" role="dialog" aria-modal="true" aria-labelledby="program-detail-title">
+      <aside className={`program-drawer pad-${selected ? padTheme(selected).colour : "navy"}`} role="dialog" aria-modal="true" aria-labelledby="program-detail-title">
         <header className="program-drawer-header">
           <div className="program-drawer-heading">
             {selected ? <>
@@ -422,10 +445,10 @@ export default function ProgramsPage({ user, initialSelectedProgramId, onInitial
             <AsyncState kind="loading" message="Loading program details…" />}
         </div>
         {selected && <footer className="program-drawer-footer">
-          {isOpen(selected) && isWorkStudyProgram(selected) && <Link className={studentLink} to="/app/apply?portal=work-study">
+          {isOpen(selected) && isWorkStudyTab(selected) && <Link className={studentLink} to="/app/apply?portal=work-study">
             Open Work and Study registration <ArrowRight className="size-4" aria-hidden="true" />
           </Link>}
-          {isOpen(selected) && !isWorkStudyProgram(selected) && <Link className={studentLink} to={`/app/apply?${new URLSearchParams({ portal: "internship", program: selected.id })}`}>
+          {isOpen(selected) && !isWorkStudyTab(selected) && <Link className={studentLink} to={`/app/apply?${new URLSearchParams({ portal: "internship", program: selected.id })}`}>
             {savedById.get(selected.id)?.has_draft ? "Resume draft" : "Apply for this program"}
             <ArrowRight className="size-4" aria-hidden="true" />
           </Link>}

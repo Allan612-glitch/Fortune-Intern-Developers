@@ -7,7 +7,7 @@ import { studentField, studentLink } from "./StudentPortalUI";
 
 const pageSize = 25;
 
-export default function WorkStudyRegistration({ user }: { user: AppUser }) {
+export default function WorkStudyRegistration({ user, submitPrice }: { user: AppUser; submitPrice?: string }) {
   const [page, setPage] = useState(0);
   const [revision, setRevision] = useState(0);
   const result = useWorkStudyRegistrations(`/api/work-study/mine?limit=${pageSize + 1}&offset=${page * pageSize}`, revision);
@@ -102,7 +102,10 @@ export default function WorkStudyRegistration({ user }: { user: AppUser }) {
         <span>I confirm these details are mine and accurate, and consent to processing under the <Link className="font-semibold text-primary underline" to="/privacy-policy" target="_blank" rel="noopener noreferrer">Privacy Policy</Link>.</span>
       </label>
       {error && <p role="alert" className="text-red-600">{error}</p>}
-      <button className={`${studentLink} disabled:opacity-50`} type="submit" disabled={saving || loading}>{saving ? "Submitting…" : "Submit registration"}</button>
+      <button className={`${studentLink} disabled:opacity-50`} type="submit" disabled={saving || loading}>{saving ? "Submitting…" : <>
+        Submit registration
+        {submitPrice && <span className="whitespace-nowrap rounded-md bg-white/15 px-2 py-0.5 text-xs">{submitPrice}</span>}
+      </>}</button>
     </form>}
   </div>;
 }

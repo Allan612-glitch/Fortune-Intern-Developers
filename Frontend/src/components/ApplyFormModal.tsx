@@ -102,6 +102,7 @@ interface Props {
   ownerEmail?: string;
   ownerName?: string;
   inline?: boolean;
+  submitPrice?: string;
   onBusyChange?: (busy: boolean) => void;
   onClose: () => void;
   onViewApplications?: () => void;
@@ -114,6 +115,7 @@ export default function ApplyFormModal({
   ownerEmail = "",
   ownerName = "",
   inline = false,
+  submitPrice,
   onBusyChange,
   onClose,
   onViewApplications,
@@ -691,11 +693,14 @@ export default function ApplyFormModal({
             <button
               type="submit"
               disabled={loading || photoBusy || draftBusy || cvBusy || Boolean(cvError)}
-              className="w-full mt-5 py-3.5 rounded-xl bg-primary text-white font-bold disabled:opacity-60"
+              className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-60"
             >
               {loading
                 ? "Processing submission…"
-                : retryPayment ? "Resume paid submission" : applicationCheckoutEnabled ? "Continue to payment and submit →" : "Submit application →"}
+                : retryPayment ? "Resume paid submission" : applicationCheckoutEnabled ? "Continue to payment and submit →" : <>
+                  Submit application
+                  {submitPrice && <span className="whitespace-nowrap rounded-md bg-white/15 px-2 py-0.5 text-xs">{submitPrice}</span>}
+                </>}
             </button>
           </Section>
         </form>
