@@ -88,7 +88,7 @@ const communityCards = [
     title: "FIN Connect",
     desc: "Explore our live programs, the curriculum, the Developer Lab and our partner ecosystem.",
     action: "Explore FIN Connect",
-    to: "/#fin-connect",
+    to: "/app/fin-connect",
   },
   {
     eyebrow: "Find your FIN community",
