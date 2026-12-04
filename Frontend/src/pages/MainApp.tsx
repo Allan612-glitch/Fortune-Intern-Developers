@@ -1,5 +1,6 @@
 import StudentPlacementsPage from "./StudentPlacementsPage";
 import HomePage from "./HomePage";
+import FinConnectSection from "../components/landing/FinConnectSection";
 import ApplyPage from "./ApplyPage";
 import { StudentPage } from "../components/StudentPortalUI";
 import PlacementsPage from "./PlacementsPage";
@@ -40,6 +41,7 @@ interface MainAppProps {
 
 const appPages = new Set<AppPage>([
   "home",
+  "fin-connect",
   "dashboard",
   "apply",
   "applications",
@@ -227,6 +229,11 @@ export default function MainApp({
         <div className="platform-page min-h-[calc(100dvh-3.5rem)]">
           {page === "dashboard" && <DashboardPage />}
           {page === "home" && <HomePage user={user} setPage={goTo} />}
+          {page === "fin-connect" && (
+            <div className="landing-fonts">
+              <FinConnectSection />
+            </div>
+          )}
           {page === "apply" && <ApplyPage user={user} />}
           {page === "applications" && <ApplicationsPage />}
           {page === "announcements" && <AnnouncementsPage />}

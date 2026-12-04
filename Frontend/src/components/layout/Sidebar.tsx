@@ -1,5 +1,4 @@
 import { Ellipsis, Settings, Wallet, LifeBuoy, ClipboardList, Network, type LucideIcon } from "lucide-react";
-import { Link } from "react-router-dom";
 import type { AppPage } from "../../App";
 import logo from "../../assets/attach1.png";
 
@@ -40,6 +39,7 @@ export const navItems = [
       />
     ),
   },
+  { id: "fin-connect", label: "FIN Connect", icon: <Network /> },
   {
     id: "applications",
     label: "My Applications",
@@ -158,14 +158,6 @@ function WorkspaceNavigation({ page, onNavigate, adminNavigation }: Pick<Sidebar
           </button>
         );
       })}
-      {/* FIN Connect is a section of the public landing page, not an /app page. */}
-      <Link
-        to="/#fin-connect"
-        className="w-full flex items-center gap-3 px-3 py-3 lg:py-2.5 rounded-xl text-sm font-medium text-foreground hover:bg-secondary"
-      >
-        <Network aria-hidden="true" className="size-5 shrink-0" />
-        FIN Connect
-      </Link>
     </nav>
   );
 }
