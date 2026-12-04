@@ -79,8 +79,9 @@ export async function login(
   return result.user;
 }
 
+// accessToken comes from our own Google button (useGoogleLogin).
 export async function loginWithGoogle(
-  credential: string,
+  accessToken: string,
   termsAccepted = false,
   privacyAccepted = false,
   rememberMe = false,
@@ -88,7 +89,7 @@ export async function loginWithGoogle(
   const result = await apiRequest<TokenResponse>("/api/auth/google", {
     method: "POST",
     body: JSON.stringify({
-      credential,
+      access_token: accessToken,
       terms_accepted: termsAccepted,
       privacy_accepted: privacyAccepted,
       remember_me: rememberMe,
