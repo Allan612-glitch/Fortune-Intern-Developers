@@ -1,7 +1,7 @@
 import ThemeToggle from "../components/ThemeToggle";
 import { useState, useRef, useEffect } from "react";
 import { useLocation } from "react-router-dom";
-import { GoogleLogin } from "@react-oauth/google";
+import { useGoogleLogin } from "@react-oauth/google";
 import type { AppUser } from "../App";
 import { ApiError } from "../services/api";
 import { requestForgotPassword } from "../services/authNotifications";
@@ -60,20 +60,8 @@ export default function AuthPage({
   const [captchaRequired, setCaptchaRequired] = useState(false);
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaWidgetKey, setCaptchaWidgetKey] = useState(0);
-  const [googleButtonWidth, setGoogleButtonWidth] = useState(() =>
-    Math.min(384, Math.max(200, window.innerWidth - 96)),
-  );
   const googleClientConfigured = Boolean(import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim());
   const turnstileSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim() ?? "";
-
-  useEffect(() => {
-    const updateGoogleButtonWidth = () => {
-      setGoogleButtonWidth(Math.min(384, Math.max(200, window.innerWidth - 96)));
-    };
-
-    window.addEventListener("resize", updateGoogleButtonWidth);
-    return () => window.removeEventListener("resize", updateGoogleButtonWidth);
-  }, []);
 
   useEffect(() => {
     setForm({
@@ -196,26 +184,12 @@ export default function AuthPage({
     }
   };
 
-  const handleGoogleSuccess = async (response: { credential?: string }) => {
-    if (!response.credential) {
-      setSubmitError("Google sign-in did not return a credential.");
-      return;
-    }
-    if (mode === "register" && !form.school) {
-      touch("school");
-      setSubmitError("Select your university before signing up with Google.");
-      return;
-    }
-    if (mode === "register" && !policiesAccepted) {
-      setSubmitError("Accept the Terms and Conditions and Privacy Policy to create an account.");
-      return;
-    }
-
+  const handleGoogleSuccess = async (accessToken: string) => {
     setLoading(true);
     setSubmitError("");
     try {
       const account = await loginWithGoogle(
-        response.credential,
+        accessToken,
         mode === "register" && policiesAccepted,
         mode === "register" && policiesAccepted,
         mode === "login" && rememberMe,
@@ -248,6 +222,30 @@ export default function AuthPage({
     } finally {
       setLoading(false);
     }
+  };
+
+  // Our own Google button: opens Google's account picker in a popup, no Google iframe on the page.
+  const openGooglePopup = useGoogleLogin({
+    scope: "openid email profile",
+    onSuccess: (tokenResponse) => void handleGoogleSuccess(tokenResponse.access_token),
+    onError: () => setSubmitError("Google sign-in failed. Please try again."),
+    onNonOAuthError: (error) => {
+      if (error.type !== "popup_closed") setSubmitError("Google sign-in failed. Please try again.");
+    },
+  });
+
+  const handleGoogleClick = () => {
+    if (mode === "register" && !form.school) {
+      touch("school");
+      setSubmitError("Select your university before signing up with Google.");
+      return;
+    }
+    if (mode === "register" && !policiesAccepted) {
+      setSubmitError("Accept the Terms and Conditions and Privacy Policy to create an account.");
+      return;
+    }
+    setSubmitError("");
+    openGooglePopup();
   };
 
   const handleRegister = async (e: React.FormEvent) => {
@@ -706,17 +704,20 @@ export default function AuthPage({
               </div>
 
               {googleClientConfigured ? (
-                <div className="flex min-h-11 items-center justify-center [&_iframe]:[color-scheme:light]">
-                  <GoogleLogin
-                    onSuccess={handleGoogleSuccess}
-                    onError={() => setSubmitError("Google sign-in failed. Please try again.")}
-                    text="continue_with"
-                    theme="filled_blue"
-                    shape="rectangular"
-                    size="large"
-                    width={String(googleButtonWidth)}
-                  />
-                </div>
+                <button
+                  type="button"
+                  onClick={handleGoogleClick}
+                  disabled={loading}
+                  className="flex min-h-11 w-full items-center justify-center gap-3 rounded-xl border border-border bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <svg className="size-5" viewBox="0 0 48 48" aria-hidden="true">
+                    <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+                    <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+                    <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+                    <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+                  </svg>
+                  Continue with Google
+                </button>
               ) : (
                 <p className="text-center text-xs text-muted-foreground">
                   Google sign-in is not configured for this deployment.

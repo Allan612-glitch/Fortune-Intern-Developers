@@ -4,7 +4,7 @@ from datetime import date, datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class LoginRequest(BaseModel):
@@ -16,10 +16,18 @@ class LoginRequest(BaseModel):
 
 
 class GoogleLoginRequest(BaseModel):
-    credential: str = Field(min_length=1, max_length=8192)
+    # One of: an ID token from Google's own button, or an access token from a custom button.
+    credential: str | None = Field(default=None, min_length=1, max_length=8192)
+    access_token: str | None = Field(default=None, min_length=1, max_length=8192)
     terms_accepted: bool = False
     privacy_accepted: bool = False
     remember_me: bool = False
+
+    @model_validator(mode="after")
+    def require_one_token(self):
+        if (self.credential is None) == (self.access_token is None):
+            raise ValueError("Provide either credential or access_token")
+        return self
 
 
 class RegisterRequest(BaseModel):

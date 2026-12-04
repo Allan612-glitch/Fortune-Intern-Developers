@@ -3,6 +3,7 @@ import logging
 from secrets import randbelow, token_urlsafe
 from urllib.parse import urlencode
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token
@@ -339,6 +340,38 @@ def logout(response: Response):
     return response
 
 
+GOOGLE_TOKENINFO_URL = "https://oauth2.googleapis.com/tokeninfo"
+GOOGLE_USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo"
+
+
+def _google_access_token_claims(access_token: str) -> dict:
+    """Verify an access token from the custom Google button and return its user claims.
+
+    The token must have been issued to this app's client ID; a token issued to any
+    other app is rejected, so it cannot be replayed here.
+    """
+    try:
+        with httpx.Client(timeout=10) as client:
+            info = client.post(GOOGLE_TOKENINFO_URL, data={"access_token": access_token})
+            if info.status_code != 200:
+                raise HTTPException(status_code=401, detail="Invalid Google credential")
+            token_info = info.json()
+            if token_info.get("aud") != settings.google_client_id:
+                raise HTTPException(status_code=401, detail="Invalid Google credential")
+            profile = client.get(
+                GOOGLE_USERINFO_URL,
+                headers={"Authorization": f"Bearer {access_token}"},
+            )
+            if profile.status_code != 200:
+                raise HTTPException(status_code=401, detail="Invalid Google credential")
+            claims = profile.json()
+    except (httpx.HTTPError, ValueError) as error:
+        raise HTTPException(status_code=503, detail="Google sign-in is temporarily unavailable") from error
+    if not isinstance(claims, dict) or claims.get("sub") != token_info.get("sub"):
+        raise HTTPException(status_code=401, detail="Invalid Google credential")
+    return claims
+
+
 @router.post("/google", response_model=TokenResponse)
 def google_login(
     payload: GoogleLoginRequest,
@@ -356,14 +389,17 @@ def google_login(
     if not settings.google_client_id:
         raise HTTPException(status_code=503, detail="Google sign-in is not configured")
 
-    try:
-        claims = id_token.verify_oauth2_token(
-            payload.credential,
-            google_requests.Request(),
-            settings.google_client_id,
-        )
-    except ValueError as error:
-        raise HTTPException(status_code=401, detail="Invalid Google credential") from error
+    if payload.access_token is not None:
+        claims = _google_access_token_claims(payload.access_token)
+    else:
+        try:
+            claims = id_token.verify_oauth2_token(
+                payload.credential,
+                google_requests.Request(),
+                settings.google_client_id,
+            )
+        except ValueError as error:
+            raise HTTPException(status_code=401, detail="Invalid Google credential") from error
 
     subject = claims.get("sub")
     email_claim = claims.get("email")
