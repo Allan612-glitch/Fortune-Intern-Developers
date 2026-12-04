@@ -264,9 +264,8 @@ export default function ProgramsPage({ user, initialSelectedProgramId, onInitial
   }
 
   return <StudentPage
-    title="Open Program Pads"
-    description="Browse current opportunities, check closing dates, and save programs for later."
-    action={<Link className={studentLink} to="/app/apply?portal=work-study">Work and Study registration <ArrowRight className="size-4" aria-hidden="true" /></Link>}
+    title="Open programs"
+    description="Browse through internships and work and study opportunities, then apply"
   >
     <section className="program-board" aria-label="Open program pads">
       <nav className="program-tabs" aria-label="Filter programs">

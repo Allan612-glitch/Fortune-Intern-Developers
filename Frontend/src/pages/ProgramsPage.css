@@ -561,3 +561,6 @@
   .program-drawer,
   .program-closing-dot { animation: none; transition: none; }
 }
+
+/* Programs page only: centred heading */
+.student-page:has(> .program-board) > .student-heading { justify-content: center; text-align: center; }
