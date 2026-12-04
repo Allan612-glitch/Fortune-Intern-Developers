@@ -706,7 +706,7 @@ export default function AuthPage({
               </div>
 
               {googleClientConfigured ? (
-                <div className="flex justify-center">
+                <div className="flex min-h-11 items-center justify-center [&_iframe]:[color-scheme:light]">
                   <GoogleLogin
                     onSuccess={handleGoogleSuccess}
                     onError={() => setSubmitError("Google sign-in failed. Please try again.")}
