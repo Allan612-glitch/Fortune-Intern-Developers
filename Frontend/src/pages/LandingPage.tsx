@@ -579,7 +579,7 @@ export default function LandingPage({
                 <div className="story-hero-media">
                   <img
                     src={heroImage}
-                    alt="Two students laughing as they walk up campus steps"
+                    alt="Students smiling as they walk together along a campus path"
                     className="w-full h-full object-cover"
                     width="900"
                     height="1125"

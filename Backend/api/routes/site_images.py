@@ -21,7 +21,16 @@ from Database.models import site_image, user
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["site images"])
-SiteImageSlot = Literal["fin-connect-programs", "fin-connect-guide", "fin-connect-lab", "fin-connect-partners"]
+SiteImageSlot = Literal[
+    "fin-connect-programs",
+    "fin-connect-guide",
+    "fin-connect-lab",
+    "fin-connect-partners",
+    "blueprint-member",
+    "blueprint-speak",
+    "blueprint-skill",
+    "blueprint-tee",
+]
 MAX_IMAGE_BYTES = 2 * 1024 * 1024
 IMAGE_TYPES = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}
 

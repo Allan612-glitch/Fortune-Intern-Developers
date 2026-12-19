@@ -10,7 +10,15 @@ import {
 } from "lucide-react"
 import "./chapters.css"
 import { ART, META, SLOTS, type PosterKey } from "./art"
-import { BLUEPRINT_STORAGE_KEY, loadLocal, processImage, saveLocal } from "./data"
+import skillPhoto from "../../assets/blueprint-skill.webp"
+import speakPhoto from "../../assets/blueprint-speak.webp"
+import {
+  listSiteImages,
+  prepareSiteImage,
+  removeSiteImage,
+  uploadSiteImage,
+  type SiteImageSlot,
+} from "../../services/siteImages"
 import {
   buildPDF,
   buildPPTX,
@@ -25,14 +33,35 @@ import type { ToastFn } from "./useChaptersData"
 
 const POSTER_KEYS = Object.keys(META) as PosterKey[]
 
-function loadPhotos(): Photos {
-  const stored = loadLocal<Record<string, unknown>>(BLUEPRINT_STORAGE_KEY, {})
-  const photos: Photos = {}
-  POSTER_KEYS.forEach((key) => {
-    const value = stored[key]
-    if (typeof value === "string") photos[key] = value
+// Photos that ship with the site. Every visitor sees these until an admin
+// uploads a replacement (see Frontend/PHOTO_CREDITS.md for the sources).
+// Pages without one here show the original artwork.
+const BUILT_IN_PHOTOS: Photos = { speak: speakPhoto, skill: skillPhoto }
+
+/** The shared, admin-managed image slot for a Blueprint picture. */
+const slotFor = (key: PosterKey) => `blueprint-${key}` as SiteImageSlot
+
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onerror = () => reject(new Error("Could not read that image"))
+    reader.onload = () => resolve(String(reader.result))
+    reader.readAsDataURL(blob)
   })
-  return photos
+}
+
+/**
+ * Loads an uploaded photo into the page itself so PDF and PowerPoint exports
+ * can include it. Falls back to the plain address if that is not possible.
+ */
+async function inlinePhoto(url: string): Promise<string> {
+  try {
+    const response = await fetch(url)
+    if (!response.ok) return url
+    return await blobToDataUrl(await response.blob())
+  } catch {
+    return url
+  }
 }
 
 function SlideFrame(props: { def: SlideDef; index: number; total: number; active: boolean }) {
@@ -68,7 +97,10 @@ export default function BlueprintTab(props: {
   toast: ToastFn
 }) {
   const { active, isAdmin, toast } = props
-  const [photos, setPhotos] = useState<Photos>(loadPhotos)
+  // Photos uploaded by admins. They are stored on the server, so every visitor sees them.
+  const [uploaded, setUploaded] = useState<Photos>({})
+  const [savingKey, setSavingKey] = useState<PosterKey | null>(null)
+  const photos = useMemo<Photos>(() => ({ ...BUILT_IN_PHOTOS, ...uploaded }), [uploaded])
   const [cur, setCur] = useState(0)
   const [busy, setBusy] = useState(false)
   const [dialog, setDialog] = useState<"insert" | "assets" | null>(null)
@@ -79,9 +111,26 @@ export default function BlueprintTab(props: {
   const total = slides.length
 
   useEffect(() => {
-    const problem = saveLocal(BLUEPRINT_STORAGE_KEY, photos)
-    if (problem) toast(`Could not save local data: ${problem}`)
-  }, [photos, toast])
+    let active = true
+    listSiteImages()
+      .then(async (bySlot) => {
+        const found: Photos = {}
+        await Promise.all(
+          POSTER_KEYS.map(async (key) => {
+            const url = bySlot[slotFor(key)]
+            if (url) found[key] = await inlinePhoto(url)
+          }),
+        )
+        // Keep anything the admin changed while this was loading.
+        if (active) setUploaded((current) => ({ ...found, ...current }))
+      })
+      .catch(() => {
+        // The built-in pictures stay if the shared photos cannot be loaded.
+      })
+    return () => {
+      active = false
+    }
+  }, [])
 
   // Show every page from the top when you move to it.
   useEffect(() => {
@@ -155,25 +204,37 @@ export default function BlueprintTab(props: {
   const choosePhoto = (key: PosterKey, input: HTMLInputElement) => {
     const file = input.files?.[0]
     input.value = ""
-    if (!file || !isAdmin) return
-    processImage(file)
-      .then((data) => {
-        setPhotos((current) => ({ ...current, [key]: data }))
-        toast("Photo inserted")
+    if (!file || !isAdmin || savingKey) return
+    setSavingKey(key)
+    prepareSiteImage(file)
+      .then(async (prepared) => {
+        await uploadSiteImage(slotFor(key), prepared.blob, prepared.filename)
+        const data = await blobToDataUrl(prepared.blob)
+        setUploaded((current) => ({ ...current, [key]: data }))
+        toast("Photo saved — everyone now sees it")
       })
       .catch((error: unknown) => {
-        toast(error instanceof Error ? error.message : "Could not read that image")
+        toast(error instanceof Error ? error.message : "Could not save that image")
       })
+      .finally(() => setSavingKey(null))
   }
 
   const revertPhoto = (key: PosterKey) => {
-    if (!isAdmin) return
-    setPhotos((current) => {
-      const next = { ...current }
-      delete next[key]
-      return next
-    })
-    toast("Artwork restored")
+    if (!isAdmin || savingKey) return
+    setSavingKey(key)
+    removeSiteImage(slotFor(key))
+      .then(() => {
+        setUploaded((current) => {
+          const next = { ...current }
+          delete next[key]
+          return next
+        })
+        toast("Original picture restored for everyone")
+      })
+      .catch((error: unknown) => {
+        toast(error instanceof Error ? error.message : "Could not remove that image")
+      })
+      .finally(() => setSavingKey(null))
   }
 
   const downloadPng = (key: PosterKey) => {
@@ -286,7 +347,7 @@ export default function BlueprintTab(props: {
       {dialog === "insert" && isAdmin ? (
         <Modal
           title="Insert Real Photos"
-          description="Replace any infographic with an actual picture. Included in PDF and PPTX exports."
+          description="Replace any picture with your own photo. It is saved for every visitor and included in PDF and PPTX exports."
           onClose={() => setDialog(null)}
         >
           <div>
@@ -306,11 +367,12 @@ export default function BlueprintTab(props: {
                     <span className="text-xs text-muted-foreground">Page {slot.pg}</span>
                   </span>
                   <span className="flex shrink-0 gap-1.5">
-                    <label className="cursor-pointer rounded-lg bg-secondary px-3 py-2 text-xs font-bold text-primary hover:bg-muted">
-                      Choose
+                    <label className={`rounded-lg bg-secondary px-3 py-2 text-xs font-bold text-primary hover:bg-muted ${savingKey ? "cursor-wait opacity-50" : "cursor-pointer"}`}>
+                      {savingKey === slot.k ? "Saving…" : "Choose"}
                       <input
                         type="file"
-                        accept="image/*"
+                        accept="image/jpeg,image/png,image/webp"
+                        disabled={savingKey !== null}
                         className="hidden"
                         onChange={(event) => choosePhoto(slot.k, event.currentTarget)}
                       />
@@ -318,7 +380,8 @@ export default function BlueprintTab(props: {
                     <button
                       type="button"
                       onClick={() => revertPhoto(slot.k)}
-                      className="rounded-lg bg-red-50 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-100"
+                      disabled={savingKey !== null || !uploaded[slot.k]}
+                      className="rounded-lg bg-red-50 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       Revert
                     </button>

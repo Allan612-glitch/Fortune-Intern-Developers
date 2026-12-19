@@ -1,7 +1,8 @@
 import { apiRequest } from "./api";
 
 /**
- * Photos that admins can set for the public landing page.
+ * Photos that admins can set for the public landing page and the Campus
+ * Chapter Blueprint.
  * Backend contract: see Frontend/SITE_IMAGES_API.md
  *
  *   GET    /api/site-images                 public, no login   -> SiteImage[]
@@ -12,7 +13,11 @@ export type SiteImageSlot =
   | "fin-connect-programs"
   | "fin-connect-guide"
   | "fin-connect-lab"
-  | "fin-connect-partners";
+  | "fin-connect-partners"
+  | "blueprint-member"
+  | "blueprint-speak"
+  | "blueprint-skill"
+  | "blueprint-tee";
 
 export interface SiteImage {
   slot: SiteImageSlot;
@@ -41,6 +46,26 @@ export const siteImageSlots: { slot: SiteImageSlot; label: string; where: string
     slot: "fin-connect-partners",
     label: "FIN Partners card",
     where: "FIN CONNECT, fourth card",
+  },
+  {
+    slot: "blueprint-member",
+    label: "Member kit visual",
+    where: "Campus Chapter Blueprint, page 2 (portrait photo)",
+  },
+  {
+    slot: "blueprint-speak",
+    label: "Public speaking poster",
+    where: "Campus Chapter Blueprint, page 8 (portrait photo)",
+  },
+  {
+    slot: "blueprint-skill",
+    label: "Skills bootcamp poster",
+    where: "Campus Chapter Blueprint, page 10 (portrait photo)",
+  },
+  {
+    slot: "blueprint-tee",
+    label: "T shirt mockup",
+    where: "Campus Chapter Blueprint, page 15 (portrait photo)",
   },
 ];
 
