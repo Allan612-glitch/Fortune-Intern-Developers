@@ -1,0 +1,874 @@
+{
+  "chapters": [
+    {
+      "city": "Kumasi",
+      "region": "Ashanti",
+      "type": "Public University",
+      "id": "knust",
+      "name": "KNUST Chapter",
+      "inst": "Kwame Nkrumah University of Science and Technology (KNUST)",
+      "notes": ""
+    },
+    {
+      "city": "Accra",
+      "region": "Greater Accra",
+      "type": "Public University",
+      "id": "upsa",
+      "name": "UPSA Chapter",
+      "inst": "University of Professional Studies, Accra (UPSA)",
+      "notes": ""
+    },
+    {
+      "city": "",
+      "region": "",
+      "type": "Other Institution",
+      "id": "unimac",
+      "name": "University of Media, Arts and Communication (UniMAC) Chapter",
+      "inst": "University of Media, Arts and Communication (UniMAC)",
+      "notes": ""
+    },
+    {
+      "city": "Cape Coast",
+      "region": "Central",
+      "type": "Public University",
+      "id": "ucc",
+      "name": "UCC Chapter",
+      "inst": "University of Cape Coast (UCC)",
+      "notes": ""
+    },
+    {
+      "city": "Legon",
+      "region": "Greater Accra",
+      "type": "Public University",
+      "id": "ug",
+      "name": "University of Ghana Chapter",
+      "inst": "University of Ghana (UG)",
+      "notes": ""
+    },
+    {
+      "city": "Sunyani",
+      "region": "Bono",
+      "type": "Public University",
+      "id": "uenr",
+      "name": "UENR Chapter",
+      "inst": "University of Energy and Natural Resources (UENR)",
+      "notes": ""
+    },
+    {
+      "city": "Accra",
+      "region": "Greater Accra",
+      "type": "Private / Specialised",
+      "id": "wisconsin",
+      "name": "Wisconsin International Chapter",
+      "inst": "Wisconsin International University College (WIUC)",
+      "notes": ""
+    },
+    {
+      "city": "Kumasi",
+      "region": "Ashanti",
+      "type": "Technical University",
+      "id": "kstu",
+      "name": "Kumasi Technical University Chapter",
+      "inst": "Kumasi Technical University (KsTU)",
+      "notes": ""
+    },
+    {
+      "city": "Accra",
+      "region": "Greater Accra",
+      "type": "Public University",
+      "id": "gctu",
+      "name": "GCTU Chapter",
+      "inst": "Ghana Communication Technology University (GCTU)",
+      "notes": ""
+    },
+    {
+      "city": "Ho",
+      "region": "Volta",
+      "type": "Technical University",
+      "id": "htu",
+      "name": "Ho Technical University Chapter",
+      "inst": "Ho Technical University (HTU)",
+      "notes": "Active Chapter Executive Team — Chapter Executive Board — Executive team details ready for population upon official submission and ratification. — Ready for submission"
+    },
+    {
+      "city": "Sowutuom",
+      "region": "Greater Accra",
+      "type": "Private / Specialised",
+      "id": "pentecost",
+      "name": "Pentecost University Chapter",
+      "inst": "Pentecost University",
+      "notes": "Upcoming Chapter Leadership — Upcoming Chapter Status — Scheduled for future chapter launch, constitutional ratification, and executive onboarding. — Pending establishment"
+    },
+    {
+      "city": "Tamale",
+      "region": "Northern",
+      "type": "Public University",
+      "id": "uds",
+      "name": "UDS Chapter",
+      "inst": "University for Development Studies (UDS)",
+      "notes": ""
+    },
+    {
+      "city": "Accra",
+      "region": "Greater Accra",
+      "type": "Technical University",
+      "id": "atu",
+      "name": "Accra Technical University Chapter",
+      "inst": "Accra Technical University (ATU)",
+      "notes": ""
+    },
+    {
+      "city": "",
+      "region": "",
+      "type": "Other Institution",
+      "id": "holy-spirit-college",
+      "name": "Holy Spirit College of Education Chapter",
+      "inst": "Holy Spirit College of Education",
+      "notes": ""
+    }
+  ],
+  "executives": [
+    {
+      "id": "v7-knust-1",
+      "chapter": "knust",
+      "name": "Prof. Prince Boakye Frimpong",
+      "role": "Chapter Patron",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "Assoc. Prof., Dept. of Economics, KNUST",
+      "resp": [
+        "Provides institutional guidance, academic backing, administrative oversight, and faculty mentorship."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-knust-2",
+      "chapter": "knust",
+      "name": "Augustine Yaw Asare Boakye",
+      "role": "Campus Ambassador",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Primary institutional representative and envoy; drives campus strategy, administrative relations, and chapter growth."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-knust-3",
+      "chapter": "knust",
+      "name": "Mawuli Kwame Diekpor",
+      "role": "Chapter President",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Directs strategic execution, leads executive meetings, manages department relationships, and aligns goals with FIN Corporate."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-knust-4",
+      "chapter": "knust",
+      "name": "Enoch Bawuah",
+      "role": "Vice President / Operations Lead",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Oversees internal workflows, coordinates committees, and ensures execution across all chapter initiatives."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-knust-5",
+      "chapter": "knust",
+      "name": "Damian Owusu",
+      "role": "General Secretary",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Manages official documentation, executive meeting minutes, organizational records, member correspondence, and corporate reporting."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-knust-6",
+      "chapter": "knust",
+      "name": "Edna Opare",
+      "role": "Deputy General Secretary",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Assists official record-keeping, tracks member attendance, manages documentation archives, and steps in during absences."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-knust-7",
+      "chapter": "knust",
+      "name": "Wendy Yeboah",
+      "role": "Financial Secretary & Treasurer",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Manages budget allocations, tracks member dues, oversees financial transparency, and prepares audit disclosures."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-knust-8",
+      "chapter": "knust",
+      "name": "Samuel Aduboffour",
+      "role": "Programs & Training Coordinator",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Formulates and executes bootcamps, workshops, public speaking drills, debate sessions, and career initiatives."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-knust-9",
+      "chapter": "knust",
+      "name": "Chipee Tracy",
+      "role": "Media Head",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Directs digital media coverage, multimedia publishing, live event capture, visual documentation, and content scheduling."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-knust-10",
+      "chapter": "knust",
+      "name": "Jeffrey Oppong",
+      "role": "Deputy Media Head",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Assists digital media coverage, multimedia production, live event capture, and multi-channel content scheduling."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-knust-11",
+      "chapter": "knust",
+      "name": "Kpodo Kingsley Edem",
+      "role": "Public Relations & Communications Director",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Manages external campaigns, institutional brand positioning, media partnerships, and student outreach."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-knust-12",
+      "chapter": "knust",
+      "name": "Love Ezekiel",
+      "role": "Deputy Public Relations Officer",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Assists external campaigns, brand positioning, media relations, student announcements, and outreach operations."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-knust-13",
+      "chapter": "knust",
+      "name": "Jonathan",
+      "role": "Publicity Head",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Coordinates campus-wide publicity campaigns, promotional material dissemination, and public engagement notices."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-upsa-1",
+      "chapter": "upsa",
+      "name": "Dennis Sedem Dawfor",
+      "role": "Campus President",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Directs strategic execution, leads executive meetings, manages department relationships, and aligns goals with FIN Corporate."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-upsa-2",
+      "chapter": "upsa",
+      "name": "Segbedzi Emmanuel Kofi",
+      "role": "Campus Vice President",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Oversees internal workflows, coordinates committees, and ensures execution across all chapter initiatives."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-upsa-3",
+      "chapter": "upsa",
+      "name": "Millicent Bam",
+      "role": "General Secretary",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Manages official documentation, executive meeting minutes, organizational records, and correspondence."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-upsa-4",
+      "chapter": "upsa",
+      "name": "Sosi Christian Kwesi",
+      "role": "Financial Secretary",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Manages budget allocations, tracks member dues, oversees financial transparency, and prepares audit disclosures."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-unimac-1",
+      "chapter": "unimac",
+      "name": "Clinton Antwi",
+      "role": "Campus President",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Directs strategic execution, leads executive meetings, manages department relationships, and aligns goals with FIN Corporate."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-unimac-2",
+      "chapter": "unimac",
+      "name": "Akolbire Apambila Shawn",
+      "role": "Campus Vice President",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Oversees internal workflows, coordinates committees, and ensures execution across all chapter initiatives."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-unimac-3",
+      "chapter": "unimac",
+      "name": "Anang Betty Gillian",
+      "role": "General Secretary",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Manages official documentation, executive meeting minutes, organizational records, and correspondence."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-unimac-4",
+      "chapter": "unimac",
+      "name": "Kesse Vanessa",
+      "role": "Assistant General Secretary",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Assists general secretarial duties, official records, meeting minutes, and member correspondence."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-unimac-5",
+      "chapter": "unimac",
+      "name": "Waife Olivia Manu",
+      "role": "Organiser",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Coordinates chapter programs, logistics, mobilization, and event operations."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-unimac-6",
+      "chapter": "unimac",
+      "name": "Afayure Ayinsongya Blessing",
+      "role": "Treasurer",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Manages financial records, dues collection, treasury oversight, and financial reporting."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-unimac-7",
+      "chapter": "unimac",
+      "name": "Diana Mwine-Fang Saanibuor",
+      "role": "Public Relations Officer",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Manages external campaigns, brand positioning, media partnerships, and student outreach."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-unimac-8",
+      "chapter": "unimac",
+      "name": "Essel Bernard",
+      "role": "Media Head",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Directs digital media coverage, multimedia publishing, live event capture, and content scheduling."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-ucc-1",
+      "chapter": "ucc",
+      "name": "Gospel Ngetah",
+      "role": "Campus Vice President",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Oversees internal workflows, coordinates committees, and ensures execution across all chapter initiatives."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-ucc-2",
+      "chapter": "ucc",
+      "name": "Paulina Asabea Larbi",
+      "role": "General Secretary",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Manages official documentation, executive meeting minutes, organizational records, and correspondence."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-ucc-3",
+      "chapter": "ucc",
+      "name": "Bernice Nana Esi Ekuful-Eku",
+      "role": "Financial Secretary",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Manages budget allocations, tracks member dues, oversees financial transparency, and prepares audit disclosures."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-ucc-4",
+      "chapter": "ucc",
+      "name": "Theodora Djaba",
+      "role": "Organizing Secretary",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Coordinates chapter programs, logistics, mobilization, and event operations."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-ucc-5",
+      "chapter": "ucc",
+      "name": "Zeenatu Ahmed Sambare",
+      "role": "Public Relations Officer",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Manages external campaigns, brand positioning, media partnerships, and student outreach."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-ucc-6",
+      "chapter": "ucc",
+      "name": "Haleema Abdallah",
+      "role": "Graphic Designer",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Handles visual branding, creative assets, flyers, design decks, and official communication templates."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-ucc-7",
+      "chapter": "ucc",
+      "name": "Nkenchor Ifeoma Elisabeth",
+      "role": "Campus Ambassador",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Primary institutional representative and envoy; drives campus strategy, administrative relations, and chapter growth."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-ug-1",
+      "chapter": "ug",
+      "name": "Luke Tetteh Paddy",
+      "role": "Campus President",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Directs strategic execution, leads executive meetings, manages department relationships, and aligns goals with FIN Corporate."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-ug-2",
+      "chapter": "ug",
+      "name": "Ernestina Nkansah",
+      "role": "Campus Vice President",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Oversees internal workflows, coordinates committees, and ensures execution across all chapter initiatives."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-ug-3",
+      "chapter": "ug",
+      "name": "Anthoinette Eturuw",
+      "role": "General Secretary",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Manages official documentation, executive meeting minutes, organizational records, and correspondence."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-ug-4",
+      "chapter": "ug",
+      "name": "Ntijah Deborah",
+      "role": "Deputy General Secretary",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Assists official record-keeping, tracks member attendance, manages documentation archives, and steps in during absences."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-ug-5",
+      "chapter": "ug",
+      "name": "Bervelyn Sam",
+      "role": "Chapter Organizer",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Coordinates chapter programs, logistics, mobilization, and event operations."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-ug-6",
+      "chapter": "ug",
+      "name": "Prince Senanu Bedzo",
+      "role": "Campus Ambassador",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Primary institutional representative and envoy; drives campus strategy, administrative relations, and chapter growth."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-uenr-1",
+      "chapter": "uenr",
+      "name": "Simon Duah Agyapong",
+      "role": "Campus Vice President",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Oversees internal workflows, coordinates committees, and ensures execution across all chapter initiatives."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-uenr-2",
+      "chapter": "uenr",
+      "name": "Mustapha Amiira Nmbelinwiise",
+      "role": "General Secretary (Deputy)",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Assists official record-keeping, tracks member attendance, manages documentation archives, and steps in during absences."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-uenr-3",
+      "chapter": "uenr",
+      "name": "Otchere Raymond Nana Mmro",
+      "role": "Organizing Secretary",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Coordinates chapter programs, logistics, mobilization, and event operations."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-uenr-4",
+      "chapter": "uenr",
+      "name": "Ababio Ida Konadu",
+      "role": "Organizing Secretary (Deputy)",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Assists mobilization, event coordination, program logistics, and chapter activities."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-uenr-5",
+      "chapter": "uenr",
+      "name": "Konadu Evelyn Konama",
+      "role": "Financial Secretary",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Manages budget allocations, tracks member dues, oversees financial transparency, and prepares audit disclosures."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-uenr-6",
+      "chapter": "uenr",
+      "name": "Ishak Swallah Ramadan",
+      "role": "Media Head",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Directs digital media coverage, multimedia publishing, live event capture, and content scheduling."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-uenr-7",
+      "chapter": "uenr",
+      "name": "Baluri Dayyan Moro",
+      "role": "Graphic Designer",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Handles visual branding, creative assets, flyers, design decks, and official communication templates."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-wisconsin-1",
+      "chapter": "wisconsin",
+      "name": "Daniel Amankwah Boamah",
+      "role": "Campus President",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Directs strategic execution, leads executive meetings, manages department relationships, and aligns goals with FIN Corporate."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-wisconsin-2",
+      "chapter": "wisconsin",
+      "name": "Rexford Owusu Agyeman",
+      "role": "Campus Ambassador",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Primary institutional representative and envoy; drives campus strategy, administrative relations, and chapter growth."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-kstu-1",
+      "chapter": "kstu",
+      "name": "Michael Kojo Yamoah",
+      "role": "Campus President",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Directs strategic execution, leads executive meetings, manages department relationships, and aligns goals with FIN Corporate."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-kstu-2",
+      "chapter": "kstu",
+      "name": "Felix Aidoo Ankomah",
+      "role": "Chapter Organizer",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Coordinates chapter programs, logistics, mobilization, and event operations."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-gctu-1",
+      "chapter": "gctu",
+      "name": "Precious Seyram Zodzenu",
+      "role": "Campus Vice President",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Oversees internal workflows, coordinates committees, and ensures execution across all chapter initiatives."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-uds-1",
+      "chapter": "uds",
+      "name": "Freda Eresong Bokuma",
+      "role": "Campus President",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Directs strategic execution, leads executive meetings, manages department relationships, and aligns goals with FIN Corporate."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-atu-1",
+      "chapter": "atu",
+      "name": "Emmanuel Affran",
+      "role": "Campus Ambassador",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Primary institutional representative and envoy; drives campus strategy, administrative relations, and chapter growth."
+      ],
+      "photo": null
+    },
+    {
+      "id": "v7-holy-spirit-college-1",
+      "chapter": "holy-spirit-college",
+      "name": "Yohanes Yao Donkor",
+      "role": "Graphic Designer",
+      "status": "active",
+      "email": "",
+      "phone": "",
+      "bio": "",
+      "resp": [
+        "Handles visual branding, creative assets, flyers, design decks, and official communication templates."
+      ],
+      "photo": null
+    }
+  ]
+}

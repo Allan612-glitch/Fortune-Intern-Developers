@@ -1,4 +1,5 @@
 import type { Chapter, Executive, Founder } from "../../services/chapters"
+import masterDirectory from "./masterDirectoryV7.json"
 
 export const CHAPTER_TYPES = [
   "Public University",
@@ -10,60 +11,16 @@ export const CHAPTER_TYPES = [
 export const FOUNDERS_STORAGE_KEY = "fin_found_v6"
 export const BLUEPRINT_STORAGE_KEY = "fin_bp_v6"
 
-const c = (
-  id: string,
-  name: string,
-  inst: string,
-  city: string,
-  region: string,
-  type: (typeof CHAPTER_TYPES)[number],
-): Chapter => ({ id, name, inst, city, region, type })
+// The owner's V7 document is the sole source of Campus Chapters.
+export const CHAPTERS: Chapter[] = masterDirectory.chapters
+export const DOCUMENTED_EXECUTIVES: Executive[] = masterDirectory.executives
 
-// Starting list. It is only used to seed the shared directory the very first
-// time an administrator opens the page and the server has nothing saved yet.
-export const CHAPTERS: Chapter[] = [
-  c("ug", "University of Ghana Chapter", "University of Ghana (UG), Legon", "Legon", "Greater Accra", "Public University"),
-  c("knust", "KNUST Chapter", "Kwame Nkrumah University of Science and Technology", "Kumasi", "Ashanti", "Public University"),
-  c("ucc", "UCC Chapter", "University of Cape Coast", "Cape Coast", "Central", "Public University"),
-  c("uew", "UEW Chapter", "University of Education, Winneba", "Winneba", "Central", "Public University"),
-  c("uds", "UDS Chapter", "University for Development Studies", "Tamale", "Northern", "Public University"),
-  c("umat", "UMaT Chapter", "University of Mines and Technology", "Tarkwa", "Western", "Public University"),
-  c("uhas", "UHAS Chapter", "University of Health and Allied Sciences", "Ho", "Volta", "Public University"),
-  c("uenr", "UENR Chapter", "University of Energy and Natural Resources", "Sunyani", "Bono", "Public University"),
-  c("uesd", "UESD Chapter", "University of Environment and Sustainable Development", "Somanya", "Eastern", "Public University"),
-  c("gctu", "GCTU Chapter", "Ghana Communication Technology University", "Accra", "Greater Accra", "Public University"),
-  c("upsa", "UPSA Chapter", "University of Professional Studies, Accra", "Accra", "Greater Accra", "Public University"),
-  c("cktutas", "CKT-UTAS Chapter", "C.K. Tedam University of Technology and Applied Sciences", "Navrongo", "Upper East", "Public University"),
-  c("sddubids", "SDD-UBIDS Chapter", "Simon Diedong Dombo University of Business and Integrated Development Studies", "Wa", "Upper West", "Public University"),
-  c("aamusted", "AAMUSTED Chapter", "Akenten Appiah-Menka University of Skills Training and Entrepreneurial Development", "Kumasi", "Ashanti", "Public University"),
-  c("atu", "Accra Technical University Chapter", "Accra Technical University", "Accra", "Greater Accra", "Technical University"),
-  c("kstu", "Kumasi Technical University Chapter", "Kumasi Technical University", "Kumasi", "Ashanti", "Technical University"),
-  c("ttu", "Takoradi Technical University Chapter", "Takoradi Technical University", "Takoradi", "Western", "Technical University"),
-  c("htu", "Ho Technical University Chapter", "Ho Technical University", "Ho", "Volta", "Technical University"),
-  c("tatu", "Tamale Technical University Chapter", "Tamale Technical University", "Tamale", "Northern", "Technical University"),
-  c("ktu", "Koforidua Technical University Chapter", "Koforidua Technical University", "Koforidua", "Eastern", "Technical University"),
-  c("cctu", "Cape Coast Technical University Chapter", "Cape Coast Technical University", "Cape Coast", "Central", "Technical University"),
-  c("stu", "Sunyani Technical University Chapter", "Sunyani Technical University", "Sunyani", "Bono", "Technical University"),
-  c("btu", "Bolgatanga Technical University Chapter", "Bolgatanga Technical University", "Bolgatanga", "Upper East", "Technical University"),
-  c("wtu", "Wa Technical University Chapter", "Wa Technical University", "Wa", "Upper West", "Technical University"),
-  c("dhltu", "Dr. Hilla Limann Technical University Chapter", "Dr. Hilla Limann Technical University", "Tumu", "Upper West", "Technical University"),
-  c("ashesi", "Ashesi University Chapter", "Ashesi University", "Berekuso", "Eastern", "Private / Specialised"),
-  c("gimpa", "GIMPA Chapter", "Ghana Institute of Management and Public Administration", "Accra", "Greater Accra", "Private / Specialised"),
-  c("central", "Central University Chapter", "Central University", "Miotso", "Greater Accra", "Private / Specialised"),
-  c("vvu", "Valley View University Chapter", "Valley View University", "Oyibi", "Greater Accra", "Private / Specialised"),
-  c("presby", "Presbyterian University Chapter", "Presbyterian University Ghana", "Abetifi", "Eastern", "Private / Specialised"),
-  c("methodist", "Methodist University Chapter", "Methodist University Ghana", "Accra", "Greater Accra", "Private / Specialised"),
-  c("pentecost", "Pentecost University Chapter", "Pentecost University", "Sowutuom", "Greater Accra", "Private / Specialised"),
-  c("academiccity", "Academic City Chapter", "Academic City University College", "Accra", "Greater Accra", "Private / Specialised"),
-  c("lancaster", "Lancaster University Ghana Chapter", "Lancaster University Ghana", "Accra", "Greater Accra", "Private / Specialised"),
-  c("wisconsin", "Wisconsin International Chapter", "Wisconsin International University College", "Accra", "Greater Accra", "Private / Specialised"),
-  c("allnations", "All Nations University Chapter", "All Nations University", "Koforidua", "Eastern", "Private / Specialised"),
-  c("regent", "Regent University Chapter", "Regent University College of Science and Technology", "Accra", "Greater Accra", "Private / Specialised"),
-  c("knutsford", "Knutsford University Chapter", "Knutsford University College", "Accra", "Greater Accra", "Private / Specialised"),
-  c("zenith", "Zenith University Chapter", "Zenith University College", "Accra", "Greater Accra", "Private / Specialised"),
-  c("datalink", "Data Link Institute Chapter", "Data Link Institute", "Tema", "Greater Accra", "Private / Specialised"),
-  c("other", "Other Institution Chapter", "Colleges of Education, Nursing and other accredited institutions", "Nationwide", "Ghana", "Other Institution"),
-]
+export function restrictToDocument(directory: { chapters: Chapter[]; executives: Executive[] }) {
+  const allowed = new Set(CHAPTERS.map((chapter) => chapter.id))
+  const chapters = directory.chapters.filter((chapter) => allowed.has(chapter.id))
+  const present = new Set(chapters.map((chapter) => chapter.id))
+  return { chapters, executives: directory.executives.filter((entry) => present.has(entry.chapter)) }
+}
 
 export const ROLES: { role: string; resp: string[] }[] = [
   { role: "Campus Ambassador", resp: ["Represent FIN at the institution", "Drive campus strategy and administrative relations", "Lead chapter growth and partnerships"] },
@@ -105,38 +62,9 @@ export function newSeatsFor(chapterId: string, idPrefix: string): Executive[] {
   }))
 }
 
-/** The full starting set of seats for every starting chapter. */
+/** The documented starting board, never a generated list for every university. */
 export function buildSeats(): Executive[] {
-  const out: Executive[] = []
-  let n = 0
-  CHAPTERS.forEach((chapter) => {
-    ROLES.forEach((r) => {
-      n += 1
-      out.push({
-        id: `s${n}`,
-        name: "",
-        role: r.role,
-        chapter: chapter.id,
-        status: "seat",
-        email: "",
-        phone: "",
-        bio: "",
-        resp: r.resp.slice(),
-        photo: null,
-      })
-    })
-  })
-  const knustSecretary = out.find(
-    (e) => e.chapter === "knust" && e.role === "General Secretary",
-  )
-  if (knustSecretary) {
-    Object.assign(knustSecretary, {
-      name: "Mawuli Diekpor",
-      status: "active",
-      bio: "General Secretary of the KNUST Chapter. Keeps chapter records, minutes and official correspondence in order.",
-    })
-  }
-  return out
+  return DOCUMENTED_EXECUTIVES.map((entry) => ({ ...entry, resp: entry.resp.slice() }))
 }
 
 export function slug(s: string) {

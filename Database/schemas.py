@@ -162,6 +162,7 @@ class WorkStudyResponse(BaseModel):
 
 
 class ChapterRecord(BaseModel):
+    notes: str = Field(default="", max_length=4000)
     id: str = Field(min_length=1, max_length=80)
     name: str = Field(min_length=1, max_length=200)
     inst: str = Field(min_length=1, max_length=300)

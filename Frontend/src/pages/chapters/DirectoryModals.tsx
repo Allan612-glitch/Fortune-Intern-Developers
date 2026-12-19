@@ -18,6 +18,7 @@ import {
   slug,
 } from "./data"
 import { parseImport } from "./importParser"
+import { parseFullDirectory } from "./fullDirectoryImport"
 import { btnDanger, btnGold, btnSmallPrimary, btnSoft, inputClass } from "./styles"
 import { Field, Modal, PhotoBox, Select, TextArea, TextInput } from "./ui"
 import type { ToastFn } from "./useChaptersData"
@@ -256,6 +257,17 @@ export function ImportModal(props: {
       setHint("Paste some text first.")
       return
     }
+    try {
+      const full = parseFullDirectory(text)
+      if (full) {
+        setHint(`${full.chapters.length} chapters and ${full.executives.length} named executives. Complete replacement.`)
+        setSummary(full.chapters.map((c) => `${c.name} → ${full.executives.filter((e) => e.chapter === c.id).length} executives`))
+        return
+      }
+    } catch (error) {
+      toast(messageOf(error, "Invalid directory"))
+      return
+    }
     const result = parseImport(text, chapterId, chapters)
     if (result.notice) toast(result.notice)
     const touched = new Set(result.records.map((r) => r.chapter))
@@ -268,6 +280,17 @@ export function ImportModal(props: {
   }
 
   const apply = () => {
+    try {
+      const full = parseFullDirectory(text)
+      if (full) {
+        if (!window.confirm(`Replace the entire directory with ${full.chapters.length} chapters and ${full.executives.length} executives? Existing entries not in this file will be removed.`)) return
+        onApply(full.chapters, full.executives, "Directory replacement prepared; saving to the server…")
+        return
+      }
+    } catch (error) {
+      toast(messageOf(error, "Invalid directory"))
+      return
+    }
     // Always read the text as it is now, so the import matches what is on screen.
     const result = text.trim() ? parseImport(text, chapterId, chapters) : null
     if (result?.notice) toast(result.notice)
@@ -332,6 +355,15 @@ export function ImportModal(props: {
         <br />
         <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px]">Name, Role, Chapter, Email, Phone</code> CSV, or a JSON array.
       </div>
+      <Field label="Load a complete directory JSON file (replaces all chapters)">
+        <input type="file" accept=".json,application/json" className={inputClass} onChange={async (event) => {
+          const file = event.target.files?.[0]
+          if (!file) return
+          if (file.size > 2_000_000) { toast("Directory file must be smaller than 2 MB"); return }
+          try { setText(await file.text()); setSummary(null); setHint("File loaded. Preview before applying.") }
+          catch { toast("Could not read the directory file") }
+        }} />
+      </Field>
       <Field label="Paste text, CSV or JSON">
         <TextArea
           value={text}

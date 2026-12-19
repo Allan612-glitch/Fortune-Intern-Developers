@@ -14,6 +14,7 @@ import {
   FOUNDERS_STORAGE_KEY,
   FOUND_SEED,
   buildSeats,
+  restrictToDocument,
   loadLocal,
   saveLocal,
 } from "./data"
@@ -59,6 +60,7 @@ export function useChaptersData(isAdmin: boolean, toast: ToastFn) {
           throw new Error("The server did not return the saved chapter directory.")
         }
         setLoadState("ready")
+        toast("Chapter directory saved.")
       })
       .catch((error: unknown) => {
         toast(`Chapter directory sync failed: ${errorText(error)}`)
@@ -95,14 +97,14 @@ export function useChaptersData(isAdmin: boolean, toast: ToastFn) {
       setDirectory(next)
     }
 
-    getChapterDirectory()
+    getChapterDirectory(isAdmin)
       .then(async (saved) => {
         if (!active) return
         if (saved !== null) {
           if (!Array.isArray(saved.chapters) || !Array.isArray(saved.executives)) {
             throw new Error("The server returned an invalid chapter directory.")
           }
-          apply({ chapters: saved.chapters, executives: saved.executives })
+          apply(restrictToDocument({ chapters: saved.chapters, executives: saved.executives }))
           setLoadState("ready")
           return
         }

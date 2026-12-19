@@ -204,6 +204,7 @@ export default function ChaptersTab(props: {
                   {c.name}
                 </span>
                 <span className="mt-1 block min-h-10 text-sm leading-snug text-muted-foreground">{c.inst}</span>
+                {c.notes ? <span className="mt-2 block text-sm text-muted-foreground">{c.notes}</span> : null}
                 <span className="mt-2 block text-xs text-muted-foreground">
                   {c.city}
                   {c.region ? ` · ${c.region}` : ""}

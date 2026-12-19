@@ -4,6 +4,7 @@ import { apiRequest } from "./api"
 // backend (Backend/api/routes/chapters.py, founders.py, chapter_applications.py).
 
 export type Chapter = {
+  notes?: string
   id: string
   name: string
   inst: string
@@ -60,8 +61,8 @@ export type PositionApplication = {
   applicant_email?: string | null
 }
 
-export function getChapterDirectory() {
-  return apiRequest<ChapterDirectory | null>("/api/chapters")
+export function getChapterDirectory(isAdmin = false) {
+  return apiRequest<ChapterDirectory | null>(isAdmin ? "/api/chapters/admin" : "/api/chapters")
 }
 
 export function saveChapterDirectory(directory: {
