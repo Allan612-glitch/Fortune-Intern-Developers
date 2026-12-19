@@ -53,6 +53,18 @@
   pointer-events: none;
   z-index: 0;
 }
+.bp-stage .wm img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.bp-stage .s-brand-logo {
+  display: block;
+  height: 14mm;
+  width: 14mm;
+  object-fit: contain;
+  border-radius: 4px;
+}
 .bp-stage .slide.dark .wm {
   opacity: 0.09;
 }
@@ -454,7 +466,7 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 .bp-stage .poster .rep-tag {
   position: absolute;

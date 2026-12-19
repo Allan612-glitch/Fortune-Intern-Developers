@@ -23,6 +23,16 @@ Frontend files: `src/services/siteImages.ts`, `src/components/SiteImagesPanel.ts
 | `fin-connect-guide`    | FIN CONNECT, "Career Guide"       |
 | `fin-connect-lab`      | FIN CONNECT, "FIN Developer Lab"  |
 | `fin-connect-partners` | FIN CONNECT, "FIN Partners"       |
+| `blueprint-member`     | Chapters Blueprint, page 2 (member kit visual) |
+| `blueprint-speak`      | Chapters Blueprint, page 8 (public speaking)   |
+| `blueprint-skill`      | Chapters Blueprint, page 10 (skills bootcamp)  |
+| `blueprint-tee`        | Chapters Blueprint, page 15 (T shirt mockup)   |
+
+The four `blueprint-*` slots replace the old browser-only Blueprint photos
+(localStorage key `fin_bp_v6`, no longer read). Without an upload, pages 8 and
+10 show the built-in photos in `src/assets/` and pages 2 and 15 show the
+original artwork. Admins change them from the Blueprint's "Insert Photo"
+button or the admin **Images** tab.
 
 Unknown slot in the URL: `404` or `422`. One image per slot (a new upload replaces the old one).
 

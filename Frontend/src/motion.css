@@ -48,7 +48,7 @@
 
 @media (width < 44rem) {
   .story-hero-depth { width: min(74%, 22rem); }
-  .story-hero-depth .story-hero-media { aspect-ratio: 5 / 4; }
+  .story-hero-depth .story-hero-media { aspect-ratio: 736 / 491; }
   .story-hero-media img { object-position: center 38%; }
 }
 
@@ -162,10 +162,10 @@
 
 .story-hero-media {
   width: 100%;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 736 / 491;
   overflow: hidden;
   border: 1px solid var(--story-line);
-  border-radius: 45% 45% 1.5rem 1.5rem / 20% 20% 1.5rem 1.5rem;
+  border-radius: 1.5rem;
   background: var(--navy);
   box-shadow: 0 1.5rem 5rem #0005;
 }
@@ -293,16 +293,18 @@
 }
 
 .story-about-media {
-  overflow: clip;
-  border-radius: 1.5rem;
-  aspect-ratio: 4 / 4.2;
+  padding: clamp(.75rem, 2vw, 1.25rem);
+  border-radius: 1.75rem;
   background: var(--secondary);
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 30px rgb(10 49 97 / .10);
 }
 
 .story-about-media img {
+  display: block;
   width: 100%;
-  height: 112%;
-  object-fit: cover;
+  height: auto;
+  border-radius: 1.1rem;
 }
 
 .chapter-callout {
@@ -394,12 +396,6 @@
   }
 
   @supports (animation-timeline: view()) {
-    .story-about-media img {
-      animation: photo-drift linear both;
-      animation-timeline: view();
-      animation-range: cover;
-    }
-
     .story-header::after {
       content: "";
       position: absolute;

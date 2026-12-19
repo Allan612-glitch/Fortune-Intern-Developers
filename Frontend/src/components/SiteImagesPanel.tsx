@@ -12,7 +12,7 @@ import {
 type Notice = { kind: "success" | "error"; text: string };
 
 /**
- * Admin tab for the photos on the public landing page.
+ * Admin tab for the photos on the public landing page and the Campus Chapter Blueprint.
  * Only rendered inside AdminPage, which is already admin-only; the backend
  * must enforce admin-only on the upload and delete endpoints as well.
  */
@@ -77,7 +77,7 @@ export default function SiteImagesPanel() {
       const prepared = await prepareSiteImage(file);
       const saved = await uploadSiteImage(slot, prepared.blob, prepared.filename);
       setImages((current) => ({ ...current, [slot]: saved.url }));
-      setNotice(slot, { kind: "success", text: "Image saved. It now shows on the landing page." });
+      setNotice(slot, { kind: "success", text: "Image saved. It now shows on the site." });
     } catch (requestError) {
       setNotice(slot, {
         kind: "error",
@@ -99,7 +99,7 @@ export default function SiteImagesPanel() {
         return next;
       });
       setConfirmRemove(null);
-      setNotice(slot, { kind: "success", text: "Image removed. The card shows without a photo." });
+      setNotice(slot, { kind: "success", text: "Image removed. The original picture shows again." });
     } catch (requestError) {
       setNotice(slot, {
         kind: "error",
@@ -115,9 +115,11 @@ export default function SiteImagesPanel() {
       <section className="bg-white border border-border rounded-xl p-5 shadow-sm">
         <h3 className="font-semibold">Site images</h3>
         <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-          Photos shown on the FIN CONNECT cards on the public landing page. Use a landscape photo
-          (about 16:10, at least 1200 × 750 pixels) in JPG, PNG or WebP. Large photos are shrunk
-          automatically before they upload. Only admins can change these.
+          Photos shown on the FIN CONNECT cards on the public landing page and on the picture
+          pages of the Campus Chapter Blueprint. For FIN CONNECT use a landscape photo (about
+          16:10, at least 1200 × 750 pixels); for the Blueprint use a portrait photo (about 4:5).
+          JPG, PNG or WebP. Large photos are shrunk automatically before they upload. Only admins
+          can change these.
         </p>
       </section>
 
@@ -163,7 +165,7 @@ export default function SiteImagesPanel() {
                     />
                   ) : (
                     <p className="px-4 text-center text-xs text-muted-foreground">
-                      No photo yet. The card shows without one.
+                      No uploaded photo yet. The original picture shows.
                     </p>
                   )}
                 </div>

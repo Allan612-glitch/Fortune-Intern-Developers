@@ -99,6 +99,18 @@ class TestSiteImages(unittest.TestCase):
         self.account.is_admin = True
         self.assertEqual(self.upload(image_bytes("PNG"), slot="invalid").status_code, 422)
 
+    def test_blueprint_slots_are_shared_and_admin_managed(self):
+        for slot in ("blueprint-member", "blueprint-speak", "blueprint-skill", "blueprint-tee"):
+            response = self.upload(image_bytes("PNG"), slot=slot)
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertEqual(response.json()["slot"], slot)
+        listed = {row["slot"] for row in self.client.get("/api/site-images").json()}
+        self.assertEqual(listed, {"blueprint-member", "blueprint-speak", "blueprint-skill", "blueprint-tee"})
+        self.account.is_admin = False
+        self.assertEqual(self.upload(image_bytes("PNG"), slot="blueprint-speak").status_code, 403)
+        self.assertEqual(self.client.delete("/api/admin/site-images/blueprint-speak").status_code, 403)
+        self.assertEqual(len(self.client.get("/api/site-images").json()), 4)
+
     def test_rejects_bad_content_and_oversize_accepts_webp(self):
         self.assertEqual(self.upload(b"not an image").status_code, 415)
         self.assertEqual(self.upload(image_bytes("PNG")[:30]).status_code, 415)
