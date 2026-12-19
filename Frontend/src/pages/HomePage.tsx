@@ -5,6 +5,8 @@ import AsyncState from "../components/AsyncState";
 import { getDashboard, listPrograms, type DashboardSummary, type Program } from "../services/platform";
 import { applicationCheckoutEnabled } from "../services/applicationCheckout";
 import applicationStudent from "../assets/application-student.jpg.asset.json";
+import finConnectBackground from "../assets/fin-connect-background.webp.asset.json";
+import finChaptersBackground from "../assets/fin-chapters-background.webp.asset.json";
 
 const process = [
   {
@@ -44,6 +46,8 @@ const communityCards = [
   {
     eyebrow: "One network, many doorways",
     title: "FIN Connect",
+    background: finConnectBackground,
+    backgroundPosition: "center 40%",
     desc: "Explore our live programs, the curriculum, the Developer Lab and our partner ecosystem.",
     action: "Explore FIN Connect",
     to: "/app/fin-connect",
@@ -51,6 +55,8 @@ const communityCards = [
   {
     eyebrow: "Find your FIN community",
     title: "FIN Chapters",
+    background: finChaptersBackground,
+    backgroundPosition: "center 30%",
     desc: "Discover the campus communities connecting students across Ghana, meet the founding team, and see how FIN helps students learn, lead, and grow.",
     action: "Explore FIN Chapters",
     to: "/chapters",
@@ -356,8 +362,18 @@ export default function HomePage({ user, setPage }: HomePageProps) {
         {communityCards.map((card) => (
           <article
             key={card.to}
-            className="chapter-callout flex flex-col items-center rounded-3xl p-7 sm:p-10 text-center"
+            className="chapter-callout fin-photo-panel flex flex-col items-center rounded-3xl p-7 sm:p-10 text-center"
           >
+            <img
+              src={`https://id-preview--0e7060b8-0443-4760-9b3e-2a238343ae64.lovable.app${card.background.url}`}
+              alt=""
+              aria-hidden="true"
+              loading="lazy"
+              decoding="async"
+              className="fin-photo-background"
+              style={{ objectPosition: card.backgroundPosition }}
+            />
+            <div className="fin-photo-overlay" aria-hidden="true" />
             <span className="text-xs uppercase tracking-[0.18em] font-bold text-[var(--story-gold)]">
               {card.eyebrow}
             </span>

@@ -563,3 +563,26 @@
   .journey-viewport { overflow: visible; }
   .journey-scroll-hint, .journey-swipe-hint, .journey-progress, .journey-controls { display: none; }
 }
+
+/* Decorative FIN photos never determine panel size or delay readable content. */
+.fin-photo-panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.fin-photo-panel > .fin-photo-background,
+.fin-photo-panel > .fin-photo-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.fin-photo-panel > .fin-photo-background {
+  object-fit: cover;
+  z-index: -2;
+}
+.fin-photo-panel > .fin-photo-overlay {
+  z-index: -1;
+  background: linear-gradient(90deg, rgba(26, 31, 58, .88), rgba(26, 31, 58, .72));
+}
