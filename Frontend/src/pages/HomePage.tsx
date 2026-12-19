@@ -15,17 +15,22 @@ const process = [
   {
     step: "02",
     title: "Complete your application",
-    desc: "Review your details and attach a CV if you have one.",
+    desc: "Fill in your details and attach a cv if you have one.",
   },
   {
     step: "03",
-    title: "We send it",
-    desc: "FIN edits your letter and emails the company on your behalf.",
+    title: "Pay and submit",
+    desc: "Pay processing fee to receive your recommendation letter and supervisor assessment form.",
   },
   {
     step: "04",
-    title: "Track live",
-    desc: "Follow every update from application review through offer.",
+    title: "Track application",
+    desc: "Send your internship letter to the company while FIN does a follow up on your application for you.",
+  },
+  {
+    step: "05",
+    title: "Completion & Certification",
+    desc: "After you complete your internship program, upload a signed and stamped supervisor assessment form for that particular internship program. Once FIN reviews and approves, you can download your official internship certificate.",
   },
 ];
 
@@ -234,15 +239,13 @@ export default function HomePage({ user, setPage }: HomePageProps) {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 lg:py-20 grid lg:grid-cols-[.8fr_1.2fr] gap-10 lg:gap-16 items-start">
           <div className="lg:sticky lg:top-20">
             <p className="text-xs uppercase tracking-[0.18em] font-bold text-[var(--gold-text)] mb-2">
-              How FIN works
+              How Application Works
             </p>
             <h2 className="font-display text-3xl sm:text-4xl">
-              Four clear steps. One stronger application.
+              Five clear steps. One stronger application.
             </h2>
             <p className="text-sm text-muted-foreground leading-relaxed mt-4">
-              {applicationCheckoutEnabled
-                ? "You stay in control. Payment is requested after your form is complete, and submission follows Paystack verification."
-                : "You stay in control. Complete your form and submit without paying an application fee for now."}
+              You stay in control. Follow these five steps from application to certification.
             </p>
             <button
               onClick={() => setPage("programs")}
