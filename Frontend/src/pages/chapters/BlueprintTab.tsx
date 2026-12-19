@@ -10,8 +10,11 @@ import {
 } from "lucide-react"
 import "./chapters.css"
 import { ART, META, SLOTS, type PosterKey } from "./art"
-import skillPhoto from "../../assets/blueprint-skill.webp"
-import speakPhoto from "../../assets/blueprint-speak.webp"
+import memberPhoto from "../../assets/blueprint-member.jpg"
+import speakPhoto from "../../assets/blueprint-speaking.jpg"
+import skillPhoto from "../../assets/blueprint-skills.jpg"
+import teePhoto from "../../assets/blueprint-shirt.jpg"
+import blueprintLogo from "../../assets/blueprint-logo.jpg"
 import {
   listSiteImages,
   prepareSiteImage,
@@ -35,8 +38,7 @@ const POSTER_KEYS = Object.keys(META) as PosterKey[]
 
 // Photos that ship with the site. Every visitor sees these until an admin
 // uploads a replacement (see Frontend/PHOTO_CREDITS.md for the sources).
-// Pages without one here show the original artwork.
-const BUILT_IN_PHOTOS: Photos = { speak: speakPhoto, skill: skillPhoto }
+const BUILT_IN_PHOTOS: Photos = { member: memberPhoto, speak: speakPhoto, skill: skillPhoto, tee: teePhoto }
 
 /** The shared, admin-managed image slot for a Blueprint picture. */
 const slotFor = (key: PosterKey) => `blueprint-${key}` as SiteImageSlot
@@ -68,13 +70,10 @@ function SlideFrame(props: { def: SlideDef; index: number; total: number; active
   const { def, index, total, active } = props
   return (
     <section className={`slide${def.dark ? " dark" : ""}${active ? " active" : ""}`}>
-      <div className="wm" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ART.mark }} />
+      <div className="wm" aria-hidden="true"><img src={blueprintLogo} alt="" /></div>
       <header className="s-head">
         <span className="s-logo">
-          <span className="s-mark" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ART.mark }} />
-          <em>
-            FORTUNE<b>INTERN NETWORK</b>
-          </em>
+          <img className="s-brand-logo" src={blueprintLogo} alt="Fortune Intern Network" />
         </span>
         <span className="s-kick">{def.kick}</span>
       </header>

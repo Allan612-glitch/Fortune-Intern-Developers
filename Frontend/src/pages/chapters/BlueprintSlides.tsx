@@ -25,7 +25,6 @@ function Poster(props: {
   return (
     <div className="s-body imgbody">
       <div className="poster" style={{ aspectRatio: ratio }}>
-        {photo ? <span className="rep-tag">Photo</span> : null}
         <div className="art">
           {photo ? (
             <img className="rep" src={photo} alt={title} />

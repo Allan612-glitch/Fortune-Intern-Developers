@@ -13,8 +13,8 @@ import {
 import { flushSync } from "react-dom"
 import { useNavigate } from "react-router-dom"
 import logo from "../assets/logo.webp"
-import heroImage from "../assets/Hero-campus.webp"
-import aboutImage from "../assets/About.webp"
+import heroImage from "../assets/landing-students.jpg"
+import aboutImage from "../assets/about-testimonials.png"
 
 import Footer from "../components/layout/Footer"
 import FinConnectSection from "../components/landing/FinConnectSection"
@@ -279,8 +279,8 @@ const aboutUsSection = (
           cover letters every day of the year.
         </p>
       </div>
-      <div className="story-about-media" aria-hidden="true">
-        <img src={aboutImage} alt="" width="843" height="1054" loading="lazy" decoding="async" />
+      <div className="story-about-media">
+        <img src={aboutImage} alt="Fortune Intern Network community testimonials" width="1535" height="1920" loading="lazy" decoding="async" />
       </div>
     </div>
   </section>
@@ -579,10 +579,10 @@ export default function LandingPage({
                 <div className="story-hero-media">
                   <img
                     src={heroImage}
-                    alt="Students smiling as they walk together along a campus path"
+                    alt="Three students smiling outdoors with their books"
                     className="w-full h-full object-cover"
-                    width="900"
-                    height="1125"
+                    width="736"
+                    height="491"
                     fetchPriority="high"
                     decoding="async"
                   />
