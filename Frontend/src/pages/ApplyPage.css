@@ -8,9 +8,9 @@
 .apply-portal-intro {
   padding: 1.25rem;
   color: #fff;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.16) 2px, transparent 2px), linear-gradient(135deg, var(--portal-start), var(--portal-end));
-  background-size: 36px 36px, auto;
-  background-position: 0 0, center;
+  background-image: linear-gradient(135deg, var(--portal-start), var(--portal-end));
+  background-size: auto;
+  background-position: center;
 }
 
 .apply-portal-internship {

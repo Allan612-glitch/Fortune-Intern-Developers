@@ -157,15 +157,6 @@
   background: linear-gradient(135deg, var(--pad-c1), var(--pad-c2));
   color: #fff;
 }
-.program-card-head::before,
-.program-drawer-header::before {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background-image: radial-gradient(rgb(255 255 255 / 16%) 1.5px, transparent 1.5px);
-  background-size: 22px 22px;
-  content: "";
-}
 .program-card-head {
   min-height: 7.25rem;
   padding: 1.125rem 1.125rem 1.25rem;

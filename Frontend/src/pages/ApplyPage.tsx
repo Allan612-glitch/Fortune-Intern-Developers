@@ -74,10 +74,6 @@ export default function ApplyPage({ user }: { user: AppUser }) {
             <li>Keep your application reference and track progress in My applications.</li>
             <li>Access your placement documents and submit your supervisor assessment when available.</li>
           </ol>
-          <ul className="apply-portal-tags" aria-label="Internship features">
-            <li>Internships and attachments</li><li>Application tracking</li><li>Assessment form</li>
-            <li>Certificate on completion</li>
-          </ul>
           </details>
         </div>
         <div className="p-3">
@@ -127,10 +123,6 @@ export default function ApplyPage({ user }: { user: AppUser }) {
             <li>Share your institution and chapter details to help the team understand where you are based.</li>
             <li>Keep your registration reference for follow-up with the FIN desk.</li>
           </ol>
-          <ul className="apply-portal-tags" aria-label="Possible work and study roles">
-            <li>Tutoring</li><li>Event logistics</li><li>Departmental support</li>
-            <li>Insurance sales</li><li>Retail and admin</li>
-          </ul>
           </details>
         </div>
         <div className="p-3">
