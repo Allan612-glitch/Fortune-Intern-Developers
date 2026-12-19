@@ -4,12 +4,7 @@ import type { AppUser, AppPage } from "../App";
 import AsyncState from "../components/AsyncState";
 import { getDashboard, listPrograms, type DashboardSummary, type Program } from "../services/platform";
 import { applicationCheckoutEnabled } from "../services/applicationCheckout";
-
-const stats = [
-  { value: "20+", label: "Current openings" },
-  { value: "4 stages", label: "Live tracking" },
-  { value: "< 72h", label: "Application review" },
-];
+import applicationStudent from "../assets/application-student.jpg.asset.json";
 
 const process = [
   {
@@ -31,48 +26,6 @@ const process = [
     step: "04",
     title: "Track live",
     desc: "Follow every update from application review through offer.",
-  },
-];
-
-const featureIcons = [
-  <path
-    key="spark"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    strokeWidth={1.7}
-    d="M9.8 4.2L11 2l1.2 2.2L14.5 5.5l-2.3 1.3L11 9l-1.2-2.2-2.3-1.3 2.3-1.3zM5 12l1.7 3.3L10 17l-3.3 1.7L5 22l-1.7-3.3L0 17l3.3-1.7L5 12zm12-1l2.1 4 3.9 2-3.9 2L17 23l-2.1-4-3.9-2 3.9-2 2.1-4z"
-  />,
-  <path
-    key="track"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    strokeWidth={1.7}
-    d="M5 19V9m7 10V5m7 14v-7M3 21h18"
-  />,
-  <path
-    key="mail"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    strokeWidth={1.7}
-    d="M3 7l9 6 9-6M5 5h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2z"
-  />,
-];
-
-const features = [
-  {
-    eyebrow: "Super AI",
-    title: "A stronger application, without the guesswork",
-    desc: "Your assistant turns your details into a polished, role-specific internship letter.",
-  },
-  {
-    eyebrow: "Live tracking",
-    title: "Know exactly where every application stands",
-    desc: "See Applied, Review, Interview, and Offer updates from one transparent dashboard.",
-  },
-  {
-    eyebrow: "Automation",
-    title: "Professional outreach handled for you",
-    desc: "FIN sends your edited letter, CV, and email directly to the company on your behalf.",
   },
 ];
 
@@ -136,8 +89,21 @@ export default function HomePage({ user, setPage }: HomePageProps) {
 
   return (
     <div className="overflow-hidden bg-white">
-      <section className="relative gradient-hero text-white">
-        <div className="absolute inset-0 hero-grid opacity-20" />
+      <section className="relative gradient-hero text-white overflow-hidden">
+        <img
+          src={`https://id-preview--0e7060b8-0443-4760-9b3e-2a238343ae64.lovable.app${applicationStudent.url}`}
+          alt=""
+          aria-hidden="true"
+          width={736}
+          height={413}
+          fetchPriority="high"
+          className="absolute inset-0 h-full w-full object-cover object-center"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0"
+          style={{ background: "linear-gradient(90deg, rgba(26, 31, 58, 0.88), rgba(26, 31, 58, 0.72))" }}
+        />
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6 py-10 lg:py-20 grid lg:grid-cols-[1.08fr_.92fr] gap-10 items-center">
           <div>
             <Link
@@ -165,7 +131,7 @@ export default function HomePage({ user, setPage }: HomePageProps) {
             </div>
             <h1 className="font-display font-extrabold text-4xl sm:text-5xl lg:text-6xl leading-[1.1] max-w-2xl">
               Your career starts with the{" "}
-              <span className="text-gradient-gold">right opportunity.</span>
+              <span className="text-[var(--story-gold)]">right opportunity.</span>
             </h1>
             <p className="font-display mt-5 text-white/65 text-base sm:text-lg max-w-xl leading-relaxed">
               Discover internships across Ghana, submit a standout application,
@@ -262,67 +228,6 @@ export default function HomePage({ user, setPage }: HomePageProps) {
           </div>
         </div>
 
-        <div className="relative border-t border-white/10">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 grid grid-cols-2 lg:grid-cols-4">
-            {stats.map((stat, index) => (
-              <div
-                key={stat.label}
-                className={`py-5 lg:py-6 ${index % 2 ? "pl-5" : ""} lg:pl-5 border-white/10 ${index > 0 ? "lg:border-l" : ""}`}
-              >
-                <p className="font-display text-2xl text-accent">
-                  {stat.value}
-                </p>
-                <p className="text-xs text-white/70 mt-1">{stat.label}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-12 lg:py-20">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-8">
-          <div>
-            <p className="text-xs uppercase tracking-[0.18em] font-bold text-[var(--gold-text)] mb-2">
-              Built for Ghanaian students
-            </p>
-            <h2 className="font-display text-3xl sm:text-4xl max-w-xl">
-              From “I found a role” to “I got the offer.”
-            </h2>
-          </div>
-          <p className="text-sm text-muted-foreground max-w-md leading-relaxed">
-            One connected workflow brings discovery, application support,
-            outreach, and tracking together.
-          </p>
-        </div>
-
-        <div className="grid md:grid-cols-3 gap-4">
-          {features.map((feature, index) => (
-            <article
-              key={feature.title}
-              className="group bg-white border border-border rounded-2xl p-6 hover-lift"
-            >
-              <div className="w-11 h-11 rounded-xl bg-secondary flex items-center justify-center text-primary mb-8 group-hover:bg-primary group-hover:text-white transition-colors">
-                <svg
-                  className="w-6 h-6"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  {featureIcons[index]}
-                </svg>
-              </div>
-              <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">
-                {feature.eyebrow}
-              </p>
-              <h3 className="font-display text-xl mt-2 mb-3">
-                {feature.title}
-              </h3>
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                {feature.desc}
-              </p>
-            </article>
-          ))}
-        </div>
       </section>
 
       <section className="bg-surface border-y border-border">

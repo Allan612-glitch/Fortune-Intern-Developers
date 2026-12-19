@@ -42,3 +42,7 @@ Used only to identify the document’s fourteen Campus Chapters. Artwork is unal
 | `holy-spirit-college` | https://www.hosco.edu.gh/ | https://www.hosco.edu.gh/uploads/settings/logo_6ac793aee1c027.15366491.png |
 
 Immutable logo copies use the committed asset pointers and the verified absolute Lovable asset-serving origin so they load on Vercel. No directory, contact, font, colour, label, or board behaviour changes.
+
+## Application introduction background
+
+`application-student.jpg.asset.json` references the owner-supplied student-at-laptop photo, stored unedited on Lovable Assets. The application introduction displays it with a separate dark navy overlay; the original image is not altered. Usage rights have not been independently verified.
