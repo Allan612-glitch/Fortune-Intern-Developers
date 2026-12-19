@@ -1,13 +1,13 @@
 export default function PrivacyPolicy() {
   return (
-    <div className="min-h-screen bg-surface flex flex-col pt-12 pb-24 px-4 sm:px-8 md:px-16 lg:px-32">
-      <div className="max-w-4xl w-full mx-auto text-slate-700">
+    <div className="min-h-screen bg-cream flex flex-col pt-12 pb-24 px-4 sm:px-8 md:px-16 lg:px-32">
+      <div className="max-w-4xl w-full mx-auto text-foreground">
 
         <div className="mb-8">
           <h1 className="text-4xl font-extrabold text-foreground mb-4">
             Privacy Policy
           </h1>
-          <hr className="border-t-[3px] border-yellow-500 w-full" />
+          <hr className="border-t-[3px] border-[var(--gold)] w-full" />
         </div>
 
         <p className="text-lg leading-relaxed mb-10">
@@ -123,7 +123,7 @@ export default function PrivacyPolicy() {
           </p>
         </div>
 
-        <span className="text-gray-500">Last updated: November 2026</span>
+        <span className="text-muted-foreground">Last updated: November 2026</span>
 
       </div>
     </div>
