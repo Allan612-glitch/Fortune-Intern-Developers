@@ -10,6 +10,7 @@ import {
   inputClass,
 } from "./styles"
 import type { LoadState, ToastFn } from "./useChaptersData"
+import { universityLogos } from "./universityLogos"
 
 const TYPE_FILTERS = [
   "All",
@@ -200,8 +201,21 @@ export default function ChaptersTab(props: {
                 <span className={`block text-[10.5px] font-extrabold uppercase tracking-[0.12em] ${style.label}`}>
                   {c.type}
                 </span>
-                <span className="mt-1.5 block font-display text-lg font-bold leading-snug text-primary">
-                  {c.name}
+                <span className="mt-1.5 flex items-center gap-2.5">
+                  {universityLogos[c.id] ? (
+                    <img
+                      src={universityLogos[c.id]}
+                      alt={`${c.inst} logo`}
+                      width={64}
+                      height={48}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-12 w-16 shrink-0 object-contain"
+                    />
+                  ) : null}
+                  <span className="min-w-0 font-display text-lg font-bold leading-snug text-primary">
+                    {c.name}
+                  </span>
                 </span>
                 <span className="mt-1 block min-h-10 text-sm leading-snug text-muted-foreground">{c.inst}</span>
                 {c.notes ? <span className="mt-2 block text-sm text-muted-foreground">{c.notes}</span> : null}
