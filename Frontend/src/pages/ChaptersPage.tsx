@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { BookOpen, Menu, Upload, X } from "lucide-react"
 import { Link } from "react-router-dom"
 import logo from "../assets/logo.webp"
+import "./chapters/page-colours.css"
 import type { AppUser } from "../App"
 import Footer from "../components/layout/Footer"
 import type { Chapter, Executive } from "../services/chapters"
@@ -196,7 +197,7 @@ export default function ChaptersPage({ user }: { user: AppUser }) {
       : null
 
   return (
-    <div className="landing-fonts min-h-screen bg-surface text-foreground">
+    <div className="campus-chapters landing-fonts min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-50 border-b border-border/70 bg-white/95 backdrop-blur-md print:hidden">
         <div className="mx-auto flex h-18 max-w-7xl items-center px-4 sm:px-6">
           <Link to="/" className="flex items-center gap-2.5">
@@ -276,7 +277,7 @@ export default function ChaptersPage({ user }: { user: AppUser }) {
         ) : null}
       </header>
 
-      <section className="chapters-intro border-b border-border bg-white print:hidden">
+      <section className="chapters-intro border-b border-accent/40 print:hidden">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
           <h1 className="mt-3.5 font-display text-4xl font-extrabold leading-[1.1] text-primary sm:text-5xl">
             Campus Chapters
@@ -308,7 +309,7 @@ export default function ChaptersPage({ user }: { user: AppUser }) {
         </div>
       </section>
 
-      <div className="sticky top-[4.5rem] z-40 border-b border-border bg-surface/95 backdrop-blur-md print:hidden">
+      <div className="sticky top-[4.5rem] z-40 border-b border-border bg-background/95 backdrop-blur-md print:hidden">
         <div className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 sm:px-6" role="tablist" aria-label="Chapter sections">
           {tabs.map(([id, label, count]) => (
             <button
