@@ -15,6 +15,7 @@ import { useNavigate } from "react-router-dom"
 import logo from "../assets/logo.webp"
 import heroImage from "../assets/landing-students.jpg"
 import aboutImage from "../assets/about-testimonials.png"
+import finChaptersBackground from "../assets/fin-chapters-background.webp"
 
 import Footer from "../components/layout/Footer"
 import FinConnectSection from "../components/landing/FinConnectSection"
@@ -762,7 +763,17 @@ export default function LandingPage({
         <FinConnectSection />
 
         <section className="px-4 sm:px-6 pt-16 pb-16 bg-white">
-          <div className="chapter-callout max-w-7xl mx-auto rounded-3xl px-6 py-12 sm:p-14 text-center">
+          <div className="chapter-callout fin-photo-panel max-w-7xl mx-auto rounded-3xl px-6 py-12 sm:p-14 text-center">
+            <img
+              src={finChaptersBackground}
+              alt=""
+              aria-hidden="true"
+              loading="lazy"
+              decoding="async"
+              className="fin-photo-background"
+              style={{ objectPosition: "center 30%" }}
+            />
+            <div className="fin-photo-overlay" aria-hidden="true" />
             <p className="section-eyebrow">Find your FIN community</p>
             <h2 className="font-display text-3xl sm:text-5xl text-primary mt-3">
               Explore Fortune Intern Network Chapters
