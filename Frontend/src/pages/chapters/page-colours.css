@@ -1,0 +1,40 @@
+/* Match the landing page palette without changing typography, layout or document artwork. */
+.campus-chapters .chapters-intro {
+  background: var(--navy-dark);
+  color: var(--primary-foreground);
+  border-top-color: var(--gold);
+}
+.campus-chapters .chapters-intro h1,
+:root[data-theme="dark"] .campus-chapters .chapters-intro h1 {
+  color: var(--primary-foreground);
+}
+.campus-chapters .chapters-intro p {
+  color: color-mix(in srgb, var(--primary-foreground) 85%, transparent);
+}
+.campus-chapters .chapters-intro button,
+:root[data-theme="dark"] .campus-chapters .chapters-intro button {
+  border-color: var(--gold);
+  color: var(--primary-foreground);
+  background: transparent;
+}
+.campus-chapters .chapters-intro button:first-child,
+.campus-chapters .chapters-intro button.bg-accent,
+:root[data-theme="dark"] .campus-chapters .chapters-intro button:first-child,
+:root[data-theme="dark"] .campus-chapters .chapters-intro button.bg-accent {
+  background: var(--gold);
+  color: var(--navy-dark);
+}
+.campus-chapters .chapters-intro button:hover,
+:root[data-theme="dark"] .campus-chapters .chapters-intro button:hover {
+  background: var(--gold-light);
+  color: var(--foreground);
+}
+.campus-chapters .chapters-intro button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
+  box-shadow: none;
+}
+.campus-chapters .chapters-content {
+  background: var(--background);
+  color: var(--foreground);
+}
