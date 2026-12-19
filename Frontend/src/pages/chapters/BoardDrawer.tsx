@@ -61,6 +61,7 @@ export default function BoardDrawer(props: {
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-4">
+          {chapter.notes ? <p className="mb-4 text-sm text-muted-foreground">{chapter.notes}</p> : null}
           {seats.map((seat) => {
             const open = seat.status === "seat"
             return (
@@ -79,6 +80,8 @@ export default function BoardDrawer(props: {
                 <span className="min-w-0 flex-1">
                   <b className="block truncate text-sm font-bold text-primary">{displayName(seat)}</b>
                   <span className={`text-xs font-bold ${goldText}`}>{seat.role}</span>
+                  {seat.bio ? <span className="mt-1 block text-xs text-muted-foreground">{seat.bio}</span> : null}
+                  {seat.resp.map((duty, index) => <span key={index} className="mt-1 block text-xs text-muted-foreground">{duty}</span>)}
                 </span>
                 <span
                   className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase ${
