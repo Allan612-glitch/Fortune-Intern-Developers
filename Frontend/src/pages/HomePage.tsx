@@ -393,6 +393,19 @@ export default function HomePage({ user, setPage }: HomePageProps) {
 
       <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-14 lg:pb-20">
         <div className="gradient-hero rounded-3xl p-7 sm:p-10 text-white relative overflow-hidden">
+          <img
+            src={applicationStudent}
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            decoding="async"
+            className="absolute inset-0 h-full w-full object-cover object-center"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0"
+            style={{ background: "linear-gradient(90deg, rgba(26, 31, 58, 0.88), rgba(26, 31, 58, 0.72))" }}
+          />
           <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div>
               <p className="text-xs uppercase tracking-[0.18em] font-bold text-accent mb-2">
