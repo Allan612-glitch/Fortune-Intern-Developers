@@ -4,9 +4,9 @@ import type { AppUser, AppPage } from "../App";
 import AsyncState from "../components/AsyncState";
 import { getDashboard, listPrograms, type DashboardSummary, type Program } from "../services/platform";
 import { applicationCheckoutEnabled } from "../services/applicationCheckout";
-import applicationStudent from "../assets/application-student.jpg.asset.json";
-import finConnectBackground from "../assets/fin-connect-background.webp.asset.json";
-import finChaptersBackground from "../assets/fin-chapters-background.webp.asset.json";
+import applicationStudent from "../assets/application-student.jpg";
+import finConnectBackground from "../assets/fin-connect-background.webp";
+import finChaptersBackground from "../assets/fin-chapters-background.webp";
 
 const process = [
   {
@@ -102,7 +102,7 @@ export default function HomePage({ user, setPage }: HomePageProps) {
     <div className="overflow-hidden bg-white">
       <section className="relative gradient-hero text-white overflow-hidden">
         <img
-          src={`https://id-preview--0e7060b8-0443-4760-9b3e-2a238343ae64.lovable.app${applicationStudent.url}`}
+          src={applicationStudent}
           alt=""
           aria-hidden="true"
           width={736}
@@ -365,7 +365,7 @@ export default function HomePage({ user, setPage }: HomePageProps) {
             className="chapter-callout fin-photo-panel flex flex-col items-center rounded-3xl p-7 sm:p-10 text-center"
           >
             <img
-              src={`https://id-preview--0e7060b8-0443-4760-9b3e-2a238343ae64.lovable.app${card.background.url}`}
+              src={card.background}
               alt=""
               aria-hidden="true"
               loading="lazy"

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { BookOpen, Menu, Upload, X } from "lucide-react"
 import { Link } from "react-router-dom"
 import logo from "../assets/logo.webp"
-import campusBackground from "../assets/campus-introduction-background.webp.asset.json"
+import campusBackground from "../assets/campus-introduction-background.webp"
 import "./chapters/page-colours.css"
 import type { AppUser } from "../App"
 import Footer from "../components/layout/Footer"
@@ -280,7 +280,7 @@ export default function ChaptersPage({ user }: { user: AppUser }) {
 
       <section className="chapters-intro fin-photo-panel border-b border-accent/40 print:hidden">
         <img
-          src={`https://id-preview--0e7060b8-0443-4760-9b3e-2a238343ae64.lovable.app${campusBackground.url}`}
+          src={campusBackground}
           alt=""
           aria-hidden="true"
           loading="eager"
