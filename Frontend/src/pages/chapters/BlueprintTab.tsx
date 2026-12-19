@@ -14,7 +14,7 @@ import memberPhoto from "../../assets/blueprint-member.jpg"
 import speakPhoto from "../../assets/blueprint-speaking.jpg"
 import skillPhoto from "../../assets/blueprint-skills.jpg"
 import teePhoto from "../../assets/blueprint-shirt.jpg"
-import blueprintLogo from "../../assets/blueprint-logo.jpg"
+import blueprintLogo from "../../assets/blueprint-logo-transparent.png"
 import {
   listSiteImages,
   prepareSiteImage,
