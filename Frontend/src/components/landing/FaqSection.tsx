@@ -2,7 +2,7 @@ import { useState } from "react"
 import { Link } from "react-router-dom"
 import { ChevronDown, Mail, MessageCircle, Phone, Search } from "lucide-react"
 
-import { faqCategories, faqPlainText, faqs, type FaqPiece } from "./faqData"
+import { defaultFaqCategory, faqCategories, filterFaqs, faqs, type FaqPiece } from "./faqData"
 
 const linkClass =
   "font-semibold text-[var(--gold-text)] underline underline-offset-4 hover:text-primary"
@@ -42,18 +42,11 @@ function Answer({ pieces }: { pieces: FaqPiece[] }) {
 }
 
 export default function FaqSection() {
-  const [category, setCategory] = useState<string>("all")
+  const [category, setCategory] = useState<string>(defaultFaqCategory)
   const [query, setQuery] = useState("")
   const [openItems, setOpenItems] = useState<number[]>([])
 
-  const search = query.trim().toLowerCase()
-  const visible = faqs
-    .map((item, index) => ({ item, index }))
-    .filter(
-      ({ item }) =>
-        (category === "all" || item.cat === category) &&
-        (!search || faqPlainText(item).toLowerCase().includes(search)),
-    )
+  const visible = filterFaqs(category, query)
 
   const toggle = (index: number) =>
     setOpenItems((current) =>

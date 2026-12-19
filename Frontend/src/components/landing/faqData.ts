@@ -324,3 +324,16 @@ export const faqs: FaqItem[] = [
 export function faqPlainText(item: FaqItem) {
   return `${item.q} ${item.a.map((piece) => (typeof piece === "string" ? piece : piece.text)).join("")}`
 }
+
+export const defaultFaqCategory = "start"
+
+export function filterFaqs(category: string = defaultFaqCategory, query = "") {
+  const search = query.trim().toLowerCase()
+  return faqs
+    .map((item, index) => ({ item, index }))
+    .filter(
+      ({ item }) =>
+        (category === "all" || item.cat === category) &&
+        (!search || faqPlainText(item).toLowerCase().includes(search)),
+    )
+}
