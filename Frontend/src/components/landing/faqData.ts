@@ -148,7 +148,7 @@ export const faqs: FaqItem[] = [
     cat: "doc",
     q: "When do I receive my certificate?",
     a: [
-      "Your Certificate of Completion is sent to your email after you complete your internship and your supervisor returns the assessment form with a positive recommendation. It carries its own certificate number you can share on LinkedIn with pride.",
+      "After completing your internship, upload your supervisor’s completed, signed and stamped assessment form in My Applications → Track application. FIN must review the assessment and approve your certificate. You will receive an email notification when it is ready. Open the application’s Completion certificate section, select Print / Save certificate as PDF, then choose Save as PDF in your browser’s print options. The email links to the platform; the certificate is not an email attachment. Applying or being accepted alone does not make it available.",
     ],
   },
   {
