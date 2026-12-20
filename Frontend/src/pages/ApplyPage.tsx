@@ -59,7 +59,7 @@ export default function ApplyPage({ user }: { user: AppUser }) {
   return <StudentPage title="Application portals" description="Choose a portal to explore your next step with FIN."
     action={<Link className={studentLink} to="/app/applications">My applications</Link>}>
     <div className="apply-portal-grid">
-      <section className="student-panel overflow-hidden" aria-labelledby="internship-title">
+      <section className="student-panel min-w-0 overflow-hidden" aria-labelledby="internship-title">
         <div className="apply-portal-intro apply-portal-internship">
           <div className="apply-portal-header">
             <p className="apply-portal-label">Portal A</p>
@@ -108,7 +108,7 @@ export default function ApplyPage({ user }: { user: AppUser }) {
         </div>
       </section>
 
-      <section id="work-study-portal-section" className="student-panel overflow-hidden" aria-labelledby="work-study-title">
+      <section id="work-study-portal-section" className="student-panel min-w-0 overflow-hidden" aria-labelledby="work-study-title">
         <div className="apply-portal-intro apply-portal-work-study">
           <div className="apply-portal-header">
             <p className="apply-portal-label">Portal B</p>
@@ -119,7 +119,6 @@ export default function ApplyPage({ user }: { user: AppUser }) {
           <summary>How it works and roles</summary>
           <ol className="apply-portal-steps">
             <li>Open the form and register your availability and preferred role type.</li>
-            <li>No payment is collected with this registration. Contact the FIN desk for current fee information.</li>
             <li>Share your institution and chapter details to help the team understand where you are based.</li>
             <li>Keep your registration reference for follow-up with the FIN desk.</li>
           </ol>
