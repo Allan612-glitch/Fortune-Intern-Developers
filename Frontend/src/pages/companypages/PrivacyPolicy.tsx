@@ -102,7 +102,7 @@ export default function PrivacyPolicy() {
         <div className="mb-10">
           <h2 className="text-2xl font-extrabold text-foreground mb-4">8. Children</h2>
           <p className="text-lg leading-relaxed">
-            Our services target tertiary students. Applicants must be at least 16, and applications from people under 16 are rejected. Applications from people under 18 are flagged for review by our team. We do not knowingly collect data from children under 16.
+            Our services target tertiary students. Applicants under 12 may submit applications, but must have guardian or institutional approval. Their applications are held unprocessed until review and a decision.
           </p>
         </div>
 

@@ -186,21 +186,19 @@ class TestApplicationAgeAndLetterVerification(unittest.TestCase):
         minor = date(today.year - 17, 1, 1).isoformat()
         self.assertEqual(_validated_date_of_birth(minor), date.fromisoformat(minor))
 
-        child = date(today.year - 15, 1, 1).isoformat()
-        with self.assertRaises(HTTPException) as raised:
-            _validated_date_of_birth(child)
-        self.assertEqual(raised.exception.status_code, 403)
+        child = date(today.year - 11, 1, 1).isoformat()
+        self.assertEqual(_validated_date_of_birth(child), date.fromisoformat(child))
 
         tomorrow = (today + timedelta(days=1)).isoformat()
         with self.assertRaises(HTTPException) as raised:
             _validated_date_of_birth(tomorrow)
         self.assertEqual(raised.exception.status_code, 422)
 
-    def test_minor_application_enters_review(self):
+    def test_under_12_application_enters_review(self):
         engine = create_engine("sqlite://")
         SQLModel.metadata.create_all(engine)
         today = datetime.now(timezone.utc).date()
-        minor_birth_date = date(today.year - 17, 1, 1).isoformat()
+        minor_birth_date = date(today.year - 11, 1, 1).isoformat()
         with Session(engine) as session:
             applicant = user(name="Test Applicant", email="applicant@example.test")
             internship = program(name="Summer Internship", description="Test program")
@@ -236,6 +234,9 @@ class TestApplicationAgeAndLetterVerification(unittest.TestCase):
                 internship.name,
             )
             self.assertTrue(response.requires_minor_review)
+            self.assertEqual(response.status, "review")
+            self.assertFalse(response.documents_sent)
+            self.assertFalse(response.certificate_approved)
             adult_birth_date = date(today.year - 18, 1, 1).isoformat()
             adult_prepared = _prepare_application(
                 session,
