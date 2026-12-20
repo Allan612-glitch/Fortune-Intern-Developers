@@ -883,7 +883,7 @@ function FinCarousel({
             const Icon = doorwayIcons[doorway.id]
             const tone = doorwayTones[doorway.id]
             const photo = photos[doorwaySlots[doorway.id]] ?? doorway.image
-            const ownerPhoto = !photos[doorwaySlots[doorway.id]] && (doorway.id === "guide" || doorway.id === "lab")
+            const ownerPhoto = !photos[doorwaySlots[doorway.id]] && (doorway.id === "programs" || doorway.id === "guide" || doorway.id === "lab")
             const isActive = index === current
             return (
               <div
@@ -1121,10 +1121,8 @@ export default function FinConnectSection() {
             >
               FIN <span className="text-accent">CONNECT</span>
             </h2>
-            <span className="mt-5 block h-1 w-16 rounded-full bg-accent" aria-hidden="true" />
             <p className="mt-5 text-base leading-relaxed text-white/80">
-              Slide through our live programs and pick the path that fits you, then jump straight
-              into the programs, the curriculum, the Developer Lab or our partner ecosystem.
+              Explore programs and events, Career development guidance and the FIN Developer Lab all run by the Fortune Intern Network. You may explore FIN&apos;s partners as well.
             </p>
           </div>
 
