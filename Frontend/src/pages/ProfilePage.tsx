@@ -1,3 +1,5 @@
+import ProfileCertificates from "../components/ProfileCertificates";
+import ProfileApplicationDocuments from "../components/ProfileApplicationDocuments";
 import CareerPreferencesForm from "../components/CareerPreferencesForm";
 import { StudentPage, studentLink } from "../components/StudentPortalUI";
 import RowActions from "../components/RowActions";
@@ -34,6 +36,7 @@ export default function ProfilePage({
   user: AppUser;
   onAccountDeleted: () => void;
 }) {
+  const [tab, setTab] = useState<"profile" | "certificates" | "documents">("profile");
   const [editing, setEditing] = useState(false);
   const editor = useRef<HTMLDialogElement>(null);
   useEffect(() => { if (editing) editor.current?.showModal(); }, [editing]);
@@ -111,6 +114,7 @@ export default function ProfilePage({
   const updateDraft = (key: keyof typeof draft, value: string) =>
     setDraft((current) => ({ ...current, [key]: value }));
   const handleEditProfile = () => {
+    setTab("profile");
     setDraft(profile);
     setProfileError("");
     setEditing(true);
@@ -252,8 +256,10 @@ export default function ProfilePage({
       const link = window.document.createElement("a");
       link.href = url;
       link.download = document.filename;
+      window.document.body.appendChild(link);
       link.click();
-      URL.revokeObjectURL(url);
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
     } catch (error) {
       setProfileError(error instanceof Error ? error.message : "Unable to download document.");
     }
@@ -300,6 +306,21 @@ export default function ProfilePage({
         </div>
 
       </div>
+      <div role="tablist" aria-label="Student profile sections" className="grid grid-cols-3 gap-1 rounded-xl border border-border bg-secondary p-1">
+        {(["profile", "certificates", "documents"] as const).map((item) => <button key={item} type="button" role="tab"
+          id={`profile-tab-${item}`} aria-selected={tab === item} aria-controls={`profile-panel-${item}`} tabIndex={tab === item ? 0 : -1}
+          onClick={() => setTab(item)} onKeyDown={(event) => {
+            const items = ["profile", "certificates", "documents"] as const;
+            const index = items.indexOf(item);
+            const next = event.key === "ArrowRight" ? (index + 1) % 3 : event.key === "ArrowLeft" ? (index + 2) % 3 : event.key === "Home" ? 0 : event.key === "End" ? 2 : -1;
+            if (next < 0) return;
+            event.preventDefault(); setTab(items[next]); window.document.getElementById(`profile-tab-${items[next]}`)?.focus();
+          }} className={`min-h-11 min-w-0 rounded-lg px-2 text-sm font-semibold focus-visible:outline-2 ${tab === item ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-card"}`}>
+          {item === "profile" ? "Profile" : item === "certificates" ? "Certificates" : "Documents"}
+        </button>)}
+      </div>
+      {profileError && !editing && tab !== "profile" && <p className="text-sm text-red-600" role="alert">{profileError}</p>}
+      <div role="tabpanel" id="profile-panel-profile" aria-labelledby="profile-tab-profile" hidden={tab !== "profile"} className="space-y-3">
         <details className="student-panel p-3">
           <summary className="cursor-pointer text-sm font-semibold">Notification preferences</summary>
           <div className="mt-2 grid gap-2 sm:grid-cols-3">
@@ -576,22 +597,27 @@ export default function ProfilePage({
             </div>
           </div>
 
+
+        </div>
+      </div>
+
+      <AccountDeletionSection onAccountDeleted={onAccountDeleted} />
+      </div>
+      {tab === "certificates" && <div role="tabpanel" id="profile-panel-certificates" aria-labelledby="profile-tab-certificates"><ProfileCertificates /></div>}
+      {tab === "documents" && <div role="tabpanel" id="profile-panel-documents" aria-labelledby="profile-tab-documents" className="space-y-3">
           {/* Documents */}
           <div className="student-panel p-3 sm:p-4">
-            <h3 className="font-semibold text-sm mb-3">Documents</h3>
-            <div className="space-y-2">
+            <h3 className="font-semibold text-sm mb-3">Profile uploads</h3>
+            <p className="mb-3 text-sm text-muted-foreground">Your profile documents stay connected to this account. Upload, preview, download or remove them here; they are separate from official FIN certificates.</p>
+            <div className="grid gap-3 sm:grid-cols-2">
               {documents.map((document) => (
                 <div
                   key={document.id}
-                  className="flex items-center gap-2 p-2.5 bg-muted/40 rounded-lg"
+                  className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-xl border border-border bg-secondary p-3"
                 >
-                  <div className="w-7 h-7 rounded bg-red-100 flex items-center justify-center flex-shrink-0">
-                    <span className="text-[9px] font-bold text-red-600">
-                      PDF
-                    </span>
-                  </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-medium break-words" title={document.filename}>{document.filename}</p>
+                    <p className="mb-1 text-xs font-semibold text-primary">{document.filename.split(".").pop()?.toUpperCase() || "FILE"} · Profile upload</p>
+                    <p className="text-sm font-medium break-words" title={document.filename}>{document.filename}</p>
                     <p className="text-[10px] text-muted-foreground">{(document.file_size / 1024).toFixed(0)} KB</p>
                   </div>
                   <RowActions label={`Actions for ${document.filename}`} actions={[
@@ -605,16 +631,14 @@ export default function ProfilePage({
                 </div>
               ))}
               {!documents.length && <p className="text-xs text-muted-foreground">No documents uploaded yet.</p>}
-              <label className={`block w-full py-2 border border-dashed border-border rounded-lg text-xs text-center text-muted-foreground hover:bg-muted/30 transition-colors ${documentBusy ? "opacity-50 pointer-events-none" : "cursor-pointer"}`}>
+              <label className={`block w-full py-2 sm:col-span-2 border border-dashed border-border rounded-lg text-xs text-center text-muted-foreground hover:bg-muted/30 transition-colors ${documentBusy ? "opacity-50 pointer-events-none" : "cursor-pointer"}`}>
                 {documentBusy ? "Uploading..." : "Upload PDF, DOC, or DOCX"}
                 <input type="file" accept=".pdf,.doc,.docx" className="sr-only" onChange={(event) => { void uploadDocument(event.target.files?.[0]); event.currentTarget.value = ""; }} />
               </label>
             </div>
           </div>
-        </div>
-      </div>
-
-      <AccountDeletionSection onAccountDeleted={onAccountDeleted} />
+        <ProfileApplicationDocuments />
+      </div>}
     </StudentPage>
   );
 }
