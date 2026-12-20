@@ -1,7 +1,7 @@
 import { Camera } from "lucide-react"
 import type { Founder } from "../../services/chapters"
 import { processImage } from "./data"
-import { btnSmallPrimary, btnSoft, cardClass, goldText } from "./styles"
+import { btnSmallPrimary, btnSoft } from "./styles"
 import { PhotoBox } from "./ui"
 import type { ToastFn } from "./useChaptersData"
 
@@ -27,8 +27,8 @@ export default function FoundersTab(props: {
 
   return (
     <div className="mx-auto max-w-7xl px-4 pb-16 pt-8 sm:px-6">
-      <h2 className="font-display text-xl font-extrabold text-primary sm:text-2xl">The Founding Team</h2>
-      <p className="mt-2.5 max-w-2xl text-base text-muted-foreground">
+      <h2 className="font-display text-xl font-extrabold text-[#f5b927] sm:text-2xl">The Founding Team</h2>
+      <p className="mt-2.5 max-w-2xl text-base text-white/85">
         The officers who incorporated Fortune Intern Network and ratified the Campus Chapter Constitution. This
         registry is independent of chapter boards.
       </p>
@@ -42,7 +42,7 @@ export default function FoundersTab(props: {
 
       <div className="mt-5 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
         {founders.map((f) => (
-          <article key={f.id} className={`${cardClass} p-3 text-center sm:p-4`}>
+          <article key={f.id} className="rounded-2xl border border-white/20 bg-white/5 p-3 text-center sm:p-4">
             <div className="relative mx-auto mb-3.5 h-28 w-28">
               <PhotoBox
                 photo={f.photo}
@@ -71,22 +71,22 @@ export default function FoundersTab(props: {
                 </label>
               ) : null}
             </div>
-            <h3 className="font-display text-lg font-bold text-primary">{f.name || "Seat open"}</h3>
+            <h3 className="font-display text-lg font-bold text-[#f5b927]">{f.name || "Seat open"}</h3>
             <span
               className={`mt-1.5 inline-block rounded-full border px-3 py-1 text-[11px] font-extrabold uppercase tracking-wide ${
                 f.name
-                  ? `border-accent/50 bg-accent/15 ${goldText}`
-                  : "border-border bg-secondary text-muted-foreground"
+                  ? "border-[#f5b927]/50 bg-[#f5b927]/15 text-[#f5b927]"
+                  : "border-white/30 bg-white/10 text-white"
               }`}
             >
               {f.title}
             </span>
-            {f.bio ? <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">{f.bio}</p> : null}
+            {f.bio ? <p className="mt-2.5 text-sm leading-relaxed text-white/85">{f.bio}</p> : null}
             <div className="mt-3 flex flex-wrap justify-center gap-2">
               {f.email ? (
                 <a
                   href={`mailto:${f.email}`}
-                  className="rounded-full border border-border bg-secondary px-3 py-1.5 text-xs font-bold text-primary hover:bg-muted"
+                  className="rounded-full border border-white/30 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20"
                 >
                   Email
                 </a>
@@ -94,7 +94,7 @@ export default function FoundersTab(props: {
               {f.phone ? (
                 <a
                   href={`tel:${f.phone.replace(/\s/g, "")}`}
-                  className="rounded-full border border-border bg-secondary px-3 py-1.5 text-xs font-bold text-primary hover:bg-muted"
+                  className="rounded-full border border-white/30 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20"
                 >
                   Call
                 </a>

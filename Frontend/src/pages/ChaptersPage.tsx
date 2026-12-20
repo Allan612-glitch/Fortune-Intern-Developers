@@ -369,7 +369,10 @@ export default function ChaptersPage({ user }: { user: AppUser }) {
           />
         </section>
 
-        <section hidden={tab !== "founders"}>
+        <section
+          hidden={tab !== "founders"}
+          style={{ background: "linear-gradient(135deg, #0a3161, #12365e 60%, #0a2540)" }}
+        >
           <FoundersTab
             founders={founders}
             canEdit={canEditFounders}
