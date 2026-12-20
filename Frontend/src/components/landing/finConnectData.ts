@@ -1,3 +1,4 @@
+import programsEventsImage from "../../assets/fin-programs-events.webp"
 import developerLabImage from "../../assets/fin-developer-lab.webp"
 import careerGuideImage from "../../assets/fin-career-guide.webp"
 
@@ -65,6 +66,7 @@ export const finDoorways: FinDoorway[] = [
   {
     id: "programs",
     title: "Programs & Events",
+    image: programsEventsImage,
     description:
       "Seven flagship programs with lectures and career paths, plus a live calendar of summits, bootcamps and seminars.",
     meta: "7 programs · Free for now · Register with the desk",

@@ -883,7 +883,7 @@ function FinCarousel({
             const Icon = doorwayIcons[doorway.id]
             const tone = doorwayTones[doorway.id]
             const photo = photos[doorwaySlots[doorway.id]] ?? doorway.image
-            const ownerPhoto = !photos[doorwaySlots[doorway.id]] && (doorway.id === "guide" || doorway.id === "lab")
+            const ownerPhoto = !photos[doorwaySlots[doorway.id]] && (doorway.id === "programs" || doorway.id === "guide" || doorway.id === "lab")
             const isActive = index === current
             return (
               <div
