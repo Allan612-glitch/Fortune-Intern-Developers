@@ -270,16 +270,6 @@ export default function ApplyFormModal({
     ];
     if (required.some((key) => !form[key].trim()))
       return "Please complete all required fields.";
-    const birthDate = new Date(`${form.dateOfBirth}T00:00:00.000Z`);
-    const today = new Date();
-    const applicantAge =
-      today.getUTCFullYear() -
-      birthDate.getUTCFullYear() -
-      ((today.getUTCMonth() < birthDate.getUTCMonth() ||
-      (today.getUTCMonth() === birthDate.getUTCMonth() &&
-        today.getUTCDate() < birthDate.getUTCDate())) ? 1 : 0);
-    if (applicantAge < 16)
-      return "Applicants under 16 cannot submit applications.";
     if (form.institution === "Other" && !form.otherInstitution.trim())
       return "Please specify your institution.";
     if (!/^0\d{9}$/.test(form.phone))
@@ -509,7 +499,7 @@ export default function ApplyFormModal({
                 className="mt-2 w-full rounded-xl border border-border px-4 py-3 text-sm"
               />
               <span className="mt-1 block text-xs text-muted-foreground">
-                Applicants under 16 cannot apply. Students under 18 must have guardian or institution approval; applications are held for review before a decision.
+                Applicants under 12 may submit applications, but must have guardian or institutional approval. Their applications are held unprocessed until review and a decision.
               </span>
             </label>
             <div>
@@ -607,7 +597,7 @@ export default function ApplyFormModal({
             />
             {programId && <Select
               label={inline ? "Proposed organizations (optional)" : "Suggested Company for Internship"}
-              instruction={inline ? "Optionally suggest another partner organisation as a backup to your selected program." : "Select your preferred company placement from the partner list."}
+              instruction={inline ? "Optionally select a company from here" : "Select your preferred company placement from the partner list."}
               value={form.suggestedCompany}
               onChange={(value) => set("suggestedCompany", value)}
               options={allPartners}

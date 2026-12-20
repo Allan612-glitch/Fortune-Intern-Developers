@@ -139,12 +139,6 @@ def _validated_date_of_birth(value: object, today: date | None = None) -> date:
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="Date of birth cannot be in the future",
         )
-    applicant_age = age.age_on(birth_date, today)
-    if applicant_age < 16:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Applicants under 16 cannot submit applications",
-        )
     return birth_date
 
 
