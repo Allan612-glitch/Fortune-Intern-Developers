@@ -1,3 +1,6 @@
+import developerLabImage from "../../assets/fin-developer-lab.webp"
+import careerGuideImage from "../../assets/fin-career-guide.webp"
+
 // Content for the FIN CONNECT section on the landing page.
 // Ported from the standalone FINConnect.html. Only this file holds the text,
 // so the owner can edit wording without touching the layout code.
@@ -70,6 +73,7 @@ export const finDoorways: FinDoorway[] = [
   {
     id: "guide",
     title: "Career Guide",
+    image: careerGuideImage,
     description:
       "A seven module contemporary curriculum with course infographics, labs, graded assignments and reflection questions.",
     meta: "7 modules · Labs & assignments · Downloadable",
@@ -78,6 +82,7 @@ export const finDoorways: FinDoorway[] = [
   {
     id: "lab",
     title: "FIN Developer Lab",
+    image: developerLabImage,
     description:
       "Software, data, ML and AI chamber of the FIN Academy. We build productive, efficient and scalable digital solutions.",
     meta: "5 tracks · Semester cohorts · Apply now",
