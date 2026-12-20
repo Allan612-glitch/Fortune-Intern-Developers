@@ -22,13 +22,14 @@
 }
 
 .apply-portal-toggle {
-  border-color: var(--gold);
-  background-color: var(--gold);
+  --portal-button-yellow: color-mix(in srgb, var(--gold) 85%, white);
+  border-color: var(--portal-button-yellow);
+  background-color: var(--portal-button-yellow);
   color: var(--navy-dark);
 }
 
 .apply-portal-toggle:hover {
-  background-color: color-mix(in srgb, var(--gold) 90%, white);
+  background-color: color-mix(in srgb, var(--portal-button-yellow) 90%, white);
 }
 
 .apply-portal-toggle:focus-visible {
