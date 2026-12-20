@@ -79,7 +79,7 @@ export default function ApplyPage({ user }: { user: AppUser }) {
         <div className="p-3">
           <button type="button" aria-expanded={internshipOpen} aria-controls="internship-portal"
             onClick={() => { setInternshipOpen(open => !open); setInternshipStarted(true); }}
-            className="flex min-h-12 w-full items-center justify-between gap-3 rounded-lg border border-border px-3 text-left text-sm font-semibold text-primary hover:bg-secondary">
+            className="apply-portal-toggle flex min-h-12 w-full items-center justify-between gap-3 rounded-lg border px-3 text-left text-sm font-semibold">
             {internshipOpen ? "Close internship application" : "Open and Apply"}
             <ChevronDown className={`size-4 shrink-0 ${internshipOpen ? "rotate-180" : ""}`} aria-hidden="true" />
           </button>
@@ -127,7 +127,7 @@ export default function ApplyPage({ user }: { user: AppUser }) {
         <div className="p-3">
           <button type="button" aria-expanded={workStudyOpen} aria-controls="work-study-portal"
             onClick={() => { setWorkStudyOpen(open => !open); setWorkStudyStarted(true); }}
-            className="flex min-h-12 w-full items-center justify-between gap-3 rounded-lg border border-border px-3 text-left text-sm font-semibold text-primary hover:bg-secondary">
+            className="apply-portal-toggle flex min-h-12 w-full items-center justify-between gap-3 rounded-lg border px-3 text-left text-sm font-semibold">
             {workStudyOpen ? "Close registration form" : "Open registration form"}
             <ChevronDown className={`size-4 shrink-0 ${workStudyOpen ? "rotate-180" : ""}`} aria-hidden="true" />
           </button>

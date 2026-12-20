@@ -8,19 +8,32 @@
 .apply-portal-intro {
   padding: 1.25rem;
   color: #fff;
-  background-image: linear-gradient(135deg, var(--portal-start), var(--portal-end));
+  background-color: var(--portal-background);
   background-size: auto;
   background-position: center;
 }
 
 .apply-portal-internship {
-  --portal-start: #3070ad;
-  --portal-end: #194879;
+  --portal-background: var(--navy);
 }
 
 .apply-portal-work-study {
-  --portal-start: #207d48;
-  --portal-end: #105333;
+  --portal-background: #1b605e;
+}
+
+.apply-portal-toggle {
+  border-color: var(--gold);
+  background-color: var(--gold);
+  color: var(--navy-dark);
+}
+
+.apply-portal-toggle:hover {
+  background-color: color-mix(in srgb, var(--gold) 90%, white);
+}
+
+.apply-portal-toggle:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 3px;
 }
 
 .apply-portal-header {
