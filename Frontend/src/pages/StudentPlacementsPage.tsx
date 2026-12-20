@@ -48,9 +48,10 @@ export default function StudentPlacementsPage() {
             <p className="text-sm text-muted-foreground">Placement documents are awaiting issue.</p>}
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {item.status === "employer_confirmed" && <button type="button" className={studentLink} disabled={busy} onClick={() => void accept(item.id)}>Accept placement</button>}
-            {item.certificate_approved && <button type="button" className={button} onClick={() => void printCompletionCertificate(item.application_id).catch(error => setError(failureMessage(error)))}>Open certificate</button>}
+            {item.certificate_approved && <button type="button" className={button} onClick={() => void printCompletionCertificate(item.application_id).catch(error => setError(failureMessage(error)))}>Print / Save certificate as PDF</button>}
             <Link className={button} to={applicationLink}>Application and assessment</Link>
           </div>
+          {item.certificate_approved && <p className="mt-2 text-sm text-muted-foreground">Your certificate is approved. Use Print / Save certificate as PDF, then choose Save as PDF in your browser’s print options. On a phone, use the available save or share option.</p>}
         </StudentDisclosure>;
       })}</ul> : <p className="student-panel p-3 text-sm text-muted-foreground">Confirmed offers and placements will appear here.</p>}
     <details className="student-panel p-3"><summary className="cursor-pointer text-sm font-semibold">Prepare for your placement</summary>

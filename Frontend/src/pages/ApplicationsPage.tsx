@@ -39,6 +39,13 @@ const statusStyles: Record<ApplicationStatus, string> = {
   Withdrawn: "bg-muted text-muted-foreground",
 };
 
+function certificateStatus(application: ApplicationRecord) {
+  if (application.status !== "Accepted") return "Available after internship completion and approval";
+  if (!application.documentsSent) return "Awaiting placement documents";
+  if (!application.supervisorAssessmentName) return "Supervisor assessment required";
+  return application.certificateApproved ? "Certificate ready" : "Awaiting certificate approval";
+}
+
 export default function ApplicationsPage() {
   const [params, setParams] = useSearchParams();
   const reference = params.get("ref");
@@ -107,7 +114,10 @@ export default function ApplicationsPage() {
           <dl className="student-facts"><div><dt>Reference</dt><dd>{application.reference}</dd></div>
             <div><dt>Submitted</dt><dd>{new Date(application.applicationDate).toLocaleDateString("en-GH", { dateStyle: "medium" })}</dd></div>
             <div><dt>Student index</dt><dd>{application.studentIndexNumber || "Not recorded"}</dd></div></dl>
-          <button type="button" className={studentLink} onClick={() => update("ref", application.reference)}>Track application</button>
+          <p className="mt-3 text-sm"><span className="font-semibold">Completion certificate:</span> {certificateStatus(application)}</p>
+          <button type="button" className={`${studentLink} mt-3`} onClick={() => update("ref", application.reference)}>
+            {certificateStatus(application) === "Certificate ready" ? "View certificate and application" : "Track application"}
+          </button>
         </StudentDisclosure>)}</ul> : <AsyncState kind="empty" message="No applications match your filters." />}
       </>}
     </>}
@@ -130,6 +140,7 @@ function TrackingModal({
   const [downloadError, setDownloadError] = useState("");
   const [assessmentError, setAssessmentError] = useState("");
   const [certificateBusy, setCertificateBusy] = useState(false);
+  const [certificateError, setCertificateError] = useState("");
   const assessmentInput = useRef<HTMLInputElement>(null);
   const submitAssessment = async () => {
     if (!assessmentFile) return;
@@ -148,11 +159,11 @@ function TrackingModal({
   };
   const printCertificate = async () => {
     setCertificateBusy(true);
-    setAssessmentError("");
+    setCertificateError("");
     try {
       await printCompletionCertificate(application.reference);
     } catch (error) {
-      setAssessmentError(
+      setCertificateError(
         error instanceof Error
           ? error.message
           : "Unable to prepare certificate for printing.",
@@ -249,25 +260,7 @@ function TrackingModal({
               ) : application.supervisorAssessmentName ? (
                 <>
                   <p className="text-sm font-medium break-all">{application.supervisorAssessmentName}</p>
-                  {application.certificateApproved ? (
-                    <button
-                      onClick={() => void printCertificate()}
-                      disabled={certificateBusy}
-                      aria-busy={certificateBusy}
-                      className="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 disabled:cursor-wait disabled:opacity-70"
-                    >
-                      {certificateBusy && (
-                        <span aria-hidden="true">
-                          <Spinner />
-                        </span>
-                      )}
-                      {certificateBusy ? "Preparing PDF..." : "Print / Save as PDF"}
-                    </button>
-                  ) : (
-                    <p className="text-xs text-amber-700 mt-2">
-                      Submitted. An admin must review your assessment before the certificate is available.
-                    </p>
-                  )}
+                  <p className="text-xs text-muted-foreground mt-2">Your completed assessment has been submitted. See Completion certificate below for its approval status.</p>
                 </>
               ) : (
                 <>
@@ -292,6 +285,29 @@ function TrackingModal({
               )}
               {assessmentError && <p className="mt-2 text-xs text-red-600" role="alert">{assessmentError}</p>}
             </div>
+            <section className="rounded-xl border border-border bg-secondary p-4" aria-label="Completion certificate">
+              <h3 className="text-sm font-semibold">Completion certificate</h3>
+              <p className="mt-2 text-sm font-semibold" role="status">{certificateStatus(application)}</p>
+              <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-muted-foreground">
+                <li>After acceptance, get your placement documents and complete your internship.</li>
+                <li>Ask your supervisor to complete, sign and stamp the assessment form. Upload it under Supervisor Assessment above.</li>
+                <li>Wait for FIN to review your assessment and approve your certificate. Applying or being accepted alone does not unlock a certificate.</li>
+                <li>Once approved, select Print / Save certificate as PDF below. In the browser’s print options, choose Save as PDF and save the file. On a phone, the save or share option depends on your browser.</li>
+              </ol>
+              {application.status === "Accepted" && application.documentsSent && application.supervisorAssessmentName && application.certificateApproved ? (
+                <>
+                  <button type="button" onClick={() => void printCertificate()} disabled={certificateBusy} aria-busy={certificateBusy}
+                    className="mt-4 inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg bg-primary px-4 py-2 text-left text-sm font-semibold text-primary-foreground disabled:cursor-wait disabled:opacity-70">
+                    {certificateBusy && <span aria-hidden="true"><Spinner /></span>}
+                    {certificateBusy ? "Preparing certificate..." : "Print / Save certificate as PDF"}
+                  </button>
+                  <p className="mt-2 text-xs text-muted-foreground">This opens the print options; it does not automatically download a PDF.</p>
+                </>
+              ) : (
+                <p className="mt-3 text-sm text-muted-foreground">The Print / Save certificate as PDF button will appear here once the required steps and admin approval are complete.</p>
+              )}
+              {certificateError && <p className="mt-2 text-xs text-red-600" role="alert">{certificateError}</p>}
+            </section>
           </div>
         </div>
     </dialog>
