@@ -883,6 +883,7 @@ function FinCarousel({
             const Icon = doorwayIcons[doorway.id]
             const tone = doorwayTones[doorway.id]
             const photo = photos[doorwaySlots[doorway.id]] ?? doorway.image
+            const ownerPhoto = !photos[doorwaySlots[doorway.id]] && (doorway.id === "guide" || doorway.id === "lab")
             const isActive = index === current
             return (
               <div
@@ -904,7 +905,7 @@ function FinCarousel({
                       alt=""
                       loading={index === 0 ? "eager" : "lazy"}
                       decoding="async"
-                      className="absolute inset-0 size-full object-cover"
+                      className={`absolute inset-0 size-full ${ownerPhoto ? "object-contain" : "object-cover"}`}
                     />
                   ) : (
                     <>
