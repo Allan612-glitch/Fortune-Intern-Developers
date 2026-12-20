@@ -149,7 +149,7 @@ function WorkspaceNavigation({ page, onNavigate, adminNavigation }: Pick<Sidebar
             type="button"
             aria-current={active ? "page" : undefined}
             onClick={() => onNavigate(item.id as AppPage)}
-            className={`w-full flex items-center gap-3 px-3 py-3 lg:py-2.5 rounded-xl text-sm font-medium ${active ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-secondary"}`}
+            className="student-sidebar-item w-full flex items-center gap-3 px-3 py-3 lg:py-2.5 rounded-xl text-sm font-medium"
           >
             <svg aria-hidden="true" className="size-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               {item.icon}
@@ -165,7 +165,7 @@ function WorkspaceNavigation({ page, onNavigate, adminNavigation }: Pick<Sidebar
 /** Desktop sidebar (always visible on lg+) */
 function DesktopSidebar({ page, onNavigate, adminNavigation }: Omit<SidebarProps, "isOpen" | "onClose">) {
   return (
-    <aside className={`hidden lg:flex fixed top-14 left-0 bottom-0 w-56 border-r border-border flex-col z-30 ${adminNavigation ? "admin-sidebar text-white" : "bg-white"}`}>
+    <aside className="workspace-sidebar hidden lg:flex fixed top-14 left-0 bottom-0 w-56 border-r border-border flex-col z-30">
       <WorkspaceNavigation page={page} onNavigate={onNavigate} adminNavigation={adminNavigation} />
     </aside>
   );
@@ -200,7 +200,7 @@ function MobileSidebar({ page, isOpen, onClose, onNavigate, adminNavigation }: S
         </div>
 
         {/* Nav */}
-        <div className={`flex min-h-0 flex-1 flex-col ${adminNavigation ? "admin-sidebar" : ""}`}>
+        <div className="workspace-sidebar flex min-h-0 flex-1 flex-col">
           <WorkspaceNavigation page={page} onNavigate={onNavigate} adminNavigation={adminNavigation} />
         </div>
 

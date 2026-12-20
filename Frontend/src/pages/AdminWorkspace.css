@@ -12,18 +12,20 @@
   box-shadow: none;
 }
 
-.admin-workspace .admin-sidebar {
+.workspace-shell .workspace-sidebar {
   border-color: color-mix(in srgb, var(--navy) 70%, white);
   background: linear-gradient(172deg, var(--navy-dark), var(--navy) 100%);
 }
 
 .admin-sidebar-item {
   position: relative;
+}
+
+:is(.admin-sidebar-item, .student-sidebar-item) {
   color: color-mix(in srgb, white 85%, var(--navy));
 }
 
-.admin-sidebar-item:hover,
-.admin-sidebar-item[aria-current="page"] {
+:is(.admin-sidebar-item, .student-sidebar-item):is(:hover, [aria-current="page"]) {
   color: white;
   background: rgb(255 255 255 / 11%);
 }
@@ -51,8 +53,8 @@
   outline-offset: 3px;
 }
 
-.admin-sidebar :where(button, a):focus-visible {
-  outline: 2px solid var(--admin-gold);
+.workspace-sidebar :where(button, a):focus-visible {
+  outline: 2px solid var(--gold);
   outline-offset: 2px;
 }
 
@@ -123,7 +125,7 @@
 }
 
 
-:root[data-theme="dark"] .admin-workspace .admin-sidebar {
+:root[data-theme="dark"] .workspace-shell .workspace-sidebar {
   border-color: var(--admin-line);
   background: linear-gradient(172deg, #12192f, #202d50);
 }
