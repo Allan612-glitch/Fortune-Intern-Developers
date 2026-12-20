@@ -773,7 +773,7 @@ class TestAdminAnnouncementEmail(unittest.TestCase):
 
 
 class TestAnnouncementAudienceListing(unittest.TestCase):
-    def test_list_filters_by_profile_and_keeps_all_announcements_for_admins(self):
+    def test_student_feed_filters_by_profile_even_for_admin_accounts(self):
         engine = create_engine("sqlite://")
         SQLModel.metadata.create_all(engine)
         central_student = user(name="Central", email="central@example.test")
@@ -797,6 +797,7 @@ class TestAnnouncementAudienceListing(unittest.TestCase):
                 other_student,
                 admin,
                 user_profile(user_id=central_student.id, university="KNUST"),
+                user_profile(user_id=admin.id, university="KNUST"),
                 user_profile(user_id=other_student.id, university="Other University"),
                 global_announcement,
                 central_announcement,
@@ -825,10 +826,7 @@ class TestAnnouncementAudienceListing(unittest.TestCase):
 
         self.assertEqual(anonymous_titles, {"For everyone"})
         self.assertEqual(central_titles, {"For everyone", "KNUST only"})
-        self.assertEqual(
-            admin_titles,
-            {"For everyone", "KNUST only", "Other only"},
-        )
+        self.assertEqual(admin_titles, central_titles)
 
 
 class TestProgramLookup(unittest.TestCase):
