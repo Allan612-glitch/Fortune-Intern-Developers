@@ -1,3 +1,4 @@
+import { canExportDirectory } from "./chapters/roleActions"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { BookOpen, Menu, Upload, X } from "lucide-react"
 import { Link } from "react-router-dom"
@@ -170,7 +171,7 @@ export default function ChaptersPage({ user }: { user: AppUser }) {
   }
 
   const exportBoard = () => {
-    if (!boardId) return
+    if (!canExportDirectory(isAdmin) || !boardId) return
     const chapter = chapterById(boardId)
     downloadBlob(
       new Blob(

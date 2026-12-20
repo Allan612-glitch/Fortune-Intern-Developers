@@ -1,6 +1,5 @@
 import { Camera } from "lucide-react"
 import type { Founder } from "../../services/chapters"
-import { downloadBlob } from "./exports"
 import { processImage } from "./data"
 import { btnSmallPrimary, btnSoft, cardClass, goldText } from "./styles"
 import { PhotoBox } from "./ui"
@@ -33,26 +32,13 @@ export default function FoundersTab(props: {
         The officers who incorporated Fortune Intern Network and ratified the Campus Chapter Constitution. This
         registry is independent of chapter boards.
       </p>
-      <div className="mt-4 flex flex-wrap gap-2.5">
-        {canEdit ? (
+      {canEdit ? (
+        <div className="mt-4 flex flex-wrap gap-2.5">
           <button type="button" className={btnSmallPrimary} onClick={onAdd}>
             + Add Founding Member
           </button>
-        ) : null}
-        <button
-          type="button"
-          className={btnSoft}
-          onClick={() => {
-            downloadBlob(
-              new Blob([JSON.stringify(founders, null, 2)], { type: "application/json" }),
-              "FIN_Founding_Team.json",
-            )
-            toast("Founding team exported")
-          }}
-        >
-          Export founding JSON
-        </button>
-      </div>
+        </div>
+      ) : null}
 
       <div className="mt-5 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
         {founders.map((f) => (

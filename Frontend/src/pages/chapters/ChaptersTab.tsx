@@ -145,10 +145,6 @@ export default function ChaptersTab(props: {
         ))}
       </div>
 
-      <p className="mt-3.5 text-sm font-semibold text-muted-foreground">
-        {shown.length} chapters shown · {executives.length} seats tracked
-      </p>
-
       <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
         {shown.length === 0 ? (
           <p className="col-span-full rounded-2xl border border-dashed border-border bg-white p-8 text-center text-muted-foreground">
