@@ -5,10 +5,9 @@ import {
   btnSmallGold,
   btnSmallPrimary,
   btnSoft,
-  cardClass,
-  goldText,
   inputClass,
 } from "./styles"
+import { chapterDescription } from "./chapterDescription"
 import type { LoadState, ToastFn } from "./useChaptersData"
 
 const TYPE_FILTERS = [
@@ -34,7 +33,7 @@ export default function ChaptersTab(props: {
   onReviewApplications: () => void
   toast: ToastFn
 }) {
-  const { chapters, executives, founders, loadState, isAdmin } = props
+  const { chapters, executives, loadState, isAdmin } = props
   const [query, setQuery] = useState("")
   const [type, setType] = useState("All")
   const [sort, setSort] = useState("az")
@@ -51,9 +50,6 @@ export default function ChaptersTab(props: {
     return map
   }, [executives])
   const statOf = (id: string): Stat => stats.get(id) ?? { t: 0, f: 0, p: 0 }
-
-  const filled = executives.filter((e) => e.name).length
-  const photos = executives.filter((e) => e.photo).length + founders.filter((f) => f.photo).length
 
   const shown = useMemo(() => {
     const q = query.toLowerCase()
@@ -82,27 +78,8 @@ export default function ChaptersTab(props: {
         ? "No chapters have been published yet. Please check back soon."
         : "Loading the shared directory…"
 
-  const metrics: [string, string | number, string?][] = [
-    ["Chapters", chapters.length],
-    ["Executive seats", executives.length],
-    ["Seats filled", filled, `(${Math.round((filled / (executives.length || 1)) * 100)}%)`],
-    ["Photos added", photos],
-  ]
-
   return (
     <div className="mx-auto max-w-7xl px-4 pb-16 pt-7 sm:px-6">
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-        {metrics.map(([label, value, note]) => (
-          <div key={label} className={`${cardClass} p-3 sm:p-4`}>
-            <b className="block font-mono text-2xl font-bold leading-tight text-primary">{value}</b>
-            <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              {label}
-              {note ? <i className={`ml-1 not-italic ${goldText}`}>{note}</i> : null}
-            </span>
-          </div>
-        ))}
-      </div>
-
       <div className="mt-5 flex flex-wrap items-center gap-2.5">
         <div className="relative min-w-56 flex-1">
           <Search
@@ -188,16 +165,13 @@ export default function ChaptersTab(props: {
                 className="group block overflow-hidden rounded-3xl border border-border bg-white text-left shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <span className="block bg-gradient-to-br from-[#203d73] via-[#162f5b] to-[#0c1d3a] px-5 py-5 text-center">
-                  <span className="inline-flex rounded-full bg-white px-4 py-1 text-xs font-bold text-primary">
-                    {c.type}
-                  </span>
-                  <span className="mt-3 block font-display text-xl font-bold leading-snug text-white">
+                  <span className="block font-display text-xl font-bold leading-snug text-white">
                     {c.name}
                   </span>
                 </span>
                 <span className="block p-4 sm:p-5">
                   <span className="block min-h-10 text-sm leading-snug text-muted-foreground">{c.inst}</span>
-                  {c.notes ? <span className="mt-2 block text-sm leading-relaxed text-muted-foreground">{c.notes}</span> : null}
+                  {c.notes ? <span className="mt-2 block text-sm leading-relaxed text-muted-foreground">{chapterDescription(c.notes)}</span> : null}
                   <span className="mt-3 block text-sm text-muted-foreground">
                     {c.city}
                     {c.region ? ` · ${c.region}` : ""}

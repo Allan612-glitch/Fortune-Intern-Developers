@@ -48,9 +48,6 @@ export default function WorkStudyRegistration({ user, submitPrice }: { user: App
   }
 
   return <div className="space-y-4">
-    <p className="rounded-lg border border-border bg-secondary p-3 text-sm">
-      No payment is collected with this registration. Contact the FIN desk for current fee information.
-    </p>
     {loading ? <p role="status" className="text-sm text-muted-foreground">Loading your registrations…</p> :
       result.error ? <p role="alert" className="text-sm">{result.error} <button type="button" className="font-semibold text-primary underline" onClick={() => setRevision(value => value + 1)}>Try again</button></p> :
       result.data && (result.data.length > 0 || page > 0) && <section className="rounded-lg border border-border p-3">
@@ -72,7 +69,7 @@ export default function WorkStudyRegistration({ user, submitPrice }: { user: App
     {submitted ? <div role="status" className="rounded-lg border border-border bg-secondary p-4 text-sm">
       <h3 className="font-bold">Registration submitted</h3>
       <p className="mt-1 break-all">Reference: {submitted.id}</p>
-      <p className="mt-2">Your registration has been saved. No payment was collected.</p>
+      <p className="mt-2">Your registration has been saved.</p>
       {submitted.requires_minor_review && <p className="mt-2">Guardian or institution approval is required for applicants under 18.</p>}
       <button type="button" className={`${studentLink} mt-3 disabled:opacity-50`} disabled={loading} onClick={() => setSubmitted(null)}>Start another registration</button>
     </div> : <form onSubmit={submit} className="space-y-4">

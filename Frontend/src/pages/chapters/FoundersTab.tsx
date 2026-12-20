@@ -28,10 +28,7 @@ export default function FoundersTab(props: {
 
   return (
     <div className="mx-auto max-w-7xl px-4 pb-16 pt-8 sm:px-6">
-      <p className="text-xs font-semibold text-muted-foreground">
-        Docs <b className={goldText}>/</b> Platform <b className={goldText}>/</b> Founding Team
-      </p>
-      <h2 className="mt-3 font-display text-xl font-extrabold text-primary sm:text-2xl">The Founding Team</h2>
+      <h2 className="font-display text-xl font-extrabold text-primary sm:text-2xl">The Founding Team</h2>
       <p className="mt-2.5 max-w-2xl text-base text-muted-foreground">
         The officers who incorporated Fortune Intern Network and ratified the Campus Chapter Constitution. This
         registry is independent of chapter boards.

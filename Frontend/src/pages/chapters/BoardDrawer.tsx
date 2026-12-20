@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react"
 import { X } from "lucide-react"
 import type { Chapter, Executive } from "../../services/chapters"
+import { chapterDescription } from "./chapterDescription"
 import { displayName } from "./data"
 import { btnSmallPrimary, btnSoft, goldText } from "./styles"
 import { PhotoBox } from "./ui"
@@ -61,7 +62,7 @@ export default function BoardDrawer(props: {
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-4">
-          {chapter.notes ? <p className="mb-4 text-sm text-muted-foreground">{chapter.notes}</p> : null}
+          {chapter.notes ? <p className="mb-4 text-sm text-muted-foreground">{chapterDescription(chapter.notes)}</p> : null}
           {seats.map((seat) => {
             const open = seat.status === "seat"
             return (
