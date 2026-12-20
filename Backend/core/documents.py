@@ -437,7 +437,7 @@ def build_recommendation_letter_pdf(
     program_phrase = escape(program_course or "their program of study")
     opportunity_phrase = f", specifically for <b>{escape(opportunity)}</b>" if opportunity else ""
     story.append(Paragraph(
-        f"We write on behalf of the Fortune Intern Network (FIN) to recommend <b>{escape(student_name)}</b>, "
+        f"We are pleased to introduce and recommend <b>{escape(student_name)}</b>, "
         f"a student of {escape(institution)} reading {program_phrase}, for an internship/industrial attachment "
         f"opportunity in your esteemed organization{opportunity_phrase}.",
         para_style,
