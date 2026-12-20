@@ -22,6 +22,7 @@ import {
 } from "lucide-react"
 
 import { useNavigate } from "react-router-dom"
+import "./FinConnectSection.css"
 
 import { getAccessToken } from "../../services/api"
 import { listSiteImages, type SiteImageSlot } from "../../services/siteImages"
@@ -893,11 +894,14 @@ function FinCarousel({
                 aria-label={`${index + 1} of ${count}: ${doorway.title}`}
                 aria-hidden={!isActive}
                 inert={!isActive}
-                className="grid min-w-full shrink-0 basis-full md:grid-cols-[1.1fr_1fr]"
+                className="fin-connect-slide grid min-w-full shrink-0 basis-full md:grid-cols-[2fr_3fr]"
               >
+                <div className="fin-connect-visual">
                 <div
-                  className="relative min-h-56 overflow-hidden md:min-h-[24rem] lg:min-h-[30rem]"
-                  style={{ background: toneGradient(tone) }}
+                  className={`relative overflow-hidden ${ownerPhoto ? "fin-connect-photo" : "fin-connect-artwork"}`}
+                  style={ownerPhoto
+                    ? { aspectRatio: doorway.id === "guide" ? "1 / 1" : "17 / 22", "--photo-ratio": doorway.id === "guide" ? 1 : 17 / 22 } as CSSProperties
+                    : { background: toneGradient(tone) }}
                 >
                   {photo ? (
                     <img
@@ -905,6 +909,8 @@ function FinCarousel({
                       alt=""
                       loading={index === 0 ? "eager" : "lazy"}
                       decoding="async"
+                      width={ownerPhoto ? (doorway.id === "guide" ? 736 : 850) : undefined}
+                      height={ownerPhoto ? (doorway.id === "guide" ? 736 : 1100) : undefined}
                       className={`absolute inset-0 size-full ${ownerPhoto ? "object-contain" : "object-cover"}`}
                     />
                   ) : (
@@ -924,8 +930,9 @@ function FinCarousel({
                     aria-hidden="true"
                   />
                 </div>
+                </div>
                 <div
-                  className="flex flex-col justify-center gap-4 p-7 sm:p-10 lg:p-12"
+                  className="fin-connect-copy flex flex-col justify-center gap-3 p-5 sm:p-6 lg:p-8"
                   style={{
                     background:
                       "linear-gradient(180deg, rgba(26,58,92,0.6), rgba(13,36,64,0.85))",
@@ -978,7 +985,7 @@ function FinCarousel({
         </button>
       </div>
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-4 max-md:justify-center">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 max-md:justify-center">
         <span
           className="min-w-20 text-sm font-semibold tracking-[0.1em] text-accent"
           aria-hidden="true"
@@ -1097,7 +1104,7 @@ export default function FinConnectSection() {
         ref={sectionRef}
         id="fin-connect"
         aria-labelledby="fin-connect-title"
-        className="section-space relative isolate scroll-mt-[4.5rem] overflow-hidden text-[var(--story-paper)]"
+        className="fin-connect-section relative isolate scroll-mt-[4.5rem] overflow-hidden text-[var(--story-paper)]"
         style={{ backgroundImage: sectionBackground }}
       >
         <svg
@@ -1110,23 +1117,23 @@ export default function FinConnectSection() {
             <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={r} fill={fill} opacity={opacity} />
           ))}
         </svg>
-        <div className="landing-container">
+        <div className="landing-container fin-connect-container">
           <div className="max-w-3xl">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent">
               One network, many doorways
             </p>
             <h2
               id="fin-connect-title"
-              className="mt-3 text-4xl font-extrabold tracking-tight text-white sm:text-5xl"
+              className="mt-2 text-4xl font-extrabold tracking-tight text-white sm:text-5xl"
             >
               FIN <span className="text-accent">CONNECT</span>
             </h2>
-            <p className="mt-5 text-base leading-relaxed text-white/80">
+            <p className="mt-3 text-base leading-relaxed text-white/80">
               Explore programs and events, Career development guidance and the FIN Developer Lab all run by the Fortune Intern Network. You may explore FIN&apos;s partners as well.
             </p>
           </div>
 
-          <div className="mt-10">
+          <div className="mt-5">
             <FinCarousel photos={photos} modalOpen={area !== null} onOpen={openArea} />
           </div>
         </div>
