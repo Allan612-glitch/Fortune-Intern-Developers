@@ -21,13 +21,6 @@ const TYPE_FILTERS = [
 
 type Stat = { t: number; f: number; p: number }
 
-function typeStyle(type: string) {
-  if (type === "Technical University") return { strip: "bg-primary", label: "text-primary" }
-  if (type === "Private / Specialised") return { strip: "bg-muted-foreground", label: "text-muted-foreground" }
-  if (type === "Other Institution") return { strip: "bg-border", label: "text-muted-foreground" }
-  return { strip: "bg-accent", label: goldText }
-}
-
 export default function ChaptersTab(props: {
   chapters: Chapter[]
   executives: Executive[]
@@ -187,38 +180,36 @@ export default function ChaptersTab(props: {
         ) : (
           shown.map((c) => {
             const s = statOf(c.id)
-            const pct = s.t ? Math.round((s.f / s.t) * 100) : 0
-            const style = typeStyle(c.type)
             return (
               <button
                 key={c.id}
                 type="button"
                 onClick={() => props.onOpenBoard(c.id)}
-                className="relative block overflow-hidden rounded-xl border border-border bg-white p-3 pt-4 text-left sm:p-4 transition-colors hover:border-primary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="group block overflow-hidden rounded-3xl border border-border bg-white text-left shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
-                <span className={`absolute inset-x-0 top-0 h-1 ${style.strip}`} />
-                <span className={`block text-[10.5px] font-extrabold uppercase tracking-[0.12em] ${style.label}`}>
-                  {c.type}
-                </span>
-                <span className="mt-1.5 block font-display text-lg font-bold leading-snug text-primary">
-                  {c.name}
-                </span>
-                <span className="mt-1 block min-h-10 text-sm leading-snug text-muted-foreground">{c.inst}</span>
-                {c.notes ? <span className="mt-2 block text-sm text-muted-foreground">{c.notes}</span> : null}
-                <span className="mt-2 block text-xs text-muted-foreground">
-                  {c.city}
-                  {c.region ? ` · ${c.region}` : ""}
-                </span>
-                <span className="mt-3.5 block h-1.5 overflow-hidden rounded-full bg-secondary">
-                  <i className="block h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
-                </span>
-                <span className="mt-2 flex justify-between font-mono text-[11.5px] font-medium text-muted-foreground">
-                  <span>
-                    {s.f}/{s.t} filled
+                <span className="block bg-gradient-to-br from-[#203d73] via-[#162f5b] to-[#0c1d3a] px-5 py-5 text-center">
+                  <span className="inline-flex rounded-full bg-white px-4 py-1 text-xs font-bold text-primary">
+                    {c.type}
                   </span>
-                  <span>{s.p} photos</span>
+                  <span className="mt-3 block font-display text-xl font-bold leading-snug text-white">
+                    {c.name}
+                  </span>
                 </span>
-                <span className="mt-3 block text-sm font-semibold text-primary">View board →</span>
+                <span className="block p-4 sm:p-5">
+                  <span className="block min-h-10 text-sm leading-snug text-muted-foreground">{c.inst}</span>
+                  {c.notes ? <span className="mt-2 block text-sm leading-relaxed text-muted-foreground">{c.notes}</span> : null}
+                  <span className="mt-3 block text-sm text-muted-foreground">
+                    {c.city}
+                    {c.region ? ` · ${c.region}` : ""}
+                  </span>
+                  <span className="mt-3 flex justify-between text-xs font-semibold text-muted-foreground">
+                    <span>{s.f}/{s.t} filled</span>
+                    <span>{s.p} photos</span>
+                  </span>
+                  <span className="mt-4 flex min-h-11 w-full items-center justify-center rounded-full bg-[#2563eb] px-4 py-2.5 text-sm font-bold text-white transition-colors group-hover:bg-[#1d4ed8]">
+                    View board
+                  </span>
+                </span>
               </button>
             )
           })

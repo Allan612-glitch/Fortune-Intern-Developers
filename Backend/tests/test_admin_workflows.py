@@ -78,7 +78,7 @@ class AdminWorkflowTests(unittest.TestCase):
         self.actor = self.student.id
         public = self.client.get("/api/programs/" + program_id).json()
         self.assertTrue(public["opportunity"]["employer_verified"])
-        self.assertEqual(public["application_fee_minor"], 400)
+        self.assertEqual(public["application_fee_minor"], 500)
         self.assertEqual(self.client.put("/api/admin/programs/" + program_id, json=payload).status_code, 403)
         profile = self.client.put("/api/profile", json={"career": {"location": "Accra", "work_mode": "remote", "portfolio_url": "https://example.org/"}})
         self.assertEqual(profile.status_code, 200, profile.text)
@@ -197,7 +197,7 @@ class AdminWorkflowTests(unittest.TestCase):
     def test_reconciliation_matches_and_records_a_processed_refund_once(self):
         invoice = self.client.post("/api/admin/finance", json={
             "kind": "invoice", "account_id": str(self.student.id), "description": "Application fee",
-            "category": "Fees", "amount_minor": 400, "record_date": "2025-01-15",
+            "category": "Fees", "amount_minor": 500, "record_date": "2025-01-15",
         }).json()
         with patch("Backend.api.routes.finance.verify_provider", return_value=(date(2025, 1, 15), False)):
             self.actor = self.student.id
@@ -207,7 +207,7 @@ class AdminWorkflowTests(unittest.TestCase):
         match = self.client.put(f"{base}/invoices/{invoice['id']}", json={"reference": "QA-FOR-MATCH"})
         self.assertEqual(match.status_code, 200, match.text)
         self.assertEqual(self.client.get(base).json()["unmatched_payments"], [])
-        transaction = {"data": {"id": 100, "domain": "live", "amount": 400, "currency": "GHS", "reference": "QA-FOR-MATCH"}}
+        transaction = {"data": {"id": 100, "domain": "live", "amount": 500, "currency": "GHS", "reference": "QA-FOR-MATCH"}}
         processed = {"data": {"id": 11, "transaction": 100, "domain": "live", "status": "processed", "amount": 150,
                               "currency": "GHS", "refunded_at": "2025-01-27T14:15:00Z"}}
         with patch("Backend.api.routes.reconciliation.paystack", side_effect=[(transaction, False), (processed, False)] * 2):
@@ -215,11 +215,11 @@ class AdminWorkflowTests(unittest.TestCase):
                 result = self.client.post(base + "/refunds", json={"reference": "QA-FOR-MATCH", "refund_id": "11"})
                 self.assertEqual(result.status_code, 200, result.text)
         summary = self.client.get("/api/admin/finance/summary", params={"month": "2025-01"}).json()
-        self.assertEqual((summary["revenue"], summary["refunds"], summary["net"]), (400, 150, 250))
+        self.assertEqual((summary["revenue"], summary["refunds"], summary["net"]), (500, 150, 350))
         self.assertEqual(len(self.client.get(base).json()["refunds"]), 1)
         provider_page = {"data": [
-            {"reference": "QA-FOR-MATCH", "amount": 400, "currency": "GHS", "status": "success"},
-            {"reference": "QA-MISSING", "amount": 400, "currency": "GHS", "status": "success"},
+            {"reference": "QA-FOR-MATCH", "amount": 500, "currency": "GHS", "status": "success"},
+            {"reference": "QA-MISSING", "amount": 500, "currency": "GHS", "status": "success"},
         ], "meta": {"pageCount": 2}}
         with patch("Backend.api.routes.reconciliation.paystack", return_value=(provider_page, False)):
             statement = self.client.get(base + "/settlement", params={"settlement_id": "99"}).json()
@@ -291,7 +291,7 @@ class AdminWorkflowTests(unittest.TestCase):
         self.actor = self.admin.id
         report = self.client.get("/api/admin/finance/summary?month=2025-01")
         self.assertEqual({key: report.json()[key] for key in ("payments", "revenue", "expenses", "net")},
-                         {"payments": 1, "revenue": 400, "expenses": 1250, "net": -850})
+                         {"payments": 1, "revenue": 500, "expenses": 1250, "net": -750})
         self.assertEqual(self.client.get("/api/admin/finance").json()["total"], 1)
         self.assertEqual(self.client.get("/api/admin/finance?include_test=true").json()["total"], 2)
         for format, prefix in (("pdf", b"%PDF-"), ("xlsx", b"PK")):
@@ -336,7 +336,7 @@ class AdminWorkflowTests(unittest.TestCase):
 
     def test_provider_validates_amount_currency_identity_and_status(self):
         transaction = {"paid_at": "2025-01-15T12:30:00Z", "customer": {"email": self.student.email},
-                       "reference": "QA-PAY", "currency": "GHS", "domain": "test", "amount": 400, "status": "success"}
+                       "reference": "QA-PAY", "currency": "GHS", "domain": "test", "amount": 500, "status": "success"}
         with patch.dict("os.environ", {"PAYSTACK_SECRET_KEY": "sk_test_placeholder"}):
             for changes in ({}, {"amount": 300}, {"status": "pending"}, {"currency": "USD"},
                             {"customer": {"email": self.other.email}}, {"domain": "live"}, {"reference": "QA-OTHER"}):

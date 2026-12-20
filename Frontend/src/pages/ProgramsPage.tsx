@@ -10,7 +10,6 @@ import FilterMenu from "../components/FilterMenu";
 import { StudentPage, studentField, studentLink } from "../components/StudentPortalUI";
 import { getProfile, type ProfileData } from "../services/auth";
 import { emptyOpportunity, matchReasons, opportunityKinds, studentOpportunitiesPath, updateOpportunityState, workModes, type SavedOpportunity } from "../services/opportunities";
-import { applicationCheckoutEnabled } from "../services/applicationCheckout";
 import { listPrograms, type Program } from "../services/platform";
 import { button, failureMessage, money, useRequest } from "./AdminWorkflowUI";
 import "./ProgramsPage.css";
@@ -415,9 +414,8 @@ export default function ProgramsPage({ user, initialSelectedProgramId, onInitial
               <div><dt>Work mode</dt><dd>{selectedDetails.work_mode ? workModes[selectedDetails.work_mode] : "Not specified"}</dd></div>
               <div><dt>Duration</dt><dd>{selected.duration || "Not specified"}</dd></div>
               <div><dt>Closing date</dt><dd>{selected.deadline ? formatDate(selected.deadline) : "No closing date listed"}</dd></div>
-              <div><dt>Application fee</dt><dd>{applicationCheckoutEnabled
-                ? selected.application_fee_minor == null ? "Shown before submission" : money(selected.application_fee_minor)
-                : "Not currently collected"}</dd></div>
+              <div><dt>Application fee</dt><dd>{selected.application_fee_minor == null
+                ? "GHS 5" : money(selected.application_fee_minor)}</dd></div>
               <div><dt>Compensation</dt><dd>{selectedDetails.compensation === "unspecified"
                 ? "Not specified" : selectedDetails.compensation === "paid" ? "Paid" : "Unpaid"}
                 {selectedDetails.compensation_details ? ` · ${selectedDetails.compensation_details}` : ""}</dd></div>

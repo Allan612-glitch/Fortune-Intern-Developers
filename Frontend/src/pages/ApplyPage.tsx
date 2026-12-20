@@ -70,7 +70,7 @@ export default function ApplyPage({ user }: { user: AppUser }) {
           <summary>How it works and features</summary>
           <ol className="apply-portal-steps">
             <li>Provide your personal, academic and placement details for a listed or personal internship.</li>
-            <li>{applicationCheckoutEnabled ? "Optionally attach a PDF CV, then pay securely through Paystack and submit." : "Optionally attach a PDF CV and submit. No application fee is currently collected."}</li>
+            <li>{applicationCheckoutEnabled ? "Optionally attach a PDF CV, then pay the GHS 5 processing fee securely through Paystack and submit." : "Optionally attach a PDF CV and submit. The processing fee is GHS 5 per internship application."}</li>
             <li>Keep your application reference and track progress in My applications.</li>
             <li>Access your placement documents and submit your supervisor assessment when available.</li>
           </ol>
@@ -90,7 +90,7 @@ export default function ApplyPage({ user }: { user: AppUser }) {
               {activeProgram && (
               <div className="rounded-lg bg-secondary p-3 text-sm">
                 <p className="font-semibold">{activeProgram.name}{activeProgram.company ? ` · ${activeProgram.company}` : ""}</p>
-                <p className="mt-1 text-muted-foreground">Application fee: {applicationCheckoutEnabled ? activeProgram.application_fee_minor == null ? "confirmed at checkout" : money(activeProgram.application_fee_minor) : "not currently collected"}.</p>
+                <p className="mt-1 text-muted-foreground">Application fee: {activeProgram.application_fee_minor == null ? "GHS 5" : money(activeProgram.application_fee_minor)}.</p>
                 <button type="button" disabled={formBusy} className="mt-2 font-semibold text-primary underline disabled:opacity-50"
                   onClick={() => { if (window.confirm("Start a personal application? Unsaved form details will be lost.")) navigate("/app/apply?portal=internship", { replace: true }); }}>Start a personal application instead</button>
               </div>)}
@@ -134,13 +134,6 @@ export default function ApplyPage({ user }: { user: AppUser }) {
           </button>
           <div id="work-study-portal" hidden={!workStudyOpen} className="mt-4 space-y-3 text-sm">
             {workStudyStarted && <WorkStudyRegistration user={user} submitPrice="GHS 10" />}
-            <div className="flex flex-wrap gap-x-4 gap-y-2 font-semibold">
-              <a className="text-primary underline" href="https://wa.me/233257038948" target="_blank" rel="noopener noreferrer">WhatsApp the desk</a>
-              <a className="text-primary underline" href="mailto:fortuneintern.gh@gmail.com">Email the desk</a>
-              <a className="text-primary underline" href="tel:+233200313672">020 031 3672</a>
-              <Link className="text-primary underline" to="/privacy-policy">Privacy policy</Link>
-              <Link className="text-primary underline" to="/terms#refunds">Refund policy</Link>
-            </div>
           </div>
         </div>
       </section>

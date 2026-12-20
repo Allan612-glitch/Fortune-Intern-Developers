@@ -58,9 +58,7 @@ export const faqs: FaqItem[] = [
     cat: "start",
     q: "Does it cost anything to sign up or browse?",
     a: [
-      applicationCheckoutEnabled
-        ? "No. Creating your profile, browsing opportunities and reading the Career Guide are completely free. You only pay when you submit an internship application, which is a one time fee of GH₵4, or when you register for a paid event like the Data Analytics Bootcamp."
-        : "Creating your profile, browsing opportunities and submitting an internship application are currently free. Some events may have a separate fee.",
+      "Creating your profile, browsing opportunities and reading the Career Guide are free. Internship applicants pay a GHS 5 processing fee per application. FIN Connect programs and events are currently free.",
     ],
   },
   {
@@ -68,8 +66,8 @@ export const faqs: FaqItem[] = [
     q: "How do I apply, step by step?",
     a: [
       applicationCheckoutEnabled
-        ? "Sign in or create an account, open the internship you want and apply. Fill in your personal and academic details, give the host company's name and address (you can also suggest a partner company), optionally upload your CV, then complete payment through Paystack. You can track your application on your dashboard."
-        : "Sign in or create an account, open the internship you want and apply. Fill in your personal and academic details, give the host company's name and address (you can also suggest a partner company), optionally upload your CV, then submit. No application fee is currently collected, and you can track your application on your dashboard.",
+        ? "Sign in or create an account, open the internship you want and apply. Fill in your personal and academic details, give the host company's name and address (you can also suggest a partner company), optionally upload your CV, then pay the GHS 5 processing fee through Paystack. You can track your application on your dashboard."
+        : "Sign in or create an account, open the internship you want and apply. Fill in your personal and academic details, give the host company's name and address (you can also suggest a partner company), optionally upload your CV, then submit. The processing fee is GHS 5 per internship application, and you can track your application on your dashboard.",
     ],
   },
 
@@ -79,8 +77,8 @@ export const faqs: FaqItem[] = [
     q: "How much is the application fee and how do I pay it?",
     a: [
       applicationCheckoutEnabled
-        ? "The fee is a one time charge of GH₵4, paid securely through Paystack with card or mobile money. Your card details never touch our servers, and the fee covers verification, document generation and administration for your file."
-        : "Application payment is temporarily bypassed. No fee is collected when you submit an internship application.",
+        ? "The processing fee is GH₵5 per internship application, paid securely through Paystack with card or mobile money. Your card details never touch our servers, and the fee covers verification, document generation and administration for your file."
+        : "Internship applicants pay a GHS 5 processing fee per application. The fee covers verification, document generation and administration for your file.",
     ],
   },
   {
@@ -107,9 +105,7 @@ export const faqs: FaqItem[] = [
     cat: "pay",
     q: "Why does FIN charge a fee at all?",
     a: [
-      applicationCheckoutEnabled
-        ? "Because humans read every application and every document is verified before it carries our seal. The small fee keeps that quality honest, funds the desk that answers you, and lets us keep trainings, the Academy and most events free."
-        : "Application payment is temporarily bypassed, so no fee is currently collected on submission.",
+      "The GHS 5 processing fee supports human review of every application and verification of every document before it carries our seal. It also funds the desk that answers you and helps keep FIN Connect programs and events free.",
     ],
   },
   {
@@ -189,7 +185,7 @@ export const faqs: FaqItem[] = [
     cat: "prog",
     q: "Which programs are free and which ones cost money?",
     a: [
-      "Free: Public Speaking Training, Networking Seminar, the Reading and Critical Thinking Conference, and Academy courses for applicants. Paid: Graphic Design Seminar at GHS 30, Data Analytics Bootcamp at GHS 80, Software Development Bootcamp at GHS 100 and the FIN Career Summit at GHS 50. Every price is shown before you register, never after.",
+      "All seven FIN Connect programs and events are currently free (GHS 0): Public Speaking Training, Networking Seminar, the Reading and Critical Thinking Conference, Graphic Design Seminar, Data Analytics Bootcamp, Software Development Bootcamp and the FIN Career Summit. Academy courses remain free for applicants.",
     ],
   },
   {

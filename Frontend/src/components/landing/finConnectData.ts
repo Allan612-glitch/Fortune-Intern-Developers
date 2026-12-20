@@ -64,7 +64,7 @@ export const finDoorways: FinDoorway[] = [
     title: "Programs & Events",
     description:
       "Seven flagship programs with lectures and career paths, plus a live calendar of summits, bootcamps and seminars.",
-    meta: "7 programs · Free & paid · Register with the desk",
+    meta: "7 programs · Free for now · Register with the desk",
     cta: "Explore programs",
   },
   {
@@ -154,8 +154,8 @@ export const programs: FinProgram[] = [
   {
     id: "gd",
     title: "Graphic Design Seminar",
-    fee: 30,
-    tag: "GHS 30 · One month project",
+    fee: 0,
+    tag: "Free · One month project",
     lecture:
       "Hands on seminar covering branding principles, Adobe Photoshop and Canva workflows, typography, colour theory and print production. Participants leave with a verified portfolio piece, the blueprint one month skills project standard, and learn to translate a brief into a full visual identity.",
     jobs: [
@@ -177,8 +177,8 @@ export const programs: FinProgram[] = [
   {
     id: "sd",
     title: "Software Development Bootcamp",
-    fee: 100,
-    tag: "GHS 100 · Powered by FIN Developer Lab",
+    fee: 0,
+    tag: "Free · Powered by FIN Developer Lab",
     lecture:
       "A build first bootcamp run with the FIN Developer Lab: programming fundamentals, version control, APIs, databases and a shipped capstone project. Students learn to decompose problems, write testable code and deploy, the lab standard of productive, efficient and scalable digital solutions.",
     jobs: [
@@ -200,8 +200,8 @@ export const programs: FinProgram[] = [
   {
     id: "da",
     title: "Data Analytics Bootcamp",
-    fee: 80,
-    tag: "GHS 80 · Six week track",
+    fee: 0,
+    tag: "Free · Six week track",
     lecture:
       "From spreadsheets to insight: Excel modelling, SQL querying, Power BI dashboards and data storytelling. Participants clean real datasets, build management reports and defend conclusions, the exact workflow used by bank and telecom analytics desks.",
     jobs: [
@@ -245,8 +245,8 @@ export const programs: FinProgram[] = [
   {
     id: "cs",
     title: "FIN Career Summit",
-    fee: 50,
-    tag: "GHS 50 · Annual flagship",
+    fee: 0,
+    tag: "Free · Annual flagship",
     lecture:
       "The network flagship gathering: employer panels, live recruitment drives, portfolio clinics, pitch stages and the National Summit qualification round. One day compresses months of outreach as students meet hiring managers, alumni and partners face to face.",
     jobs: [

@@ -324,7 +324,7 @@ class ProgramResponse(BaseModel):
     deadline: str | None = None
     cycle_closed_at: str | None = None
     opportunity: OpportunityDetails = Field(default_factory=OpportunityDetails)
-    application_fee_minor: int = 400
+    application_fee_minor: int = 500
 
 
 class AdminProgramCreateRequest(BaseModel):

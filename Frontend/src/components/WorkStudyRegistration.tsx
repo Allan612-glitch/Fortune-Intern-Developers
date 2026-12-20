@@ -102,9 +102,9 @@ export default function WorkStudyRegistration({ user, submitPrice }: { user: App
         <span>I confirm these details are mine and accurate, and consent to processing under the <Link className="font-semibold text-primary underline" to="/privacy-policy" target="_blank" rel="noopener noreferrer">Privacy Policy</Link>.</span>
       </label>
       {error && <p role="alert" className="text-red-600">{error}</p>}
-      <button className={`${studentLink} disabled:opacity-50`} type="submit" disabled={saving || loading}>{saving ? "Submitting…" : <>
+      <button className={`${studentLink} w-full justify-center [font-weight:700] disabled:opacity-50`} type="submit" disabled={saving || loading}>{saving ? "Submitting…" : <>
         Submit registration
-        {submitPrice && <span className="whitespace-nowrap rounded-md bg-white/15 px-2 py-0.5 text-xs">{submitPrice}</span>}
+        {submitPrice && <span className="whitespace-nowrap rounded-md bg-white/15 px-2 py-0.5 text-sm font-bold">{submitPrice}</span>}
       </>}</button>
     </form>}
   </div>;

@@ -383,8 +383,8 @@ function ProgramsBody({ onPick }: { onPick: (id: string) => void }) {
       <p className="text-sm leading-relaxed text-muted-foreground">
         Every program below runs under the FIN Campus Chapter Blueprint, and the calendar carries the
         live cohorts and competitions. Tap any program for its educational lecture, career paths,
-        notable beneficiaries and skill demand, then register through the FIN desk on WhatsApp. Fees
-        are one time and shown before you register; free programs need no payment.
+        notable beneficiaries and skill demand. All programs are currently free (GHS 0); register
+        through the FIN desk on WhatsApp.
       </p>
       <SubHeading>Upcoming events & cohorts</SubHeading>
       <UpcomingEvents
