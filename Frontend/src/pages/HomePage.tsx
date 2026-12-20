@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import type { AppUser, AppPage } from "../App";
 import AsyncState from "../components/AsyncState";
-import { getDashboard, listPrograms, type DashboardSummary, type Program } from "../services/platform";
+import { listPrograms, type Program } from "../services/platform";
 import { applicationCheckoutEnabled } from "../services/applicationCheckout";
 import applicationStudent from "../assets/application-student.jpg";
 import finConnectBackground from "../assets/fin-connect-background.webp";
@@ -65,7 +65,6 @@ const communityCards = [
 
 export default function HomePage({ user, setPage }: HomePageProps) {
   const [programs, setPrograms] = useState<Program[]>([]);
-  const [dashboard, setDashboard] = useState<DashboardSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [retryCount, setRetryCount] = useState(0);
@@ -73,11 +72,10 @@ export default function HomePage({ user, setPage }: HomePageProps) {
     let active = true;
     setLoading(true);
     setError("");
-    Promise.all([listPrograms(), getDashboard()])
-      .then(([openPrograms, summary]) => {
+    listPrograms()
+      .then((openPrograms) => {
         if (!active) return;
         setPrograms(openPrograms);
-        setDashboard(summary);
       })
       .catch((requestError) => {
         if (active) {
@@ -96,8 +94,6 @@ export default function HomePage({ user, setPage }: HomePageProps) {
     };
   }, [retryCount]);
 
-  const stat = (value?: number) => (loading || error ? "–" : String(value ?? 0));
-
   return (
     <div className="overflow-hidden bg-white">
       <section className="relative gradient-hero text-white overflow-hidden">
@@ -115,7 +111,7 @@ export default function HomePage({ user, setPage }: HomePageProps) {
           className="absolute inset-0"
           style={{ background: "linear-gradient(90deg, rgba(26, 31, 58, 0.88), rgba(26, 31, 58, 0.72))" }}
         />
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 py-10 lg:py-20 grid lg:grid-cols-[1.08fr_.92fr] gap-10 items-center">
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 py-10 lg:py-20">
           <div>
             <Link
               to="/"
@@ -171,72 +167,6 @@ export default function HomePage({ user, setPage }: HomePageProps) {
             )}
           </div>
 
-          <div className="relative">
-            <div className="relative rounded-3xl bg-white text-foreground overflow-hidden border border-border">
-              <div className="px-5 py-4 border-b border-border flex items-center justify-between">
-                <div>
-                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">
-                    Application tracker
-                  </p>
-                  <p className="font-semibold text-sm mt-1">
-                    Your progress this month
-                  </p>
-                </div>
-                <span className="text-[10px] font-bold px-2.5 py-1.5 rounded-full bg-secondary text-primary">
-                  {loading ? "Loading..." : error ? "Unavailable" : `${dashboard?.active_applications ?? 0} active`}
-                </span>
-              </div>
-              <div className="p-5">
-                <div
-                  className={`grid grid-cols-4 gap-2 mb-6 ${loading ? "motion-safe:animate-pulse" : ""}`}
-                  aria-busy={loading}
-                >
-                  {[
-                    ["Applications", stat(dashboard?.total_applications)],
-                    ["Active", stat(dashboard?.active_applications)],
-                    ["Interviews", stat(dashboard?.interviews)],
-                    ["Offers", stat(dashboard?.accepted_applications)],
-                  ].map(([label, value], index) => (
-                    <div
-                      key={label}
-                      className={`rounded-xl p-3 ${index === 3 ? "bg-accent" : "bg-secondary"}`}
-                    >
-                      <p className="text-xl font-display">{value}</p>
-                      <p className="text-[9px] text-muted-foreground mt-1">
-                        {label}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-                <div className="space-y-3">
-                  {loading && (
-                    <div
-                      className="h-16 rounded-xl bg-muted motion-safe:animate-pulse"
-                      aria-hidden="true"
-                    />
-                  )}
-                  {(dashboard?.recent_applications || []).slice(0, 2).map((application) => (
-                    <div
-                      key={application.id}
-                      className="flex items-center gap-3 border border-border rounded-xl p-3"
-                    >
-                      <div
-                        className="w-10 h-10 rounded-xl flex items-center justify-center text-xs font-bold bg-secondary text-primary"
-                      >
-                        {application.program_name.slice(0, 2).toUpperCase()}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-semibold truncate">
-                          {application.program_name}
-                        </p>
-                      </div>
-                      <span className="text-[10px] font-semibold px-2 py-1 rounded-full bg-secondary text-primary">{application.status}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
         </div>
 
       </section>
