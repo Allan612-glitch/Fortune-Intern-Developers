@@ -27,7 +27,7 @@ from Database.reconciliation_records import InvoiceMatch, RecordedRefund
 router = APIRouter(tags=["finance"])
 finance_access = workspace_permission("finance")
 LABELS = {"income": "Income Receipt", "payment": "Payment Receipt", "expense": "Payment Voucher", "invoice": "Invoice"}
-APPLICATION_AMOUNT = 400
+APPLICATION_AMOUNT = 500
 
 
 class PaymentReference(BaseModel):

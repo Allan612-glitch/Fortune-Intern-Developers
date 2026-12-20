@@ -34,8 +34,8 @@ export default function Terms() {
           <h2 className="text-2xl font-extrabold text-foreground mb-4">3. Applications, Fees and Refunds</h2>
           <p className="text-sm leading-relaxed sm:text-lg">
             {applicationCheckoutEnabled
-              ? "Submission requires the single processing fee shown at checkout, paid through Paystack. Official documents are released only after verified payment. The processing fee covers verification, document generation and placement administration. It is not refundable once processing begins, except as described below."
-              : "Application payment is temporarily bypassed and no application fee is collected on submission. When a processing fee is charged, it covers verification, document generation and placement administration and is not refundable once processing begins, except as described below."}
+              ? "Submission requires the GHS 5 processing fee per internship application, paid through Paystack. Official documents are released only after verified payment. The processing fee covers verification, document generation and placement administration. It is not refundable once processing begins, except as described below."
+              : "The processing fee is GHS 5 per internship application. It covers verification, document generation and placement administration and is not refundable once processing begins, except as described below."}
           </p>
           <h3 id="refunds" className="text-xl font-bold text-foreground mt-6 mb-3">Refund eligibility</h3>
           <p className="text-sm leading-relaxed sm:text-lg mb-3">We issue refunds for:</p>

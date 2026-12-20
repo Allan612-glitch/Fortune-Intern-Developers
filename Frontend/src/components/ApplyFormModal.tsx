@@ -2,7 +2,6 @@ import { getOpportunityState, updateOpportunityState, type OpportunityDraft } fr
 import { useRef } from "react";
 import { apiBlob, apiRequest } from "../services/api";
 import { previewPdf, saveFile } from "./AdminReportActions";
-import ProfilePhotoField from "./ProfilePhotoField";
 import { downloadProfileDocument, getProfile, listProfileDocuments, type ProfileDocument } from "../services/auth";
 import { useEffect, useId, useState } from "react";
 import {
@@ -121,8 +120,6 @@ export default function ApplyFormModal({
   onViewApplications,
   onBackDashboard,
 }: Props) {
-  const [photo, setPhoto] = useState<string | null>(null);
-  const [photoBusy, setPhotoBusy] = useState(false);
   const [step, setStep] = useState<"form" | "success">("form");
   const [loading, setLoading] = useState(false);
   const [reference, setReference] = useState("");
@@ -162,9 +159,9 @@ export default function ApplyFormModal({
     suggestedCompany: "",
   });
   useEffect(() => {
-    onBusyChange?.(loading || photoBusy || draftBusy || cvBusy);
+    onBusyChange?.(loading || draftBusy || cvBusy);
     return () => onBusyChange?.(false);
-  }, [loading, photoBusy, draftBusy, cvBusy, onBusyChange]);
+  }, [loading, draftBusy, cvBusy, onBusyChange]);
   useEffect(() => {
     let active = true;
     void Promise.allSettled([
@@ -172,7 +169,6 @@ export default function ApplyFormModal({
     ]).then(([profileResult, draftResult]) => {
       if (!active) return;
       const profile = profileResult.status === "fulfilled" ? profileResult.value : null;
-      setPhoto(profile?.profile_picture || null);
       const school = profile?.university || "";
       const year = profile?.year_of_study ? "Level " + profile.year_of_study * 100 : "";
       const prefill: OpportunityDraft = {
@@ -343,7 +339,7 @@ export default function ApplyFormModal({
   };
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (loading || photoBusy || draftBusy || cvBusy || cvError) return;
+    if (loading || draftBusy || cvBusy || cvError) return;
     const validation = validate();
     if (validation) {
       setError(validation);
@@ -422,14 +418,14 @@ export default function ApplyFormModal({
           <p className="text-sm font-semibold text-amber-700 mt-3">
             {submittedApplication?.paymentStatus === "Payment Successful"
               ? testPayment ? "Your test payment was verified." : "Your payment was verified."
-              : "Your application was submitted without payment. No fee was collected."}
+              : "Your application was submitted. The processing fee is GHS 5 per internship application."}
           </p>
           <div className="bg-secondary rounded-xl p-4 mt-5 text-left space-y-2 text-sm">
             <p>Opportunity: {prefilledRole || "Internship Application"}</p>
             <p>Reference: {reference}</p>
             <p>Submission date: {new Date().toLocaleDateString()}</p>
             <p>Application status: {submittedApplication?.status || "Submitted"}</p>
-            <p>Payment status: {submittedApplication?.paymentStatus === "Payment Successful" ? submittedApplication.paymentStatus : "Not collected"}</p>
+            <p>Payment status: {submittedApplication?.paymentStatus || "Payment Pending"}</p>
           </div>
           {receiptId && <div className="mt-3 flex flex-wrap justify-center gap-3 text-sm">
             <button type="button" className="min-h-11 font-semibold text-primary underline" onClick={() => {
@@ -489,8 +485,6 @@ export default function ApplyFormModal({
           </button>}
         </div>
         <form onSubmit={submit} className="space-y-4 p-3 sm:p-4">
-          <ProfilePhotoField photo={photo} initials={(form.firstName[0] || "") + (form.lastName[0] || "")}
-            onSaved={setPhoto} onBusyChange={setPhotoBusy} />
           <Section title="Personal Information">
             <Field
               label="First Name *"
@@ -673,10 +667,10 @@ export default function ApplyFormModal({
           </Section>
           <Section title="Payment & Submission">
             <p className="text-sm font-semibold">
-              {retryPayment ? "Resume your paid submission" : applicationCheckoutEnabled ? "Application fee confirmed at checkout" : "Payment temporarily bypassed"}
+              {retryPayment ? "Resume your paid submission" : applicationCheckoutEnabled ? "Application fee confirmed at checkout" : "Internship application processing fee"}
             </p>
             <p className="text-xs text-muted-foreground mt-1">
-              {retryPayment ? "Your existing payment will be verified before submission." : applicationCheckoutEnabled ? "Paid on submission through Paystack." : "No application fee will be collected when you submit."}
+              {retryPayment ? "Your existing payment will be verified before submission." : applicationCheckoutEnabled ? "Paid on submission through Paystack." : "The processing fee is GHS 5 per internship application."}
             </p>
             {inline && <label className="flex items-start gap-2 text-sm sm:col-span-2">
               <input type="checkbox" className="mt-1" checked={consent} onChange={event => setConsent(event.target.checked)} />
@@ -692,14 +686,14 @@ export default function ApplyFormModal({
             )}
             <button
               type="submit"
-              disabled={loading || photoBusy || draftBusy || cvBusy || Boolean(cvError)}
-              className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-60"
+              disabled={loading || draftBusy || cvBusy || Boolean(cvError)}
+              className="mt-5 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-bold text-primary-foreground hover:opacity-90 disabled:opacity-60 sm:col-span-2"
             >
               {loading
                 ? "Processing submission…"
                 : retryPayment ? "Resume paid submission" : applicationCheckoutEnabled ? "Continue to payment and submit →" : <>
                   Submit application
-                  {submitPrice && <span className="whitespace-nowrap rounded-md bg-white/15 px-2 py-0.5 text-xs">{submitPrice}</span>}
+                  {submitPrice && <span className="whitespace-nowrap rounded-md bg-white/15 px-2 py-0.5 text-sm font-bold">{submitPrice}</span>}
                 </>}
             </button>
           </Section>
