@@ -248,7 +248,7 @@ export default function HomePage({ user, setPage }: HomePageProps) {
               How Application Works
             </p>
             <h2 className="font-display text-3xl sm:text-4xl">
-              Five clear steps. One stronger application.
+              Five clear steps for a stronger application
             </h2>
             <p className="text-sm text-muted-foreground leading-relaxed mt-4">
               You stay in control. Follow these five steps from application to certification.
