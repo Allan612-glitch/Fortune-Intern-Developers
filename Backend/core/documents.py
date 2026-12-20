@@ -435,26 +435,26 @@ def build_recommendation_letter_pdf(
     story.append(Paragraph("<u>INTERNSHIP / ATTACHMENT</u>", ParagraphStyle("LetterSubjectBold", parent=subject_style, fontName="Helvetica-Bold")))
 
     program_phrase = escape(program_course or "their program of study")
-    opportunity_phrase = f", specifically for <b>{escape(opportunity)}</b>" if opportunity else ""
+    opportunity_phrase = f", specifically in <b>{escape(opportunity)}</b>" if opportunity else ""
     story.append(Paragraph(
-        f"We write on behalf of the Fortune Intern Network (FIN) to recommend <b>{escape(student_name)}</b>, "
-        f"a student of {escape(institution)} reading {program_phrase}, for an internship/industrial attachment "
-        f"opportunity in your esteemed organization{opportunity_phrase}.",
+        f"We are pleased to introduce and recommend <b>{escape(student_name)}</b>, "
+        f"a student of {escape(institution)} pursuing {program_phrase}, for an internship or industrial "
+        f"attachment with your organization{opportunity_phrase}.",
         para_style,
     ))
     story.append(Paragraph(
-        "We believe this internship will provide valuable practical experience, strengthen professional "
-        "skills, and complement the applicant's academic training. We are confident that the applicant "
-        "will demonstrate discipline, professionalism, and a strong commitment throughout the internship.",
+        "This opportunity would enable the applicant to gain practical experience, develop professional "
+        "skills, and apply knowledge acquired through academic study. We are confident that the applicant "
+        "will demonstrate discipline, professionalism, and dedication throughout the placement.",
         para_style,
     ))
     story.append(Paragraph(
-        "We kindly request that you consider granting this opportunity for a duration that suits your "
-        "organization's schedule. For any further information, please feel free to contact us on "
-        "<b>fortuneintern.gh@gmail.com</b> or <b>+233 25 703 8948</b>.",
+        "We would appreciate your consideration of this request for a placement period that aligns with your "
+        "organization’s schedule. Should you require further information, please contact us at "
+        "<b>fortuneintern.gh@gmail.com</b> or <b>+233 25 703 8948</b> / <b>+2332537145461</b>.",
         para_style,
     ))
-    story.append(Paragraph("Thank you for your support and consideration.", para_style))
+    story.append(Paragraph("Thank you for your time and consideration.", para_style))
 
     signature = _build_signature_drawing()
     signature.hAlign = "LEFT"
