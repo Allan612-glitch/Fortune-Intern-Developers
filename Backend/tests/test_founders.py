@@ -12,7 +12,7 @@ from sqlmodel import Session, SQLModel, create_engine
 from Backend.api.deps import get_current_user
 from Backend.database import get_session
 from Backend.main import create_app
-from Database.models import user
+from Database.models import founding_member, user
 
 
 class TestFoundingMemberEndpoints(unittest.TestCase):
@@ -48,6 +48,21 @@ class TestFoundingMemberEndpoints(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), [])
+
+    def test_founder_contacts_are_only_returned_by_protected_directory(self):
+        with Session(self.engine) as session:
+            session.add(founding_member(
+                id="f1", name="Founder", title="Founder", email="private@example.test", phone="0123456789"
+            ))
+            session.commit()
+
+        self.assertEqual(self.client.get("/api/founders/admin").status_code, 403)
+
+        self.account.is_admin = True
+        public = self.client.get("/api/founders").json()[0]
+        self.assertEqual((public["name"], public["email"], public["phone"]), ("Founder", "", ""))
+        private = self.client.get("/api/founders/admin").json()[0]
+        self.assertEqual((private["email"], private["phone"]), ("private@example.test", "0123456789"))
 
     def test_non_admin_cannot_edit_a_founder(self):
         response = self.client.put(

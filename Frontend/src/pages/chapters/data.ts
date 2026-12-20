@@ -37,8 +37,8 @@ export const ROLES: { role: string; resp: string[] }[] = [
 ]
 
 export const FOUND_SEED: Founder[] = [
-  { id: "f1", name: "Emmanuel Amoasi", title: "Founder & Managing Director", bio: "Founded Fortune Intern Network and leads national strategy, corporate partnerships and the campus chapter ecosystem.", email: "amoasie173@gmail.com", phone: "+233 25 703 8948", photo: null },
-  { id: "f2", name: "Prof. Prince Boakye Frimpong", title: "Founding Patron", bio: "Senior academic faculty member providing institutional guidance, academic backing and administrative oversight since ratification.", email: "", phone: "+233 26 235 8269", photo: null },
+  { id: "f1", name: "Emmanuel Amoasi", title: "Founder & Managing Director", bio: "Founded Fortune Intern Network and leads national strategy, corporate partnerships and the campus chapter ecosystem.", email: "", phone: "", photo: null },
+  { id: "f2", name: "Prof. Prince Boakye Frimpong", title: "Founding Patron", bio: "Senior academic faculty member providing institutional guidance, academic backing and administrative oversight since ratification.", email: "", phone: "", photo: null },
   { id: "f3", name: "Mawuli Diekpor", title: "Founding General Secretary · KNUST", bio: "Kept the founding records, minutes and official correspondence of the first chapter at KNUST.", email: "", phone: "", photo: null },
   { id: "f4", name: "", title: "Founding Campus Ambassador · KNUST", bio: "Open founding seat — first institutional envoy of the network.", email: "", phone: "", photo: null },
   { id: "f5", name: "", title: "Founding Chapter President · KNUST", bio: "Open founding seat — first president of the pioneer chapter.", email: "", phone: "", photo: null },

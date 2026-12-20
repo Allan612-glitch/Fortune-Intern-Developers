@@ -75,8 +75,8 @@ export function saveChapterDirectory(directory: {
   })
 }
 
-export function listFounders() {
-  return apiRequest<Founder[]>("/api/founders")
+export function listFounders(isAdmin: boolean) {
+  return apiRequest<Founder[]>(isAdmin ? "/api/founders/admin" : "/api/founders")
 }
 
 export function saveFounderRecord(founder: Founder) {

@@ -250,7 +250,7 @@ export default function BlueprintTab(props: {
       }}
     >
       <div
-        className={`sticky top-[123px] z-30 flex items-center justify-between gap-3 border-b border-accent/20 px-4 py-2.5 sm:px-6 print:hidden ${darkBar}`}
+        className={`sticky ${isAdmin ? "top-[107px]" : "top-[123px]"} z-30 flex items-center justify-between gap-3 border-b border-accent/20 px-4 py-2.5 sm:px-6 print:hidden ${darkBar}`}
       >
         <span className="hidden text-xs font-extrabold uppercase tracking-[0.14em] text-slate-300 md:block">
           <b className="text-accent">FIN</b> Campus Chapter Blueprint &amp; SOP · {total} pages

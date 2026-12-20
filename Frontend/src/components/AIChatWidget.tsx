@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react"
-import type { AppUser } from "../App"
 import logo from "../assets/attach1.png"
 
-export default function AIChatWidget({ user }: { user: AppUser }) {
+export default function AIChatWidget({ name, canConfigure }: { name: string; canConfigure: boolean }) {
   const [open, setOpen] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const iframeRef = useRef<HTMLIFrameElement>(null)
@@ -43,8 +42,8 @@ export default function AIChatWidget({ user }: { user: AppUser }) {
         )}
           <iframe
             ref={iframeRef}
-            src={`/super-ai.html?embedded=1&admin=${user.isAdmin ? "1" : "0"}`}
-            title={`Super AI assistant for ${user.name}`}
+            src={`/super-ai.html?embedded=1&admin=${canConfigure ? "1" : "0"}`}
+            title={`Super AI assistant for ${name}`}
             className="block h-full w-full border-0"
             onLoad={() => setLoaded(true)}
           />

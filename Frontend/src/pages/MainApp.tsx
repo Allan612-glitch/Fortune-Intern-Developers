@@ -10,7 +10,7 @@ import SupportPage from "./SupportPage";
 import AuditTrailPage from "./AuditTrailPage";
 import OperationsPage from "./OperationsPage";
 import { Activity, History, Wallet, LifeBuoy, ClipboardList, FolderOpen, LayoutDashboard, Megaphone, ShieldCheck, Users } from "lucide-react";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import type { AppUser, AppPage } from "../App";
 import DashboardPage from "./DashboardPage";
@@ -31,6 +31,9 @@ import {
   markNotificationRead,
   type NotificationItem,
 } from "../services/platform";
+
+const ChaptersPage = lazy(() => import("./ChaptersPage"));
+const AIChatWidget = lazy(() => import("../components/AIChatWidget"));
 
 interface MainAppProps {
   user: AppUser;
@@ -61,6 +64,7 @@ const adminNavigation = [
   { id: "applications", label: "Applications", icon: ClipboardList },
   { id: "programs", label: "Programs", icon: FolderOpen },
   { id: "announcements", label: "Announcements", icon: Megaphone },
+  { id: "chapters", label: "Campus Chapters", icon: FolderOpen },
   { id: "users", label: "Users", icon: Users },
   { id: "staff", label: "Staff & Access", icon: ShieldCheck },
   { id: "placements", label: "Placements", icon: FolderOpen },
@@ -82,7 +86,7 @@ export default function MainApp({
   const page = appPages.has(pageSegment as AppPage)
     ? pageSegment as AppPage
     : "dashboard";
-  const staffSections = adminNavigation.filter(item => item.id !== "overview" && user.staffPermissions?.includes(item.id));
+  const staffSections = adminNavigation.filter(item => item.id !== "overview" && item.id !== "chapters" && user.staffPermissions?.includes(item.id));
   const allowedAdminNavigation = user.isAdmin ? adminNavigation : staffSections.length ? [adminNavigation[0], ...staffSections] : [];
   const canFinance = user.isAdmin || Boolean(user.staffPermissions?.includes("finance"));
   const firstAdminSection = allowedAdminNavigation[0]?.id;
@@ -176,7 +180,7 @@ export default function MainApp({
   const isOperations = adminSection === "operations";
   const canInvestigate = user.isAdmin;
   const directorySections = allowedAdminNavigation.map(item => item.id)
-    .filter((id): id is AdminSection => id !== "audit" && id !== "operations" && id !== "finance" && id !== "support" && id !== "placements");
+    .filter((id): id is AdminSection => id !== "chapters" && id !== "audit" && id !== "operations" && id !== "finance" && id !== "support" && id !== "placements");
 
   return (
     <div className={`workspace-shell min-h-screen flex flex-col ${isAdminWorkspace ? "admin-workspace" : "student-portal bg-cream"}`}>
@@ -265,6 +269,11 @@ export default function MainApp({
           {page === "account" && <ProfilePage user={user} onAccountDeleted={onLogout} />}
           {isAdminAccount && <AdminAccountPage user={user} onSignOut={() => setShowLogout(true)} onAccountDeleted={onLogout} />}
           {isAdminWorkspace && !isAdminAccount && (
+            adminSection === "chapters" ? (user.isAdmin && (
+              <Suspense fallback={<p className="p-4 text-sm">Loading chapters…</p>}>
+                <ChaptersPage user={user} workspace="admin" />
+              </Suspense>
+            )) :
             isAudit && canInvestigate ? <AuditTrailPage /> :
             isOperations ? <OperationsPage canInvestigate={canInvestigate} /> :
             adminSection === "placements" ? <PlacementsPage /> :
@@ -279,6 +288,9 @@ export default function MainApp({
         </div>
       </main>
 
+      <Suspense fallback={null}>
+        <AIChatWidget key={isAdminWorkspace ? "admin" : "student"} name={user.name} canConfigure={isAdminWorkspace && user.isAdmin} />
+      </Suspense>
       {!isAdminWorkspace && <BottomNav page={page} onNavigate={goTo} />}
 
       {showLogout && (
