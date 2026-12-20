@@ -410,7 +410,7 @@ export default function ApplyFormModal({
               ? testPayment ? "Your test payment was verified." : "Your payment was verified."
               : "Your application was submitted. The processing fee is GHS 5 per internship application."}
           </p>
-          <div className="bg-secondary rounded-xl p-4 mt-5 text-left space-y-2 text-sm">
+          <div className="bg-secondary rounded-xl p-4 mt-5 text-left space-y-2 text-sm break-words">
             <p>Opportunity: {prefilledRole || "Internship Application"}</p>
             <p>Reference: {reference}</p>
             <p>Submission date: {new Date().toLocaleDateString()}</p>
@@ -488,7 +488,7 @@ export default function ApplyFormModal({
               value={form.lastName}
               onChange={(value) => set("lastName", value)}
             />
-            <label className="block">
+            <label className="block min-w-0">
               <span className="text-sm font-semibold">Date of Birth *</span>
               <input
                 type="date"
@@ -496,7 +496,7 @@ export default function ApplyFormModal({
                 value={form.dateOfBirth}
                 onChange={(event) => set("dateOfBirth", event.target.value)}
                 max={new Date().toISOString().slice(0, 10)}
-                className="mt-2 w-full rounded-xl border border-border px-4 py-3 text-sm"
+                className="mt-2 w-full min-w-0 max-w-full rounded-xl border border-border px-4 py-3 text-sm"
               />
               <span className="mt-1 block text-xs text-muted-foreground">
                 Applicants under 12 may submit applications, but must have guardian or institutional approval. Their applications are held unprocessed until review and a decision.
@@ -595,13 +595,13 @@ export default function ApplyFormModal({
               value={form.companyAddress}
               onChange={(value) => set("companyAddress", value)}
             />
-            {programId && <Select
-              label={inline ? "Proposed organizations (optional)" : "Suggested Company for Internship"}
-              instruction={inline ? "Optionally select a company from here" : "Select your preferred company placement from the partner list."}
+            <Select
+              label="Proposed organizations (optional)"
+              instruction="Optionally select a company from here"
               value={form.suggestedCompany}
               onChange={(value) => set("suggestedCompany", value)}
               options={allPartners}
-            />}
+            />
             <div>
               <label htmlFor={resumeInputId} className="text-sm font-semibold">
                 Upload CV (optional)
@@ -614,7 +614,7 @@ export default function ApplyFormModal({
                 type="file"
                 accept=".pdf,application/pdf"
                 disabled={cvBusy}
-                className="mt-3 block w-full text-sm"
+                className="mt-3 block w-full min-w-0 max-w-full text-sm"
                 onChange={(event) => {
                   const file = event.target.files?.[0];
                   if (!file) return;
@@ -634,7 +634,7 @@ export default function ApplyFormModal({
                 <button type="button" className="min-h-10 font-semibold underline" onClick={() => setCvError("")}>Continue without a CV</button>
               </div>}
               {resume ? (
-                <p className="text-xs text-emerald-700 mt-2">
+                <p className="text-xs text-emerald-700 mt-2 break-words">
                   Selected: {resume.name}{" "}
                   {resume.name.toLowerCase().endsWith(".pdf") && (
                     <button type="button" className="ml-2 underline" onClick={() => void previewPdf(() => Promise.resolve(resume)).catch(failure =>
@@ -730,7 +730,7 @@ function Field({
   list?: string;
 }) {
   return (
-    <label className="block">
+    <label className="block min-w-0">
       <span className="text-sm font-semibold">{label}</span>
       {instruction && (
         <span className="block text-xs text-muted-foreground mt-1">
@@ -745,7 +745,7 @@ function Field({
         inputMode={inputMode}
         readOnly={readOnly}
         list={list}
-        className="mt-2 w-full px-3 py-2.5 rounded-xl border border-border bg-muted/30 text-sm focus:outline-none focus:ring-2"
+        className="mt-2 w-full min-w-0 max-w-full px-3 py-2.5 rounded-xl border border-border bg-muted/30 text-sm focus:outline-none focus:ring-2"
       />
     </label>
   );
@@ -764,7 +764,7 @@ function Select({
   options: string[];
 }) {
   return (
-    <label className="block">
+    <label className="block min-w-0">
       <span className="text-sm font-semibold">{label}</span>
       {instruction && (
         <span className="block text-xs text-muted-foreground mt-1">
@@ -774,7 +774,7 @@ function Select({
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="mt-2 w-full px-3 py-2.5 rounded-xl border border-border bg-muted/30 text-sm"
+        className="mt-2 w-full min-w-0 max-w-full px-3 py-2.5 rounded-xl border border-border bg-muted/30 text-sm"
       >
         <option value="">— Select —</option>
         {options.map((option) => (

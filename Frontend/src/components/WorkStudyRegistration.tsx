@@ -47,7 +47,7 @@ export default function WorkStudyRegistration({ user, submitPrice }: { user: App
     }
   }
 
-  return <div className="space-y-4">
+  return <div className="min-w-0 space-y-4">
     {loading ? <p role="status" className="text-sm text-muted-foreground">Loading your registrations…</p> :
       result.error ? <p role="alert" className="text-sm">{result.error} <button type="button" className="font-semibold text-primary underline" onClick={() => setRevision(value => value + 1)}>Try again</button></p> :
       result.data && (result.data.length > 0 || page > 0) && <section className="rounded-lg border border-border p-3">
@@ -72,26 +72,26 @@ export default function WorkStudyRegistration({ user, submitPrice }: { user: App
       <p className="mt-2">Your registration has been saved.</p>
       {submitted.requires_minor_review && <p className="mt-2">Guardian or institution approval is required for applicants under 18.</p>}
       <button type="button" className={`${studentLink} mt-3 disabled:opacity-50`} disabled={loading} onClick={() => setSubmitted(null)}>Start another registration</button>
-    </div> : <form onSubmit={submit} className="space-y-4">
+    </div> : <form onSubmit={submit} className="min-w-0 space-y-4">
       <h3 className="font-semibold">Personal information</h3>
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="grid gap-1 font-semibold">Full name <input className={studentField} name="applicant_name" autoComplete="name" defaultValue={user.name} maxLength={200} required /></label>
-        <label className="grid gap-1 font-semibold">Account email <input className={studentField} value={user.email} readOnly /></label>
-        <label className="grid gap-1 font-semibold">Phone number <input className={studentField} name="phone" type="tel" autoComplete="tel" maxLength={40} required /></label>
-        <label className="grid gap-1 font-semibold">Date of birth <input className={studentField} name="date_of_birth" type="date" max={new Date().toISOString().slice(0, 10)} required /></label>
+        <label className="grid min-w-0 gap-1 font-semibold">Full name <input className={studentField} name="applicant_name" autoComplete="name" defaultValue={user.name} maxLength={200} required /></label>
+        <label className="grid min-w-0 gap-1 font-semibold">Account email <input className={studentField} value={user.email} readOnly /></label>
+        <label className="grid min-w-0 gap-1 font-semibold">Phone number <input className={studentField} name="phone" type="tel" autoComplete="tel" maxLength={40} required /></label>
+        <label className="grid min-w-0 gap-1 font-semibold">Date of birth <input className={studentField} name="date_of_birth" type="date" max={new Date().toISOString().slice(0, 10)} required /></label>
       </div>
       <p className="text-xs text-muted-foreground">Applicants must be at least 16. Applicants under 18 need guardian or institution approval.</p>
       <h3 className="font-semibold">Institution and availability</h3>
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="grid gap-1 font-semibold">Institution <input className={studentField} name="institution" defaultValue={user.school} maxLength={200} required /></label>
-        <label className="grid gap-1 font-semibold">Chapter <input className={studentField} name="chapter" placeholder="Chapter or location" maxLength={200} required /></label>
-        <label className="grid gap-1 font-semibold">Preferred role <select className={studentField} name="preferred_role" defaultValue="" required>
+        <label className="grid min-w-0 gap-1 font-semibold">Institution <input className={studentField} name="institution" defaultValue={user.school} maxLength={200} required /></label>
+        <label className="grid min-w-0 gap-1 font-semibold">Chapter <input className={studentField} name="chapter" placeholder="Chapter or location" maxLength={200} required /></label>
+        <label className="grid min-w-0 gap-1 font-semibold">Preferred role <select className={studentField} name="preferred_role" defaultValue="" required>
           <option value="">Select a role</option>{workStudyRoles.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select></label>
-        <label className="grid gap-1 font-semibold">Availability <select className={studentField} name="availability" defaultValue="" required>
+        <label className="grid min-w-0 gap-1 font-semibold">Availability <select className={studentField} name="availability" defaultValue="" required>
           <option value="">Select availability</option>{workStudyAvailability.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select></label>
-        <label className="grid gap-1 font-semibold">Hours per week <select className={studentField} name="weekly_hours" defaultValue="" required>
+        <label className="grid min-w-0 gap-1 font-semibold">Hours per week <select className={studentField} name="weekly_hours" defaultValue="" required>
           <option value="">Select hours</option>{workStudyHours.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select></label>
       </div>
