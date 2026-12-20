@@ -1,6 +1,7 @@
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 import { X } from "lucide-react"
 import type { Chapter, Executive } from "../../services/chapters"
+import { availableRoleSeats, canExportDirectory } from "./roleActions"
 import { chapterDescription } from "./chapterDescription"
 import { displayName } from "./data"
 import { btnSmallPrimary, btnSoft, goldText } from "./styles"
@@ -18,6 +19,9 @@ export default function BoardDrawer(props: {
 }) {
   const { chapter, seats, isAdmin, onClose, onSeat, onAddSeat, onExport } = props
   const closeRef = useRef<HTMLButtonElement>(null)
+  const openSeats = availableRoleSeats(seats)
+  const [roleId, setRoleId] = useState("")
+  const selectedSeat = openSeats.find((seat) => seat.id === roleId) ?? openSeats[0]
 
   useEffect(() => {
     closeRef.current?.focus()
@@ -96,15 +100,31 @@ export default function BoardDrawer(props: {
           })}
         </div>
 
-        <div className="flex gap-2 border-t border-border px-5 py-3.5">
-          <button type="button" className={`${btnSoft} flex-1`} onClick={onExport}>
-            Export chapter
-          </button>
-          {isAdmin ? (
-            <button type="button" className={`${btnSmallPrimary} flex-1`} onClick={onAddSeat}>
-              + Add seat
-            </button>
-          ) : null}
+        <div className="border-t border-border px-5 py-3.5">
+          {canExportDirectory(isAdmin) ? (
+            <div className="flex gap-2">
+              <button type="button" className={`${btnSoft} flex-1`} onClick={() => { if (canExportDirectory(isAdmin)) onExport() }}>
+                Export chapter
+              </button>
+              <button type="button" className={`${btnSmallPrimary} flex-1`} onClick={onAddSeat}>
+                + Add seat
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {openSeats.length ? (
+                <label className="grid gap-1 text-sm font-semibold text-primary">
+                  Choose a role
+                  <select className="min-h-11 w-full rounded-xl border border-border bg-white px-3 text-sm" value={selectedSeat?.id ?? ""} onChange={(event) => setRoleId(event.target.value)}>
+                    {openSeats.map((seat) => <option key={seat.id} value={seat.id}>{seat.role}</option>)}
+                  </select>
+                </label>
+              ) : <p className="text-sm text-muted-foreground">There are no open roles in this chapter right now.</p>}
+              <button type="button" className={`${btnSmallPrimary} w-full`} disabled={!selectedSeat} onClick={() => { if (selectedSeat) onSeat(selectedSeat) }}>
+                Apply for role
+              </button>
+            </div>
+          )}
         </div>
       </aside>
     </>

@@ -5,7 +5,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
-  Image as ImageIcon,
   Printer,
 } from "lucide-react"
 import "./chapters.css"
@@ -102,7 +101,7 @@ export default function BlueprintTab(props: {
   const photos = useMemo<Photos>(() => ({ ...BUILT_IN_PHOTOS, ...uploaded }), [uploaded])
   const [cur, setCur] = useState(0)
   const [busy, setBusy] = useState(false)
-  const [dialog, setDialog] = useState<"insert" | "assets" | null>(null)
+  const [dialog, setDialog] = useState<"insert" | null>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const touchStart = useRef<number | null>(null)
 
@@ -236,26 +235,6 @@ export default function BlueprintTab(props: {
       .finally(() => setSavingKey(null))
   }
 
-  const downloadPng = (key: PosterKey) => {
-    const [width, height] = META[key].vb
-    const svg = ART[key].replace("<svg ", `<svg width="${width}" height="${height}" `)
-    const image = new Image()
-    image.onload = () => {
-      const canvas = document.createElement("canvas")
-      canvas.width = width * 2
-      canvas.height = height * 2
-      const context = canvas.getContext("2d")
-      if (!context) return
-      context.fillStyle = "#fff"
-      context.fillRect(0, 0, canvas.width, canvas.height)
-      context.drawImage(image, 0, 0, canvas.width, canvas.height)
-      canvas.toBlob((blob) => {
-        if (blob) downloadBlob(blob, `FIN_${key}.png`)
-      }, "image/png")
-    }
-    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
-  }
-
   return (
     <div
       onTouchStart={(event) => {
@@ -299,14 +278,6 @@ export default function BlueprintTab(props: {
           <button type="button" disabled={busy} onClick={() => window.print()} className={`${toolBtn} bg-white text-primary`}>
             <Printer className="h-3.5 w-3.5" aria-hidden="true" />
             Print
-          </button>
-          <button
-            type="button"
-            onClick={() => setDialog("assets")}
-            className={`${toolBtn} border border-white/20 bg-white/10 text-slate-100`}
-          >
-            <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />
-            Assets
           </button>
         </span>
       </div>
@@ -395,54 +366,6 @@ export default function BlueprintTab(props: {
             className="mt-2 w-full rounded-xl bg-accent py-3 text-sm font-bold text-accent-foreground hover:bg-amber-300"
           >
             Done
-          </button>
-        </Modal>
-      ) : null}
-
-      {dialog === "assets" ? (
-        <Modal
-          title="Brand Assets & Posters"
-          description="Download the original artwork as vector SVG or high resolution PNG."
-          onClose={() => setDialog(null)}
-        >
-          <div>
-            {POSTER_KEYS.map((key) => (
-              <div key={key} className="mb-2.5 flex items-center gap-3 rounded-xl border border-border p-2.5">
-                <span
-                  className="block h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-secondary [&>svg]:h-full [&>svg]:w-full"
-                  dangerouslySetInnerHTML={{ __html: ART[key] }}
-                />
-                <span className="min-w-0 flex-1">
-                  <b className="block text-sm text-primary">{META[key].n}</b>
-                  <span className="text-xs text-muted-foreground">Original artwork</span>
-                </span>
-                <span className="flex shrink-0 gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      downloadBlob(new Blob([ART[key]], { type: "image/svg+xml" }), `FIN_${key}.svg`)
-                    }
-                    className="rounded-lg bg-secondary px-3 py-2 text-xs font-bold text-primary hover:bg-muted"
-                  >
-                    SVG
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => downloadPng(key)}
-                    className="rounded-lg bg-secondary px-3 py-2 text-xs font-bold text-primary hover:bg-muted"
-                  >
-                    PNG
-                  </button>
-                </span>
-              </div>
-            ))}
-          </div>
-          <button
-            type="button"
-            onClick={() => setDialog(null)}
-            className="mt-2 w-full rounded-xl bg-accent py-3 text-sm font-bold text-accent-foreground hover:bg-amber-300"
-          >
-            Close
           </button>
         </Modal>
       ) : null}
