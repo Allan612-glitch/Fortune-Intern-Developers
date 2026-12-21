@@ -894,14 +894,15 @@ function FinCarousel({
                 aria-label={`${index + 1} of ${count}: ${doorway.title}`}
                 aria-hidden={!isActive}
                 inert={!isActive}
-                className="fin-connect-slide grid min-w-full shrink-0 basis-full md:grid-cols-[2fr_3fr]"
+                className="fin-connect-slide grid min-w-full shrink-0 basis-full md:grid-cols-[auto_minmax(0,1fr)]"
               >
-                <div className="fin-connect-visual">
                 <div
-                  className={`relative overflow-hidden ${ownerPhoto ? "fin-connect-photo" : "fin-connect-artwork"}`}
-                  style={ownerPhoto
-                    ? { aspectRatio: doorway.id === "guide" ? "1 / 1" : "17 / 22", "--photo-ratio": doorway.id === "guide" ? 1 : 17 / 22 } as CSSProperties
-                    : { background: toneGradient(tone) }}
+                  className="fin-connect-visual"
+                  style={{ "--photo-ratio": ownerPhoto && doorway.id !== "guide" ? 17 / 22 : 1 } as CSSProperties}
+                >
+                <div
+                  className="absolute inset-0 overflow-hidden"
+                  style={ownerPhoto ? undefined : { background: toneGradient(tone) }}
                 >
                   {photo ? (
                     <img
@@ -911,7 +912,7 @@ function FinCarousel({
                       decoding="async"
                       width={ownerPhoto ? (doorway.id === "guide" ? 736 : 850) : undefined}
                       height={ownerPhoto ? (doorway.id === "guide" ? 736 : 1100) : undefined}
-                      className={`absolute inset-0 size-full ${ownerPhoto ? "object-contain" : "object-cover"}`}
+                      className={`absolute inset-0 size-full object-cover ${ownerPhoto ? "object-top" : ""}`}
                     />
                   ) : (
                     <>
