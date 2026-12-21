@@ -3,7 +3,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlmodel import Session
 
 from Backend.core.rate_limit import enforce_rate_limit
-from Backend.core.security import get_user_id_from_token
+from Backend.core.security import get_user_id_from_token, verify_staff_session
 from Backend.database import get_session
 from Database.models import user
 from Backend.core.config import settings
@@ -53,7 +53,24 @@ def get_current_user(
         identity_limit=40,
         window_seconds=60,
     )
+    if staff_session_required(request.method, request.url.path) and not verify_staff_session(
+        request.headers.get("X-Staff-Session", ""), account.id, account.token_version
+    ):
+        raise HTTPException(403, detail={"code": "staff_session_required", "message": "Sign in to the staff workspace"})
     return account
+
+
+def staff_session_required(method: str, path: str) -> bool:
+    path = path.rstrip("/")
+    return (
+        path == "/api/admin" or path.startswith("/api/admin/")
+        or path in {"/api/chapters/admin", "/api/founders/admin"}
+        or (path == "/api/chapters" and method == "PUT")
+        or (path.startswith("/api/founders/") and method in {"PUT", "DELETE"})
+        or (path == "/api/chapter-applications" and method == "GET")
+        or (path.startswith("/api/chapter-applications/") and method == "PATCH")
+        or (path == "/api/work-study" and method == "GET")
+    )
 
 
 def get_optional_current_user(

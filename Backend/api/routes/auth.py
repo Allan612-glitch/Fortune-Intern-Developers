@@ -10,7 +10,7 @@ from google.oauth2 import id_token
 import resend
 from sqlmodel import Session, select
 
-from Backend.api.deps import get_current_user
+from Backend.api.deps import can_manage_staff, get_current_user
 from Backend.core.captcha import verify_turnstile
 from Backend.core.config import settings
 from Backend.core.audit import record_audit_event
@@ -25,6 +25,8 @@ from Backend.core.login_risk import (
 from Backend.core.security import (
     create_access_token,
     create_refresh_token,
+    create_staff_session,
+    STAFF_SESSION_SECONDS,
     create_trusted_device_token,
     get_user_id_from_refresh_token,
     hash_one_time_secret,
@@ -55,6 +57,39 @@ from pydantic import BaseModel, Field
 router = APIRouter(prefix="/api/auth", tags=["authentication"])
 logger = logging.getLogger(__name__)
 REFRESH_COOKIE_NAME = "fortune-intern-refresh-token"
+
+
+class StaffSessionRequest(BaseModel):
+    password: str | None = Field(default=None, min_length=1, max_length=256)
+    google_access_token: str | None = Field(default=None, min_length=1, max_length=4096)
+
+
+@router.post("/staff-session")
+def start_staff_session(
+    payload: StaffSessionRequest,
+    request: Request,
+    account: user = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    if not can_manage_staff(account) and not staff_permissions(account):
+        raise HTTPException(403, "Staff access is required")
+    enforce_rate_limit(session, request, "staff-session", str(account.id),
+                       ip_limit=100, identity_limit=8, window_seconds=900)
+    if bool(payload.password) == bool(payload.google_access_token):
+        raise HTTPException(422, "Choose one sign-in method")
+    if payload.password:
+        confirmed = account.password_hash is not None and verify_password(payload.password, account.password_hash)
+    else:
+        if not settings.google_client_id or not account.google_sub:
+            raise HTTPException(403, "This account does not have Google staff sign-in")
+        claims = _google_access_token_claims(payload.google_access_token)
+        confirmed = claims.get("sub") == account.google_sub and claims.get("email_verified") is True
+    if not confirmed:
+        raise HTTPException(403, "Could not confirm your staff sign-in")
+    record_audit_event(session, request, actor_id=account.id, action="auth.staff_session",
+                       object_type="security", object_id=None)
+    session.commit()
+    return {"token": create_staff_session(account.id, account.token_version), "expires_in": STAFF_SESSION_SECONDS}
 
 
 class AccountDeletionRequest(BaseModel):

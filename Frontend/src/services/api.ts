@@ -4,6 +4,11 @@ const apiBase =
     ? "https://fortune-intern-developers-backend.vercel.app"
     : "");
 const tokenStorageKey = "fortune-intern-access-token";
+let staffSession = "";
+
+export function setStaffSession(token: string) {
+  staffSession = token;
+}
 
 function apiUrl(path: string) {
   return `${apiBase}/${path.replace(/^\/+/, "")}`;
@@ -16,7 +21,10 @@ export function getAccessToken() {
 export function setAccessToken(token: string | null, rememberMe = true) {
   localStorage.removeItem(tokenStorageKey);
   sessionStorage.removeItem(tokenStorageKey);
-  if (!token) return;
+  if (!token) {
+    setStaffSession("");
+    return;
+  }
   const storage = rememberMe ? localStorage : sessionStorage;
   storage.setItem(tokenStorageKey, token);
 }
@@ -96,6 +104,9 @@ async function authorizedFetch(path: string, init: RequestInit) {
     const headers = new Headers(init.headers);
     const token = getAccessToken();
     if (token) headers.set("Authorization", `Bearer ${token}`);
+    if (staffSession && /^\/app\/admin(?:\/|$)/.test(window.location.pathname)) {
+      headers.set("X-Staff-Session", staffSession);
+    }
     if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
       headers.set("Content-Type", "application/json");
     }
@@ -114,6 +125,13 @@ async function authorizedFetch(path: string, init: RequestInit) {
   ) {
     const token = await refreshAccessToken();
     if (token) return send();
+  }
+  if (staffSession && response.status === 403) {
+    const body = await response.clone().json().catch(() => null);
+    if (body?.detail?.code === "staff_session_required") {
+      setStaffSession("");
+      window.dispatchEvent(new Event("auth:staff-session-expired"));
+    }
   }
   return response;
 }
