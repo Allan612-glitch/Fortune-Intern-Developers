@@ -32,11 +32,12 @@ import {
   type NotificationItem,
 } from "../services/platform";
 
+import StaffSessionPage from "./StaffSessionPage";
+import { setStaffSession } from "../services/api";
+
 const ChaptersPage = lazy(() => import("./ChaptersPage"));
 const AIChatWidget = lazy(() => import("../components/AIChatWidget"));
 
-import StaffSessionPage from "./StaffSessionPage";
-import { setStaffSession } from "../services/api";
 
 interface MainAppProps {
   user: AppUser;
@@ -184,7 +185,7 @@ export default function MainApp({
   const isOperations = adminSection === "operations";
   useEffect(() => {
     const lock = () => { setStaffSession(""); setStaffExpires(0); };
-    if (!isAdminWorkspace) lock();
+    if (!isAdminWorkspace && staffExpires) lock();
     window.addEventListener("auth:staff-session-expired", lock);
     const timeout = staffExpires ? window.setTimeout(lock, Math.max(0, staffExpires - Date.now())) : undefined;
     return () => {

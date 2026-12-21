@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "node scripts/test.mjs",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
