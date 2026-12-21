@@ -31,6 +31,7 @@ class Settings:
         if origin.strip()
     ]
     environment: str = os.getenv("ENVIRONMENT", os.getenv("VERCEL_ENV", "development")).lower()
+    application_checkout_required: bool = os.getenv("APPLICATION_CHECKOUT_REQUIRED", "false").lower() in {"1", "true", "yes"}
     api_docs_enabled: bool = os.getenv(
         "API_DOCS_ENABLED",
         "false" if environment == "production" else "true",

@@ -24,3 +24,12 @@ Run this checklist in a staging environment configured for one test intake. Use 
 Record the build, migration revision, date, reviewer, result, and evidence for each check. Record the uptime alert recipient and the last successful restore. Use the approved staging hosts and recipients when running provider and alert checks.
 
 Before opening the first real intake, get admissions, placement, finance, and support sign-off. For a release problem, pause new intake, capture the error and affected records, and review the rollback with the operations owner. New tables may contain work entered after deployment, so preserve that data before changing the database schema.
+
+## Paystack checkout pilot
+
+Set `PAYSTACK_SECRET_KEY` and `APPLICATION_CHECKOUT_REQUIRED=true` on the staging API. Set
+`VITE_PAYSTACK_PUBLIC_KEY` and `VITE_APPLICATION_CHECKOUT_ENABLED=true` on the staging frontend.
+Use the matching Paystack test keys and point the frontend at the staging API. Deploy the database migration,
+API, and frontend before opening the pilot. An application consumes one verified receipt owned by the
+applicant. Production rejects receipts recorded in test mode. For an environment that accepts applications
+without a fee, leave both checkout switches off.

@@ -1100,12 +1100,13 @@ class TestApplicationProgramSelection(unittest.TestCase):
             order.append("prepare")
             return object()
 
-        def save_application(session, request, saved_account, prepared, resume):
+        def save_application(session, request, saved_account, prepared, resume, payment_id):
             self.assertIsNotNone(session)
             self.assertIsNotNone(request)
             self.assertIs(saved_account, account)
             self.assertIsNotNone(prepared)
             self.assertIsNone(resume)
+            self.assertIsNone(payment_id)
             worker_threads.append(threading.get_ident())
             order.append("save")
             return response, receipt
