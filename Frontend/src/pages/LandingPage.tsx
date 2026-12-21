@@ -19,6 +19,7 @@ import finChaptersBackground from "../assets/fin-chapters-background.webp"
 
 import Footer from "../components/layout/Footer"
 import FinConnectSection from "../components/landing/FinConnectSection"
+import { scrollToSection } from "../components/landing/scrollToSection"
 import FaqSection from "../components/landing/FaqSection"
 
 import { listPrograms, type Program } from "../services/platform"
@@ -454,7 +455,7 @@ export default function LandingPage({
     // closes makes the scroll land too far down.
     flushSync(() => setMobileMenu(false))
 
-    document.getElementById(id)?.scrollIntoView()
+    scrollToSection(id)
   }
 
   return (
@@ -773,9 +774,8 @@ export default function LandingPage({
               style={{ objectPosition: "center 30%" }}
             />
             <div className="fin-photo-overlay" aria-hidden="true" />
-            <p className="section-eyebrow">Find your FIN community</p>
-            <h2 className="font-display text-3xl sm:text-5xl text-primary mt-3">
-              Explore Fortune Intern Network Chapters
+            <h2 className="font-display text-3xl sm:text-5xl text-primary">
+              FIN Campus Chapters
             </h2>
             <p className="text-muted-foreground mt-4">
               Discover the campus communities connecting students across Ghana, meet the founding team, and see how FIN helps students learn, lead, and grow.
