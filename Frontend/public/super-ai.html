@@ -178,7 +178,11 @@ function now12(){return new Date().toLocaleTimeString([],{hour:'2-digit',minute:
 function words(s){return String(s||'').split(/\s+/).filter(Boolean).length}
 var GREET_V='ghs5-ch15-v1';
 var chatEl=$('#chat'),input=$('#input'),KEY='',MODEL='gpt-4o-mini',KNOW=[],CHAT=[],BUSY=false,FLOW=null,lastDoc='',USER={name:''},CHAT_EPOCH=0;
-var IS_ADMIN=new URLSearchParams(location.search).get('admin')==='1';
+var IS_ADMIN=false;
+try {
+  var adminWorkspace=/^\/app\/admin(?:\/|$)/.test(window.parent.location.pathname);
+  IS_ADMIN=window.parent!==window && adminWorkspace && new URLSearchParams(location.search).get('admin')==='1';
+} catch(e) {}
 if(!IS_ADMIN){
 if($('#btnTrain'))$('#btnTrain').style.display='none';
 if($('#btnKey'))$('#btnKey').style.display='none';
@@ -216,7 +220,7 @@ var CHIPS=['Available programs','How to apply','Get my certificate','Download my
 var DB=null,MODE='mem',MEM={knowledge:[],chat:[],seq:0,settings:{}};
 function openDB(){return new Promise(function(res){var done=0;function fin(m){if(!done){done=1;MODE=m;res()}}
 if(!window.indexedDB)return fin('mem');
-try{var rq=indexedDB.open('fin_super_db',1);
+try{var rq=indexedDB.open(IS_ADMIN?'fin_super_db':'fin_super_student_db',1);
 rq.onupgradeneeded=function(){var db=rq.result;['knowledge','chat','settings'].forEach(function(s){if(!db.objectStoreNames.contains(s))db.createObjectStore(s,{keyPath:s==='chat'?'id':(s==='settings'?'k':'id'),autoIncrement:s==='chat'})})};
 rq.onsuccess=function(){DB=rq.result;fin('idb')};rq.onerror=function(){fin('mem')};setTimeout(function(){fin(DB?'idb':'mem')},2000)}catch(e){fin('mem')}})}
 function tx(store,mode,fn){if(MODE!=='idb')return Promise.resolve(fn(1));return new Promise(function(res,rej){try{var t=DB.transaction(store,mode),r=fn(0,t.objectStore(store));t.oncomplete=function(){res(r&&r.result)};t.onerror=function(){rej(t.error)}}catch(e){rej(e)}})}

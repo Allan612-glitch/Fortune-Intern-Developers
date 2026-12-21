@@ -15,8 +15,6 @@ import {
   FOUND_SEED,
   buildSeats,
   restrictToDocument,
-  loadLocal,
-  saveLocal,
 } from "./data"
 
 export type LoadState = "loading" | "ready" | "empty" | "error"
@@ -25,13 +23,6 @@ export type Directory = { chapters: Chapter[]; executives: Executive[] }
 
 const errorText = (error: unknown) =>
   error instanceof Error ? error.message : "unknown error"
-
-function initialFounders(): Founder[] {
-  const stored = loadLocal<Founder[] | null>(FOUNDERS_STORAGE_KEY, null)
-  if (Array.isArray(stored) && stored.length) return stored
-  saveLocal(FOUNDERS_STORAGE_KEY, FOUND_SEED)
-  return FOUND_SEED.slice()
-}
 
 /**
  * Loads and saves the shared chapter directory and the founding team.
@@ -42,7 +33,7 @@ function initialFounders(): Founder[] {
 export function useChaptersData(isAdmin: boolean, toast: ToastFn) {
   const [directory, setDirectory] = useState<Directory>({ chapters: [], executives: [] })
   const [loadState, setLoadState] = useState<LoadState>("loading")
-  const [founders, setFounders] = useState<Founder[]>(initialFounders)
+  const [founders, setFounders] = useState<Founder[]>(FOUND_SEED)
   const [founderApi, setFounderApi] = useState(false)
 
   const latest = useRef<Directory>(directory)
@@ -70,10 +61,10 @@ export function useChaptersData(isAdmin: boolean, toast: ToastFn) {
   /** Change the directory. Administrators' changes are saved to the server. */
   const updateDirectory = useCallback(
     (change: (current: Directory) => Directory) => {
+      if (!isAdmin) return
       const next = change(latest.current)
       latest.current = next
       setDirectory(next)
-      if (!isAdmin) return
       savePending.current = true
       window.clearTimeout(saveTimer.current)
       saveTimer.current = window.setTimeout(syncDirectory, 350)
@@ -132,7 +123,7 @@ export function useChaptersData(isAdmin: boolean, toast: ToastFn) {
 
   useEffect(() => {
     let active = true
-    listFounders()
+    listFounders(isAdmin)
       .then((list) => {
         if (!active) return
         if (!Array.isArray(list)) throw new Error("Founding team API returned invalid data")
@@ -149,11 +140,13 @@ export function useChaptersData(isAdmin: boolean, toast: ToastFn) {
     }
   }, [isAdmin, toast])
 
-  // Keep a copy of the founding team in this browser, like the old page did.
   useEffect(() => {
-    const problem = saveLocal(FOUNDERS_STORAGE_KEY, founders)
-    if (problem) toast(`Could not save local data: ${problem}`)
-  }, [founders, toast])
+    try {
+      localStorage.removeItem(FOUNDERS_STORAGE_KEY)
+    } catch {
+      // The directory does not require browser storage.
+    }
+  }, [])
 
   const saveFounder = useCallback(async (founder: Founder) => {
     const saved = await saveFounderRecord(founder)

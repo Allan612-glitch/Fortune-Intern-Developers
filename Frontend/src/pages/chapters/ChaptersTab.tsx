@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react"
 import { Search, Upload } from "lucide-react"
-import type { Chapter, Executive, Founder } from "../../services/chapters"
+import type { Chapter, Executive } from "../../services/chapters"
 import {
   btnSmallGold,
   btnSmallPrimary,
@@ -8,7 +8,7 @@ import {
   inputClass,
 } from "./styles"
 import { chapterDescription } from "./chapterDescription"
-import type { LoadState, ToastFn } from "./useChaptersData"
+import type { LoadState } from "./useChaptersData"
 
 const TYPE_FILTERS = [
   "All",
@@ -23,7 +23,6 @@ type Stat = { t: number; f: number; p: number }
 export default function ChaptersTab(props: {
   chapters: Chapter[]
   executives: Executive[]
-  founders: Founder[]
   loadState: LoadState
   isAdmin: boolean
   onOpenBoard: (id: string) => void
@@ -31,7 +30,6 @@ export default function ChaptersTab(props: {
   onImport: () => void
   onMyApplications: () => void
   onReviewApplications: () => void
-  toast: ToastFn
 }) {
   const { chapters, executives, loadState, isAdmin } = props
   const [query, setQuery] = useState("")
@@ -119,14 +117,15 @@ export default function ChaptersTab(props: {
       </div>
 
       <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
-        <button type="button" className={btnSoft} onClick={props.onMyApplications}>
-          My position applications
-        </button>
         {isAdmin ? (
           <button type="button" className={btnSmallPrimary} onClick={props.onReviewApplications}>
-            Review applications
+            Review chapter applications
           </button>
-        ) : null}
+        ) : (
+          <button type="button" className={btnSoft} onClick={props.onMyApplications}>
+            My position applications
+          </button>
+        )}
       </div>
 
       <div className="mt-3.5 flex flex-wrap gap-2">

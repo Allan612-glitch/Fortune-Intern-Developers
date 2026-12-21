@@ -83,7 +83,7 @@ export default function FoundersTab(props: {
             </span>
             {f.bio ? <p className="mt-2.5 text-sm leading-relaxed text-white/85">{f.bio}</p> : null}
             <div className="mt-3 flex flex-wrap justify-center gap-2">
-              {f.email ? (
+              {canEdit && f.email ? (
                 <a
                   href={`mailto:${f.email}`}
                   className="rounded-full border border-white/30 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20"
@@ -91,7 +91,7 @@ export default function FoundersTab(props: {
                   Email
                 </a>
               ) : null}
-              {f.phone ? (
+              {canEdit && f.phone ? (
                 <a
                   href={`tel:${f.phone.replace(/\s/g, "")}`}
                   className="rounded-full border border-white/30 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20"

@@ -4,7 +4,6 @@ from sqlmodel import Session, select
 
 from Backend.api.deps import get_optional_current_user
 from Backend.database import get_session
-from Backend.core.config import settings
 from Backend.core.universities import canonical_university, university_match_values
 from Database.models import announcement, notification, user, user_profile
 from Database.schemas import AnnouncementResponse
@@ -23,10 +22,7 @@ def list_public_announcements(
     public = (announcement.audience == "all") & announcement.target_university.is_(None)
     if account is None:
         query = query.where(public)
-    elif not (
-        account.is_admin
-        or account.email.lower() == (settings.admin_email or "").lower()
-    ):
+    else:
         profile = session.exec(select(user_profile).where(user_profile.user_id == account.id)).first()
         # UUIDs are hyphenated in PostgreSQL and stored compactly in SQLite.
         addressed = select(notification.id).where(

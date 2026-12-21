@@ -45,8 +45,14 @@ const navItem = (active: boolean) =>
     active ? "text-primary decoration-accent" : "text-muted-foreground decoration-transparent"
   }`
 
-export default function ChaptersPage({ user }: { user: AppUser }) {
-  const isAdmin = user.isAdmin
+type ChaptersPageProps = {
+  user: AppUser
+  workspace?: "student" | "admin"
+}
+
+export default function ChaptersPage({ user, workspace = "student" }: ChaptersPageProps) {
+  const isAdmin = workspace === "admin" && user.isAdmin
+  const Content = isAdmin ? "section" : "main"
   const accountName = user.name || user.email || "FIN member"
 
   const [tab, setTab] = useState<Tab>("chapters")
@@ -66,11 +72,11 @@ export default function ChaptersPage({ user }: { user: AppUser }) {
 
   useEffect(() => {
     const previous = document.title
-    document.title = "Campus Chapters · Fortune Intern Network"
+    document.title = isAdmin ? "Manage Chapters · Fortune Intern Network" : "Campus Chapters · Fortune Intern Network"
     return () => {
       document.title = previous
     }
-  }, [])
+  }, [isAdmin])
 
   const {
     chapters,
@@ -200,6 +206,7 @@ export default function ChaptersPage({ user }: { user: AppUser }) {
 
   return (
     <div className="campus-chapters landing-fonts min-h-screen bg-background text-foreground">
+      {!isAdmin && (
       <header className="sticky top-0 z-50 border-b border-border/70 bg-white/95 backdrop-blur-md print:hidden">
         <div className="mx-auto flex h-18 max-w-7xl items-center px-4 sm:px-6">
           <Link to="/" className="flex items-center gap-2.5">
@@ -278,6 +285,7 @@ export default function ChaptersPage({ user }: { user: AppUser }) {
           </div>
         ) : null}
       </header>
+      )}
 
       <section className="chapters-intro fin-photo-panel border-b border-accent/40 print:hidden">
         <img
@@ -293,13 +301,12 @@ export default function ChaptersPage({ user }: { user: AppUser }) {
         <div className="fin-photo-overlay" aria-hidden="true" />
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
           <h1 className="mt-3.5 font-display text-4xl font-extrabold leading-[1.1] text-primary sm:text-5xl">
-            Campus Chapters
+            {isAdmin ? "Manage Campus Chapters" : "Campus Chapters"}
           </h1>
           <p className="mt-3.5 max-w-3xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-            Every Fortune Intern Network tertiary chapter runs on the same constitution, the same eleven seat
-            executive board and the same reporting cadence. Browse chapters, meet the founding team, and open the
-            full operational blueprint. Signed-in members can apply for open chapter positions and track their
-            applications.
+            {isAdmin
+              ? "Manage chapter boards and seats, review position applications, and maintain founding-team profiles and Blueprint photos."
+              : "Browse campus chapters, meet the founding team, and read the chapter blueprint. Apply for open chapter positions and track your applications."}
           </p>
           <div className="mt-5 flex flex-wrap gap-2.5">
             <button type="button" className={btnPrimary} onClick={() => showTab("chapters")}>
@@ -322,7 +329,7 @@ export default function ChaptersPage({ user }: { user: AppUser }) {
         </div>
       </section>
 
-      <div className="sticky top-[4.5rem] z-40 border-b border-border bg-background/95 backdrop-blur-md print:hidden">
+      <div className={`sticky ${isAdmin ? "top-14 z-30" : "top-[4.5rem] z-40"} border-b border-border bg-background/95 backdrop-blur-md print:hidden`}>
         <div className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 sm:px-6" role="tablist" aria-label="Chapter sections">
           {tabs.map(([id, label, count]) => (
             <button
@@ -352,12 +359,11 @@ export default function ChaptersPage({ user }: { user: AppUser }) {
         </div>
       </div>
 
-      <main className="chapters-content">
+      <Content className="chapters-content">
         <section hidden={tab !== "chapters"}>
           <ChaptersTab
             chapters={chapters}
             executives={executives}
-            founders={founders}
             loadState={loadState}
             isAdmin={isAdmin}
             onOpenBoard={setBoardId}
@@ -365,7 +371,6 @@ export default function ChaptersPage({ user }: { user: AppUser }) {
             onImport={() => setDialog({ kind: "import" })}
             onMyApplications={() => setDialog({ kind: "applications", admin: false })}
             onReviewApplications={() => setDialog({ kind: "applications", admin: true })}
-            toast={toast}
           />
         </section>
 
@@ -386,11 +391,9 @@ export default function ChaptersPage({ user }: { user: AppUser }) {
         <section hidden={tab !== "blueprint"}>
           <BlueprintTab active={tab === "blueprint"} isAdmin={isAdmin} toast={toast} />
         </section>
-      </main>
+      </Content>
 
-      <div className="print:hidden">
-        <Footer />
-      </div>
+      {!isAdmin && <div className="print:hidden"><Footer /></div>}
 
       {boardId ? (
         <BoardDrawer
@@ -431,7 +434,7 @@ export default function ChaptersPage({ user }: { user: AppUser }) {
         />
       ) : null}
 
-      {dialog?.kind === "apply" ? (
+      {dialog?.kind === "apply" && !isAdmin ? (
         <PositionApplicationModal
           position={{
             chapterId: dialog.chapterId,
@@ -443,7 +446,7 @@ export default function ChaptersPage({ user }: { user: AppUser }) {
         />
       ) : null}
 
-      {dialog?.kind === "applications" && (!dialog.admin || isAdmin) ? (
+      {dialog?.kind === "applications" && dialog.admin === isAdmin ? (
         <ApplicationsModal admin={dialog.admin} onClose={() => setDialog(null)} toast={toast} />
       ) : null}
 

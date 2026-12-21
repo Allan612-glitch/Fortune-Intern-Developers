@@ -20,7 +20,6 @@ import { ApiError, getAccessToken, setAccessToken } from "./services/api"
 const StaffInvitePage = lazy(() => import("./pages/StaffInvitePage"))
 const AuthPage = lazy(() => import("./pages/AuthPage"))
 const MainApp = lazy(() => import("./pages/MainApp"))
-const AIChatWidget = lazy(() => import("./components/AIChatWidget"))
 const ForgotPasswordPage = lazy(() => import("./pages/ForgotPasswordPage"))
 const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"))
 const About = lazy(() => import("./pages/companypages/About"))
@@ -330,7 +329,7 @@ export default function App() {
                   school: "",
                   major: "",
                   avatar: "PV",
-                  isAdmin: true,
+                  isAdmin: false,
                   verified: true,
                   role: "student",
                 }}
@@ -433,9 +432,6 @@ export default function App() {
                     setPendingProgramId(null)
                   }}
                 />
-                <Suspense fallback={null}>
-                  <AIChatWidget user={user} />
-                </Suspense>
               </>
             ) : (
               <Navigate to={`/login?returnTo=${encodeURIComponent(location.pathname + location.search + location.hash)}`} replace />

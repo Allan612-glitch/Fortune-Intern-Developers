@@ -107,7 +107,7 @@ class AuditInvestigationTests(unittest.TestCase):
         self.assertEqual(send.call_args.kwargs["to_emails"], ["first@example.test"])
         self.assertEqual(len(self.client.get("/api/admin/announcements?category=refund").json()), 1)
         self.assertEqual(self.client.get("/api/admin/announcements?category=payments").json(), [])
-        for account, visible in ((self.first, True), (self.second, False), (None, False)):
+        for account, visible in ((self.first, True), (self.second, False), (self.owner, False), (None, False)):
             self.actor = account
             self.assertEqual(bool(self.client.get("/api/announcements").json()), visible)
         with Session(self.engine) as session:
