@@ -20,7 +20,6 @@ import { ArrowRight, ArrowUpRight, Briefcase, ClipboardList, LayoutDashboard, Me
 import { AdminTable, TableSelection } from "../components/AdminTable";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import ApplicationHistory from "../components/ApplicationHistory";
-import { ApiError } from "../services/api";
 import { applicationStatusLabel } from "../services/applications";
 import AsyncState from "../components/AsyncState";
 import {
@@ -394,24 +393,11 @@ export default function AdminPage({ tab, onNavigate, allowedSections, programDet
       setAnalyticsRefresh(value => value + 1);
       setApplications((current) => current.map((row) => row.id === updated.id ? { ...row, ...updated } : row));
       setSelectedApplicationIds((current) => current.filter((id) => id !== updated.id));
-      setError("");
+      if (updated.status === "accepted" && !updated.documents_sent) {
+        setError("Acceptance saved. Document delivery is pending and can be retried.");
+      }
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Unable to update application status.");
-      if (status === "accepted" && requestError instanceof ApiError && requestError.status === 503) {
-        setAnalyticsRefresh(value => value + 1);
-        // The backend records the decision before attempting document delivery.
-        try {
-          const [updated] = await listAdminApplications({ q: application.id, limit: 1 });
-          if (updated?.id !== application.id) throw new Error("Application could not be refreshed.");
-          if (updated.status === "accepted") {
-            setError("The acceptance was saved. The documents could not be sent. You can retry delivery.");
-          }
-          setApplications((current) => current.map((row) => row.id === updated.id ? { ...row, ...updated } : row));
-          setSelectedApplicationIds((current) => current.filter((id) => id !== updated.id));
-        } catch {
-          setError("Unable to confirm the latest status. Refresh the queue before trying again.");
-        }
-      }
     } finally {
       setBusyKey(null);
     }

@@ -757,7 +757,6 @@ def update_application_status(application_id: str, payload: AdminApplicationStat
 	retrying_documents = (
 		requested_status == "accepted"
 		and row.status == "accepted"
-		and not row.documents_sent
 	)
 	if (
 		requested_status not in allowed_transitions.get({"applied": "submitted", "under_review": "review"}.get(row.status, row.status), set())
@@ -798,6 +797,8 @@ def update_application_status(application_id: str, payload: AdminApplicationStat
 				read=False,
 			))
 		session.commit()
+		if requested_status == "accepted":
+			session.refresh(row, with_for_update=True)
 	program_record = session.get(program, row.program_id) if row.program_id else None
 	program_name = program_record.name if program_record else "Personal internship"
 
@@ -817,7 +818,6 @@ def update_application_status(application_id: str, payload: AdminApplicationStat
 			if getattr(row, "letter_reference", None) is None:
 				row.letter_reference = reference_no
 				session.add(row)
-				session.commit()
 			letter_pdf = documents.build_application_recommendation(row, applicant, program_record, reference_no)
 			assessment_pdf = documents.build_assessment_form_pdf()
 			send_application_documents_email(
@@ -826,6 +826,7 @@ def update_application_status(application_id: str, payload: AdminApplicationStat
 				program_name=program_name,
 				letter_pdf=letter_pdf,
 				assessment_pdf=assessment_pdf,
+				delivery_id=str(row.id),
 			)
 		except (BotoCoreError, ClientError, RuntimeError, ValueError) as error:
 			logging.getLogger(__name__).exception(
@@ -836,16 +837,13 @@ def update_application_status(application_id: str, payload: AdminApplicationStat
 				object_type="application", object_id=str(row.id), result="failure", workflow_id=str(row.id),
 				parent_id=delivery_parent, retry_of_id=retry_id, context={"error_category": type(error).__name__})
 			session.commit()
-			raise HTTPException(
-				status_code=503,
-				detail="Application documents could not be sent; retry the accepted status update",
-			) from error
-		row.documents_sent = True
-		session.add(row)
-		record_audit_event(session, request, actor_id=admin.id, action="application.documents.delivery",
-			object_type="application", object_id=str(row.id), workflow_id=str(row.id),
-			parent_id=delivery_parent, retry_of_id=retry_id, changes={"documents_sent": (False, True)})
-		session.commit()
+		else:
+			row.documents_sent = True
+			session.add(row)
+			record_audit_event(session, request, actor_id=admin.id, action="application.documents.delivery",
+				object_type="application", object_id=str(row.id), workflow_id=str(row.id),
+				parent_id=delivery_parent, retry_of_id=retry_id, changes={"documents_sent": (False, True)})
+			session.commit()
 
 	return ApplicationResponse(
 		id=str(row.id), user_id=str(row.user_id), program_id=str(row.program_id) if row.program_id else None,

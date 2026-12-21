@@ -127,7 +127,9 @@ class AuditInvestigationTests(unittest.TestCase):
             patch("Backend.api.routes.admin.send_application_documents_email", side_effect=[RuntimeError("offline"), None]),
             self.assertLogs("Backend.api.routes.admin", level="ERROR"),
         ):
-            self.assertEqual(self.client.put(url, json={"status": "accepted", "reason": "placement_confirmed"}).status_code, 503)
+            pending = self.client.put(url, json={"status": "accepted", "reason": "placement_confirmed"})
+            self.assertEqual(pending.status_code, 200)
+            self.assertFalse(pending.json()["documents_sent"])
             self.assertEqual(self.client.put(url, json={"status": "accepted"}).status_code, 200)
         events = self.client.get("/api/admin/audit", params={"workflow": app_id}).json()["events"]
         retry, failure, decision = events
