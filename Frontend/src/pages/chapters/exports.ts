@@ -1,6 +1,6 @@
-// PDF and PowerPoint exports for the Campus Chapter Blueprint. Ported from the old public/chapters.js. The PDF and PPTX files are
-// built by hand (no extra npm package); only html2canvas is loaded from a CDN
-// the first time someone exports, exactly like the old page.
+// File and document export helpers. The Blueprint Download menu serves the
+// ready-made files in public/downloads; the capture and build helpers below
+// are used when those files need refreshing after page or photo changes.
 
 export type PageImage = { w: number; h: number; b: Uint8Array }
 

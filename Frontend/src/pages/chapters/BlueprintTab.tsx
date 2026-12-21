@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { flushSync } from "react-dom"
 import {
   Camera,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   Download,
   Printer,
 } from "lucide-react"
@@ -21,13 +21,6 @@ import {
   uploadSiteImage,
   type SiteImageSlot,
 } from "../../services/siteImages"
-import {
-  buildPDF,
-  buildPPTX,
-  capturePages,
-  downloadBlob,
-  ensureHtml2canvas,
-} from "./exports"
 import { getSlideDefs, type Photos, type SlideDef } from "./BlueprintSlides"
 import { darkBar } from "./styles"
 import { Modal } from "./ui"
@@ -52,8 +45,8 @@ function blobToDataUrl(blob: Blob): Promise<string> {
 }
 
 /**
- * Loads an uploaded photo into the page itself so PDF and PowerPoint exports
- * can include it. Falls back to the plain address if that is not possible.
+ * Loads an uploaded photo into the page itself so it can be captured when the
+ * ready-made downloads are refreshed. Falls back to the plain address.
  */
 async function inlinePhoto(url: string): Promise<string> {
   try {
@@ -88,6 +81,7 @@ function SlideFrame(props: { def: SlideDef; index: number; total: number; active
 }
 
 const toolBtn = "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11.5px] font-bold whitespace-nowrap disabled:cursor-wait disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+const downloadOption = "flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-bold text-primary hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
 
 export default function BlueprintTab(props: {
   active: boolean
@@ -100,10 +94,12 @@ export default function BlueprintTab(props: {
   const [savingKey, setSavingKey] = useState<PosterKey | null>(null)
   const photos = useMemo<Photos>(() => ({ ...BUILT_IN_PHOTOS, ...uploaded }), [uploaded])
   const [cur, setCur] = useState(0)
-  const [busy, setBusy] = useState(false)
+  const [downloadOpen, setDownloadOpen] = useState(false)
   const [dialog, setDialog] = useState<"insert" | null>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const touchStart = useRef<number | null>(null)
+  const downloadMenuRef = useRef<HTMLDivElement>(null)
+  const downloadButtonRef = useRef<HTMLButtonElement>(null)
 
   const slides = useMemo(() => getSlideDefs(photos), [photos])
   const total = slides.length
@@ -142,9 +138,29 @@ export default function BlueprintTab(props: {
     [total],
   )
 
+  useEffect(() => {
+    if (!downloadOpen) return
+    downloadMenuRef.current?.querySelector<HTMLElement>("[data-download-option]")?.focus()
+    const onPointerDown = (event: PointerEvent) => {
+      if (!downloadMenuRef.current?.contains(event.target as Node)) setDownloadOpen(false)
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setDownloadOpen(false)
+        downloadButtonRef.current?.focus()
+      }
+    }
+    document.addEventListener("pointerdown", onPointerDown)
+    document.addEventListener("keydown", onKeyDown)
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown)
+      document.removeEventListener("keydown", onKeyDown)
+    }
+  }, [downloadOpen])
+
   // Keyboard: arrows or space turn pages, P prints (only while this tab is open).
   useEffect(() => {
-    if (!active) return
+    if (!active || downloadOpen) return
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null
       const tag = target?.tagName ?? ""
@@ -163,41 +179,7 @@ export default function BlueprintTab(props: {
     }
     document.addEventListener("keydown", onKey)
     return () => document.removeEventListener("keydown", onKey)
-  }, [active, total])
-
-  const exportPages = async (kind: "pdf" | "pptx") => {
-    if (busy) return
-    setBusy(true)
-    toast(kind === "pdf" ? "Preparing PDF…" : "Preparing PowerPoint…")
-    try {
-      await ensureHtml2canvas()
-      const stage = stageRef.current
-      if (!stage) throw new Error("The blueprint is not ready")
-      const pages = await capturePages({
-        stage,
-        slides: Array.from(stage.querySelectorAll<HTMLElement>(".slide")),
-        current: cur,
-        show: (index) => flushSync(() => setCur(index)),
-        onProgress: (index, count) => toast(`Rendering page ${index + 1} of ${count}`),
-      })
-      if (kind === "pdf") {
-        downloadBlob(buildPDF(pages), "FIN_Campus_Blueprint_SOP.pdf")
-        toast(`PDF downloaded — ${pages.length} pages`)
-      } else {
-        downloadBlob(buildPPTX(pages), "FIN_Campus_Blueprint_SOP.pptx")
-        toast(`PowerPoint downloaded — ${pages.length} slides`)
-      }
-    } catch {
-      if (kind === "pdf") {
-        toast("Opening Print — choose Save as PDF")
-        window.setTimeout(() => window.print(), 500)
-      } else {
-        toast("PowerPoint needs the renderer once — check connection")
-      }
-    } finally {
-      setBusy(false)
-    }
-  }
+  }, [active, total, downloadOpen])
 
   const choosePhoto = (key: PosterKey, input: HTMLInputElement) => {
     const file = input.files?.[0]
@@ -259,7 +241,6 @@ export default function BlueprintTab(props: {
           {isAdmin ? (
             <button
               type="button"
-              disabled={busy}
               onClick={() => setDialog("insert")}
               className={`${toolBtn} border border-accent bg-white text-primary`}
             >
@@ -267,18 +248,64 @@ export default function BlueprintTab(props: {
               Insert Photo
             </button>
           ) : null}
-          <button type="button" disabled={busy} onClick={() => void exportPages("pdf")} className={`${toolBtn} bg-accent text-primary`}>
-            <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            PDF
-          </button>
-          <button type="button" disabled={busy} onClick={() => void exportPages("pptx")} className={`${toolBtn} bg-accent text-primary`}>
-            <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            PPTX
-          </button>
-          <button type="button" disabled={busy} onClick={() => window.print()} className={`${toolBtn} bg-white text-primary`}>
-            <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-            Print
-          </button>
+          <div ref={downloadMenuRef} className="relative">
+            <button
+              ref={downloadButtonRef}
+              type="button"
+              aria-expanded={downloadOpen}
+              aria-controls="blueprint-download-options"
+              onClick={() => setDownloadOpen((open) => !open)}
+              className={`${toolBtn} bg-accent text-primary hover:bg-amber-300`}
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              Download
+              <ChevronDown className={`h-3.5 w-3.5 transition-transform ${downloadOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+            </button>
+            {downloadOpen ? (
+              <div
+                id="blueprint-download-options"
+                aria-label="Download options"
+                className="absolute left-0 top-full z-50 mt-2 w-44 rounded-xl border border-border bg-white p-1.5 shadow-xl sm:left-auto sm:right-0"
+              >
+                <a
+                  href="/downloads/FIN_Campus_Blueprint_SOP.pdf"
+                  download="FIN_Campus_Blueprint_SOP.pdf"
+                  data-download-option
+                  onClick={() => {
+                    setDownloadOpen(false)
+                    toast(`PDF download started — ${total} pages`)
+                  }}
+                  className={downloadOption}
+                >
+                  PDF
+                </a>
+                <a
+                  href="/downloads/FIN_Campus_Blueprint_SOP.pptx"
+                  download="FIN_Campus_Blueprint_SOP.pptx"
+                  data-download-option
+                  onClick={() => {
+                    setDownloadOpen(false)
+                    toast(`PowerPoint download started — ${total} slides`)
+                  }}
+                  className={downloadOption}
+                >
+                  PPTX
+                </a>
+                <button
+                  type="button"
+                  data-download-option
+                  onClick={() => {
+                    setDownloadOpen(false)
+                    window.print()
+                  }}
+                  className={downloadOption}
+                >
+                  <Printer className="h-4 w-4" aria-hidden="true" />
+                  Print
+                </button>
+              </div>
+            ) : null}
+          </div>
         </span>
       </div>
 
@@ -317,7 +344,7 @@ export default function BlueprintTab(props: {
       {dialog === "insert" && isAdmin ? (
         <Modal
           title="Insert Real Photos"
-          description="Replace any picture with your own photo. It is saved for every visitor and included in PDF and PPTX exports."
+          description="Replace any picture with your own photo. It is saved for every visitor. The ready-made downloads are refreshed separately when Blueprint pages or photos change."
           onClose={() => setDialog(null)}
         >
           <div>
