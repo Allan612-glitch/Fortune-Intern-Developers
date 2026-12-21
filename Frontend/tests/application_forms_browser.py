@@ -36,6 +36,9 @@ async def main():
                     for mode in ['portal=internship', 'portal=internship&program=test-program', 'dialog', 'dialog&program=test-program']:
                         await page.goto(BASE+'?'+mode, wait_until='domcontentloaded')
                         await page.evaluate('(t)=>document.documentElement.dataset.theme=t', theme)
+                        index_field = page.get_by_label('Index Number *')
+                        await expect(index_field).to_have_attribute('type', 'text')
+                        assert await index_field.get_attribute('inputmode') in (None, 'text')
                         choice = page.get_by_role('combobox', name='Proposed organizations (optional)')
                         await expect(choice).to_be_visible()
                         await expect(choice).to_have_value('')
@@ -53,10 +56,11 @@ async def main():
                             await page.get_by_role('button', name='Close internship application').click()
                             await page.get_by_role('button', name='Open and Apply', exact=True).click()
                             await expect(choice).to_be_visible()
-                    for company in ['MTN Ghana', '']:
+                    for company, index_number in [('MTN Ghana', 'AB/2026-004 2'), ('', '0012345')]:
                         await page.goto(BASE+'?portal=internship', wait_until='domcontentloaded')
-                        for label, value in [('First Name *','Test'),('Last Name *','Applicant'),('Phone Number *','0541234567'),('Program / Course of Study *','Computing'),('Index Number *','1234567'),('Company / Organization Name *','MTN Ghana'),('Company Address *','Accra')]:
+                        for label, value in [('First Name *','Test'),('Last Name *','Applicant'),('Phone Number *','0541234567'),('Program / Course of Study *','Computing'),('Index Number *',index_number),('Company / Organization Name *','MTN Ghana'),('Company Address *','Accra')]:
                             await page.get_by_label(label).fill(value)
+                        await expect(page.get_by_label('Index Number *')).to_have_value(index_number)
                         await page.locator('input[type=date]').fill('2016-01-01')
                         await page.get_by_label('Male', exact=True).check()
                         await page.get_by_label('Institution Name *').select_option(label='University of Ghana')
@@ -66,6 +70,7 @@ async def main():
                         await page.get_by_role('button', name='Submit application', exact=False).click()
                         await expect(page.get_by_role('heading', name='Application Submitted Successfully')).to_be_visible()
                         assert 'name="suggested_company"\r\n\r\n'+company+'\r\n' in submissions[-1], 'selected company not submitted'
+                        assert f'name="student_index_number"\r\n\r\n{index_number}\r\n' in submissions[-1], 'index number changed during submission'
                         assert 'name="personal_internship"' in submissions[-1], 'personal application changed'
                         await expect(page.get_by_text('Application status: Under Review', exact=True)).to_be_visible()
                     await page.goto(BASE+'?portal=work-study', wait_until='domcontentloaded')

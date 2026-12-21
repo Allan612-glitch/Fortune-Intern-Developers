@@ -276,8 +276,6 @@ export default function ApplyFormModal({
       return "Enter a valid Ghanaian phone number using 10 digits.";
     if (!/^\S+@\S+\.\S+$/.test(form.email))
       return "Please enter a valid email address.";
-    if (!/^\d{7,8}$/.test(form.indexNumber.trim()))
-      return "Enter a valid 7- or 8-digit index number.";
     if (inline && !consent)
       return "Please confirm your consent before submitting.";
     return "";
@@ -576,9 +574,8 @@ export default function ApplyFormModal({
               label="Index Number *"
               instruction="Enter your official student ID or registration index number."
               value={form.indexNumber}
-              onChange={(value) => set("indexNumber", value.replace(/\s/g, ""))}
-              placeholder="1234567"
-              inputMode="numeric"
+              onChange={(value) => set("indexNumber", value)}
+              placeholder="e.g., AB/2026-0042"
             />
           </Section>
           <Section title="Company / Placement Information">
@@ -716,7 +713,6 @@ function Field({
   onChange,
   placeholder,
   type = "text",
-  inputMode,
   readOnly,
   list,
 }: {
@@ -726,7 +722,6 @@ function Field({
   onChange: (value: string) => void;
   placeholder?: string;
   type?: string;
-  inputMode?: "numeric";
   readOnly?: boolean;
   list?: string;
 }) {
@@ -743,7 +738,6 @@ function Field({
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
         type={type}
-        inputMode={inputMode}
         readOnly={readOnly}
         list={list}
         className="mt-2 w-full min-w-0 max-w-full px-3 py-2.5 rounded-xl border border-border bg-muted/30 text-sm focus:outline-none focus:ring-2"
