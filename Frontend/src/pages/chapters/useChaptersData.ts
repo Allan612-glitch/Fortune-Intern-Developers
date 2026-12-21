@@ -95,7 +95,8 @@ export function useChaptersData(isAdmin: boolean, toast: ToastFn) {
           if (!Array.isArray(saved.chapters) || !Array.isArray(saved.executives)) {
             throw new Error("The server returned an invalid chapter directory.")
           }
-          apply(restrictToDocument({ chapters: saved.chapters, executives: saved.executives }))
+          const records = { chapters: saved.chapters, executives: saved.executives }
+          apply(isAdmin ? records : restrictToDocument(records))
           setLoadState("ready")
           return
         }
