@@ -192,6 +192,7 @@ class ChapterExecutiveRecord(BaseModel):
 
 
 class ChapterDirectoryUpdate(BaseModel):
+    expected_version: str | None = Field(default=None, max_length=40)
     chapters: list[ChapterRecord] = Field(min_length=1, max_length=100)
     executives: list[ChapterExecutiveRecord] = Field(max_length=1500)
 

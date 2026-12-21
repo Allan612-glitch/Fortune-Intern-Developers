@@ -51,7 +51,7 @@ class TestDirectoryPrivacy(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["executives"][0]["email"], "private@example.test")
         self.assertEqual(response.json()["executives"][0]["phone"], "0123456789")
-        response = self.client.put("/api/chapters", json={**self.payload, "executives": []})
+        response = self.client.put("/api/chapters", json={**self.payload, "executives": [], "expected_version": response.json()["updated_at"]})
         self.assertEqual(response.status_code, 200, response.text)
         self.assertEqual(response.json()["executives"], [])
         self.assertEqual(len(response.json()["chapters"]), 1)
@@ -60,3 +60,12 @@ class TestDirectoryPrivacy(unittest.TestCase):
     def test_unauthenticated_admin_endpoint_is_denied(self):
         self.app.dependency_overrides.pop(get_current_user)
         self.assertEqual(self.client.get("/api/chapters/admin").status_code, 401)
+
+    def test_rejects_stale_chapter_replacement(self):
+        self.account.is_admin = True
+        current = self.client.get("/api/chapters/admin").json()
+        first = self.client.put("/api/chapters", json={**self.payload, "executives": [], "expected_version": current["updated_at"]})
+        self.assertEqual(first.status_code, 200, first.text)
+        stale = self.client.put("/api/chapters", json={**self.payload, "expected_version": current["updated_at"]})
+        self.assertEqual(stale.status_code, 409, stale.text)
+        self.assertEqual(self.client.get("/api/chapters/admin").json()["executives"], [])

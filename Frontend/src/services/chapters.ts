@@ -39,7 +39,7 @@ export type Founder = {
 export type ChapterDirectory = {
   chapters: Chapter[]
   executives: Executive[]
-  updated_at?: string
+  updated_at: string
 }
 
 export type ApplicationStatus =
@@ -68,10 +68,10 @@ export function getChapterDirectory(isAdmin = false) {
 export function saveChapterDirectory(directory: {
   chapters: Chapter[]
   executives: Executive[]
-}) {
+}, expectedVersion: string | null) {
   return apiRequest<ChapterDirectory>("/api/chapters", {
     method: "PUT",
-    body: JSON.stringify(directory),
+    body: JSON.stringify({ ...directory, expected_version: expectedVersion }),
   })
 }
 
