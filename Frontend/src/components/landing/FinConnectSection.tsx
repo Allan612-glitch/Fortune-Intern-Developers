@@ -939,9 +939,6 @@ function FinCarousel({
                       "linear-gradient(180deg, rgba(26,58,92,0.6), rgba(13,36,64,0.85))",
                   }}
                 >
-                  <span className="self-start rounded-full bg-accent px-3 py-1.5 text-xs font-bold uppercase tracking-[0.08em] text-accent-foreground">
-                    {doorway.title}
-                  </span>
                   <h3 className="text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl">
                     {doorway.title}
                   </h3>
