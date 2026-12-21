@@ -50,32 +50,31 @@ const closingTone = (program: Program) => {
   return " is-ok";
 };
 
-// Colour and icon for each program pad, picked from its category so the same
-// category always gets the same look. Unknown categories fall back to a stable hash.
-const padColours = ["blue", "green", "navy", "gold", "wine", "orange"] as const;
+// FIN has two program types: internships are blue and Work and Study is green.
+// Subject categories still choose the icon, but never introduce another pad colour.
 const workStudyPattern = /work\s*(and|&|-)?\s*study|study\s*(and|&|-)?\s*work/;
-const padThemes: { test: RegExp; colour: typeof padColours[number]; icon: LucideIcon }[] = [
-  { test: workStudyPattern, colour: "green", icon: BookOpen },
-  { test: /^internships?$/, colour: "blue", icon: Briefcase },
-  { test: /tech|software|engineer|\bit\b|computer|develop/, colour: "blue", icon: Code },
-  { test: /data|analytic|intelligence|research/, colour: "navy", icon: BarChart3 },
-  { test: /financ|bank|account|insur/, colour: "gold", icon: Landmark },
-  { test: /telecom|network/, colour: "wine", icon: RadioTower },
-  { test: /market|media|communic|brand|design/, colour: "orange", icon: PenTool },
-  { test: /health|medic|pharm|nurs/, colour: "wine", icon: HeartPulse },
-  { test: /educat|teach|tutor/, colour: "green", icon: GraduationCap },
-  { test: /human|hr\b|people|admin/, colour: "navy", icon: Users },
-  { test: /sales|retail|business/, colour: "orange", icon: Megaphone },
+const padIcons: { test: RegExp; icon: LucideIcon }[] = [
+  { test: workStudyPattern, icon: BookOpen },
+  { test: /^internships?$/, icon: Briefcase },
+  { test: /tech|software|engineer|\bit\b|computer|develop/, icon: Code },
+  { test: /data|analytic|intelligence|research/, icon: BarChart3 },
+  { test: /financ|bank|account|insur/, icon: Landmark },
+  { test: /telecom|network/, icon: RadioTower },
+  { test: /market|media|communic|brand|design/, icon: PenTool },
+  { test: /health|medic|pharm|nurs/, icon: HeartPulse },
+  { test: /educat|teach|tutor/, icon: GraduationCap },
+  { test: /human|hr\b|people|admin/, icon: Users },
+  { test: /sales|retail|business/, icon: Megaphone },
 ];
 // Programs tab split: "Study and Work" / "Work and Study" categories go to the Work and Study tab, everything else to Internships.
 const isWorkStudyTab = (program: Program) => isWorkStudyProgram(program) || workStudyPattern.test((program.category || "").toLowerCase());
-const padTheme = (program: Program) => {
+export const padTheme = (program: Program) => {
   const category = (program.category || "").toLowerCase();
-  const match = padThemes.find(theme => theme.test.test(category));
-  if (match) return { colour: match.colour, Icon: match.icon };
-  let hash = 0;
-  for (const letter of category) hash = (hash * 31 + letter.charCodeAt(0)) >>> 0;
-  return { colour: padColours[hash % padColours.length], Icon: Briefcase };
+  const match = padIcons.find(theme => theme.test.test(category));
+  return {
+    colour: isWorkStudyTab(program) ? "green" : "blue",
+    Icon: match?.icon ?? Briefcase,
+  };
 };
 
 async function listAllOpenPrograms() {
