@@ -304,6 +304,7 @@ export default function ApplyFormModal({
       const payment = paymentReference ? await apiRequest<{ id: string; test_mode: boolean }>("/api/finance/verify", {
         method: "POST", body: JSON.stringify({ reference: paymentReference }),
       }) : null;
+      if (payment) payload.append("payment_id", payment.id);
       const result = await submitApplication(payload);
       localStorage.removeItem(paymentKey);
       setReceiptId(payment?.id || "");

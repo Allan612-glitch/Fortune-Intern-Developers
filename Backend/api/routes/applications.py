@@ -14,6 +14,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, or_, select
 
 from Backend.api.deps import get_current_user
+from Backend.api.routes.finance import APPLICATION_AMOUNT
+from Backend.core.config import settings
 from Backend.core import age, documents, storage
 from Backend.core.audit import record_audit_event
 from Backend.core.certificates import (
@@ -24,6 +26,7 @@ from Backend.core.mailer import send_application_received_email
 from Backend.core.rate_limit import enforce_rate_limit
 from Backend.core.uploads import read_validated_document
 from Backend.database import get_session
+from Database.admin_records import FinanceRecord
 from Database.models import (
     application,
     application_status_history,
@@ -300,7 +303,25 @@ def _save_application(
     account: user,
     prepared: _PreparedApplication,
     resume_document: tuple[bytes, str, str] | None,
+    payment_id: UUID | None = None,
 ) -> tuple[ApplicationResponse, _ApplicationReceipt]:
+    payment = None
+    if settings.application_checkout_required and payment_id is None:
+        raise HTTPException(402, "A verified application payment is required")
+    if payment_id is not None:
+        payment = session.exec(select(FinanceRecord).where(
+            FinanceRecord.id == payment_id,
+            FinanceRecord.account_id == account.id,
+            FinanceRecord.kind == "payment",
+            FinanceRecord.amount_minor == APPLICATION_AMOUNT,
+        ).with_for_update()).first()
+        if payment is None:
+            raise HTTPException(422, "The verified receipt could not be found for this application")
+        if payment.test_mode and settings.environment == "production":
+            raise HTTPException(422, "A test receipt cannot fund a production application")
+        if payment.application_id is not None:
+            raise HTTPException(409, "This receipt has already been used for an application")
+
     fields = prepared.fields
     resume_filename = None
     resume_path = None
@@ -348,6 +369,9 @@ def _save_application(
         else:
             session.delete(saved)
     session.add(new_application)
+    if payment is not None:
+        payment.application_id = new_application.id
+        session.add(payment)
     session.add(
         notification(
             user_id=account.id,
@@ -772,8 +796,10 @@ async def create_application(
             personal_internship=str(form.get("personal_internship") or "").lower() == "true",
         )
         resume = form.get("resume")
+        payment_id = form.get("payment_id")
     else:
         payload = await request.json()
+        payment_id = payload.get("payment_id")
         fields = _ApplicationFields(
             program_id=str(payload.get("program_id") or ""),
             program_name=str(payload.get("program_name") or ""),
@@ -790,6 +816,11 @@ async def create_application(
             date_of_birth=str(payload.get("date_of_birth") or ""),
             personal_internship=payload.get("personal_internship") is True,
         )
+
+    try:
+        payment_id = UUID(str(payment_id)) if payment_id is not None else None
+    except ValueError:
+        raise HTTPException(422, "Invalid payment receipt") from None
 
     prepared = await run_in_threadpool(
         _prepare_application,
@@ -811,6 +842,7 @@ async def create_application(
         account,
         prepared,
         resume_document,
+        payment_id,
     )
     background_tasks.add_task(
         send_application_received_email,

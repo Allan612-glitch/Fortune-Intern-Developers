@@ -26,6 +26,7 @@ class FinanceRecord(SQLModel, table=True):
     amount_minor: int
     record_date: date
     reference: str | None = Field(default=None, sa_column=Column(String(100), unique=True))
+    application_id: UUID | None = Field(default=None, unique=True)
     test_mode: bool = False
     line_items: list[dict] | None = Field(default=None, sa_column=Column(JSON, nullable=True))
     due_date: date | None = None

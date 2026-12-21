@@ -245,7 +245,10 @@ class audit_event(SQLModel, table=True):
     retry_of_id: UUID | None = Field(default=None)
     reversal_of_id: UUID | None = Field(default=None)
     details: dict | None = Field(default=None, sa_column=Column(JSON))
-    __table_args__ = (Index("ix_audit_entity", "object_type", "object_id", "created_at"),)
+    __table_args__ = (
+        Index("ix_audit_entity", "object_type", "object_id", "created_at"),
+        Index("ix_audit_time_id", "created_at", "id"),
+    )
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), sa_column=Column("created_at", DateTime(timezone=True), nullable=False, index=True))
 
 class consent_log(SQLModel, table=True):

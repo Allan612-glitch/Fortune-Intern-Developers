@@ -32,8 +32,12 @@ import {
   type NotificationItem,
 } from "../services/platform";
 
+import StaffSessionPage from "./StaffSessionPage";
+import { setStaffSession } from "../services/api";
+
 const ChaptersPage = lazy(() => import("./ChaptersPage"));
 const AIChatWidget = lazy(() => import("../components/AIChatWidget"));
+
 
 interface MainAppProps {
   user: AppUser;
@@ -97,6 +101,7 @@ export default function MainApp({
     ? resourceSegment : undefined;
   const activeAdminSection = allowedAdminNavigation.find((item) => item.id === adminSegment) ?? allowedAdminNavigation[0];
   const adminSection = activeAdminSection?.id ?? "overview";
+  const [staffExpires, setStaffExpires] = useState(0);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notifCount, setNotifCount] = useState(0);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -178,6 +183,27 @@ export default function MainApp({
 
   const isAudit = adminSection === "audit";
   const isOperations = adminSection === "operations";
+  useEffect(() => {
+    const lock = () => { setStaffSession(""); setStaffExpires(0); };
+    if (!isAdminWorkspace && staffExpires) lock();
+    window.addEventListener("auth:staff-session-expired", lock);
+    const timeout = staffExpires ? window.setTimeout(lock, Math.max(0, staffExpires - Date.now())) : undefined;
+    return () => {
+      window.removeEventListener("auth:staff-session-expired", lock);
+      window.clearTimeout(timeout);
+    };
+  }, [isAdminWorkspace, staffExpires]);
+
+  if (isAdminWorkspace && !staffExpires) {
+    return <StaffSessionPage
+      onUnlock={(token, seconds) => {
+        setStaffSession(token);
+        setStaffExpires(Date.now() + seconds * 1000);
+      }}
+      onCancel={() => goTo("dashboard")}
+    />;
+  }
+
   const canInvestigate = user.isAdmin;
   const directorySections = allowedAdminNavigation.map(item => item.id)
     .filter((id): id is AdminSection => id !== "chapters" && id !== "audit" && id !== "operations" && id !== "finance" && id !== "support" && id !== "placements");

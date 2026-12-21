@@ -7,6 +7,14 @@ import { studentField, studentLink } from "./StudentPortalUI";
 
 const pageSize = 25;
 
+function latestEligibleBirthday() {
+  const date = new Date();
+  const month = date.getUTCMonth();
+  date.setUTCFullYear(date.getUTCFullYear() - 16);
+  if (date.getUTCMonth() !== month) date.setUTCDate(0);
+  return date.toISOString().slice(0, 10);
+}
+
 export default function WorkStudyRegistration({ user, submitPrice }: { user: AppUser; submitPrice?: string }) {
   const [page, setPage] = useState(0);
   const [revision, setRevision] = useState(0);
@@ -78,7 +86,7 @@ export default function WorkStudyRegistration({ user, submitPrice }: { user: App
         <label className="grid min-w-0 gap-1 font-semibold">Full name <input className={studentField} name="applicant_name" autoComplete="name" defaultValue={user.name} maxLength={200} required /></label>
         <label className="grid min-w-0 gap-1 font-semibold">Account email <input className={studentField} value={user.email} readOnly /></label>
         <label className="grid min-w-0 gap-1 font-semibold">Phone number <input className={studentField} name="phone" type="tel" autoComplete="tel" maxLength={40} required /></label>
-        <label className="grid min-w-0 gap-1 font-semibold">Date of birth <input className={studentField} name="date_of_birth" type="date" max={new Date().toISOString().slice(0, 10)} required /></label>
+        <label className="grid min-w-0 gap-1 font-semibold">Date of birth <input className={studentField} name="date_of_birth" type="date" max={latestEligibleBirthday()} required /></label>
       </div>
       <p className="text-xs text-muted-foreground">Applicants must be at least 16. Applicants under 18 need guardian or institution approval.</p>
       <h3 className="font-semibold">Institution and availability</h3>

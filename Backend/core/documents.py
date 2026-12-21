@@ -167,6 +167,7 @@ def build_assessment_form_pdf() -> bytes:
         buffer, pagesize=A4,
         topMargin=18 * mm, bottomMargin=14 * mm, leftMargin=16 * mm, rightMargin=16 * mm,
         title="FIN Internship Assessment Form",
+        invariant=1,
     )
     story: list = []
     _header(story, "Internship / Attachment Assessment Form")
@@ -358,6 +359,7 @@ def build_recommendation_letter_pdf(
     doc = BaseDocTemplate(
         buffer, pagesize=A4,
         title="FIN Internship Recommendation Letter",
+        invariant=1,
     )
     page_w, page_h = A4
     frame = Frame(

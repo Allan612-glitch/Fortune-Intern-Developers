@@ -972,16 +972,16 @@ class TestAcceptedApplicationDocuments(unittest.TestCase):
             ),
             self.assertLogs("Backend.api.routes.admin", level="ERROR"),
         ):
-            with self.assertRaises(HTTPException) as raised:
-                update_application_status(
-                    str(application_id),
-                    AdminApplicationStatusRequest(status="Accepted"),
-                    request,
-                    admin,
-                    session,
-                )
+            pending = update_application_status(
+                str(application_id),
+                AdminApplicationStatusRequest(status="Accepted"),
+                request,
+                admin,
+                session,
+            )
 
-        self.assertEqual(raised.exception.status_code, 503)
+        self.assertEqual(pending.status, "accepted")
+        self.assertFalse(pending.documents_sent)
         self.assertEqual(row.status, "accepted")
         self.assertFalse(row.documents_sent)
         self.assertEqual(session.commit.call_count, 2)
@@ -1009,6 +1009,7 @@ class TestAcceptedApplicationDocuments(unittest.TestCase):
         self.assertTrue(row.documents_sent)
         self.assertEqual(session.commit.call_count, 3)
         send_documents.assert_called_once()
+        self.assertEqual(send_documents.call_args.kwargs["delivery_id"], str(application_id))
 
 
 class TestTurnstileVerification(unittest.TestCase):
@@ -1100,12 +1101,13 @@ class TestApplicationProgramSelection(unittest.TestCase):
             order.append("prepare")
             return object()
 
-        def save_application(session, request, saved_account, prepared, resume):
+        def save_application(session, request, saved_account, prepared, resume, payment_id):
             self.assertIsNotNone(session)
             self.assertIsNotNone(request)
             self.assertIs(saved_account, account)
             self.assertIsNotNone(prepared)
             self.assertIsNone(resume)
+            self.assertIsNone(payment_id)
             worker_threads.append(threading.get_ident())
             order.append("save")
             return response, receipt

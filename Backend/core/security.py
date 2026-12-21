@@ -50,6 +50,27 @@ def create_access_token(user_id: UUID, token_version: int = 0) -> str:
     return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
 
 
+STAFF_SESSION_SECONDS = 15 * 60
+
+
+def create_staff_session(user_id: UUID, token_version: int) -> str:
+    return jwt.encode(
+        {"sub": str(user_id), "ver": token_version, "type": "staff",
+         "exp": datetime.now(timezone.utc) + timedelta(seconds=STAFF_SESSION_SECONDS)},
+        settings.jwt_secret,
+        algorithm=settings.jwt_algorithm,
+    )
+
+
+def verify_staff_session(token: str, user_id: UUID, token_version: int) -> bool:
+    try:
+        claims = jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm],
+                            options={"require": ["exp", "sub", "ver", "type"]})
+    except jwt.InvalidTokenError:
+        return False
+    return claims["type"] == "staff" and claims["sub"] == str(user_id) and claims["ver"] == token_version
+
+
 def create_refresh_token(
     user_id: UUID,
     token_version: int = 0,

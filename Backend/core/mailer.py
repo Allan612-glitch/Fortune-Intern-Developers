@@ -173,6 +173,7 @@ def send_application_documents_email(
     program_name: str,
     letter_pdf: bytes,
     assessment_pdf: bytes,
+    delivery_id: str,
 ) -> None:
     if not all((settings.resend_api_key, settings.resend_from_email)):
         raise RuntimeError(
@@ -205,7 +206,7 @@ def send_application_documents_email(
                     "content_type": "application/pdf",
                 },
             ],
-        })
+        }, {"idempotency_key": f"application-documents/{delivery_id}"})
     except Exception as error:
         logger.exception("Failed to send application documents email to %s", to_email)
         raise RuntimeError("Unable to send application documents email") from error

@@ -1,11 +1,11 @@
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, Query, Request, status
+from fastapi import APIRouter, HTTPException, Depends, Query, Request, status
 from sqlmodel import Session, select
 
 from Backend.api.deps import get_current_user, workspace_applications
 from Backend.api.routes.applications import _validated_date_of_birth
-from Backend.core.age import requires_minor_review
+from Backend.core.age import age_on, requires_minor_review
 from Backend.core.audit import record_audit_event
 from Backend.core.rate_limit import enforce_rate_limit
 from Backend.database import get_session
@@ -41,8 +41,10 @@ def create_registration(
 ):
     enforce_rate_limit(session, request, "work-study-create", str(account.id),
                        ip_limit=500, identity_limit=10, window_seconds=60, identity_window_seconds=3600)
-    birth_date = _validated_date_of_birth(payload.date_of_birth)
     now = datetime.now(timezone.utc)
+    birth_date = _validated_date_of_birth(payload.date_of_birth, today=now.date())
+    if age_on(birth_date, now.date()) < 16:
+        raise HTTPException(422, "Work and Study applicants must be at least 16.")
     row = work_study_registration(
         user_id=account.id, applicant_name=payload.applicant_name, email=account.email,
         date_of_birth=birth_date, phone=payload.phone, institution=payload.institution,

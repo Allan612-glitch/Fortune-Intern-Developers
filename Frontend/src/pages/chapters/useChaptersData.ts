@@ -1,3 +1,4 @@
+import { ApiError } from "../../services/api"
 import { useCallback, useEffect, useRef, useState } from "react"
 import {
   deleteFounderRecord,
@@ -37,6 +38,8 @@ export function useChaptersData(isAdmin: boolean, toast: ToastFn) {
   const [founderApi, setFounderApi] = useState(false)
 
   const latest = useRef<Directory>(directory)
+  const version = useRef<string | null>(null)
+  const conflicted = useRef(false)
   const saveTimer = useRef<number | undefined>(undefined)
   const queue = useRef<Promise<unknown>>(Promise.resolve())
   const savePending = useRef(false)
@@ -45,15 +48,18 @@ export function useChaptersData(isAdmin: boolean, toast: ToastFn) {
     savePending.current = false
     queue.current = queue.current
       .catch(() => undefined)
-      .then(() => saveChapterDirectory(latest.current))
-      .then((saved) => {
+      .then(async () => {
+        if (conflicted.current) return
+        const saved = await saveChapterDirectory(latest.current, version.current)
         if (!saved || !Array.isArray(saved.chapters) || !Array.isArray(saved.executives)) {
           throw new Error("The server did not return the saved chapter directory.")
         }
+        version.current = saved.updated_at
         setLoadState("ready")
         toast("Chapter directory saved.")
       })
       .catch((error: unknown) => {
+        if (error instanceof ApiError && error.status === 409) conflicted.current = true
         toast(`Chapter directory sync failed: ${errorText(error)}`)
       })
   }, [toast])
@@ -62,6 +68,10 @@ export function useChaptersData(isAdmin: boolean, toast: ToastFn) {
   const updateDirectory = useCallback(
     (change: (current: Directory) => Directory) => {
       if (!isAdmin) return
+      if (!version.current || conflicted.current) {
+        toast("Reload the chapter directory before saving.")
+        return
+      }
       const next = change(latest.current)
       latest.current = next
       setDirectory(next)
@@ -69,7 +79,7 @@ export function useChaptersData(isAdmin: boolean, toast: ToastFn) {
       window.clearTimeout(saveTimer.current)
       saveTimer.current = window.setTimeout(syncDirectory, 350)
     },
-    [isAdmin, syncDirectory],
+    [isAdmin, syncDirectory, toast],
   )
 
   // If the person leaves the page with a save still waiting, send it now.
@@ -95,16 +105,20 @@ export function useChaptersData(isAdmin: boolean, toast: ToastFn) {
           if (!Array.isArray(saved.chapters) || !Array.isArray(saved.executives)) {
             throw new Error("The server returned an invalid chapter directory.")
           }
-          apply(restrictToDocument({ chapters: saved.chapters, executives: saved.executives }))
+          version.current = saved.updated_at
+          const records = { chapters: saved.chapters, executives: saved.executives }
+          apply(isAdmin ? records : restrictToDocument(records))
           setLoadState("ready")
           return
         }
         if (isAdmin) {
           // First time an administrator opens the page: publish the starting set.
           const seed = { chapters: CHAPTERS.slice(), executives: buildSeats() }
-          apply(seed)
+          const created = await saveChapterDirectory(seed, null)
+          if (!active) return
+          version.current = created.updated_at
+          apply(created)
           setLoadState("ready")
-          await saveChapterDirectory(seed)
           return
         }
         setLoadState("empty")

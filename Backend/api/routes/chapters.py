@@ -1,6 +1,7 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session
 
@@ -45,25 +46,30 @@ def save_chapter_directory(
     _: user = Depends(get_current_admin),
 ):
     directory = session.get(chapter_directory, "default")
-    if directory is None:
-        directory = chapter_directory(
-            id="default",
-            chapters=[chapter.model_dump() for chapter in payload.chapters],
-            executives=[executive.model_dump() for executive in payload.executives],
-        )
-    else:
-        directory.chapters = [chapter.model_dump() for chapter in payload.chapters]
-        directory.executives = [executive.model_dump() for executive in payload.executives]
-        directory.updated_at = datetime.now(timezone.utc)
+    conflict = HTTPException(409, "The chapter directory changed. Reload it before saving.")
+    if payload.expected_version != (directory.updated_at.isoformat() if directory else None):
+        raise conflict
 
-    session.add(directory)
+    chapters = [chapter.model_dump() for chapter in payload.chapters]
+    executives = [executive.model_dump() for executive in payload.executives]
+    if directory is None:
+        directory = chapter_directory(id="default", chapters=chapters, executives=executives)
+        session.add(directory)
+    else:
+        previous = directory.updated_at
+        utc_previous = previous if previous.tzinfo else previous.replace(tzinfo=timezone.utc)
+        updated_at = max(datetime.now(timezone.utc), utc_previous + timedelta(microseconds=1))
+        changed = session.execute(
+            update(chapter_directory)
+            .where(chapter_directory.id == "default", chapter_directory.updated_at == previous)
+            .values(chapters=chapters, executives=executives, updated_at=updated_at)
+        )
+        if changed.rowcount != 1:
+            raise conflict
     try:
         session.commit()
     except IntegrityError as error:
         session.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="The chapter directory changed concurrently. Reload and try again.",
-        ) from error
+        raise conflict from error
     session.refresh(directory)
     return _response(directory, include_contacts=True)
