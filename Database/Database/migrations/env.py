@@ -25,15 +25,9 @@ database_url = os.getenv("DATABASE_URL")
 if database_url:
     config.set_main_option("sqlalchemy.url", database_url)
 
-# add your model's MetaData object here
-# for 'autogenerate' support
-# from myapp import mymodel
-# target_metadata = mymodel.Base.metadata
+from sqlalchemy import text
 from sqlmodel import SQLModel
-try:
-    from Database import models
-except ImportError:
-    import models
+from Database import models, student_opportunity  # noqa: F401 - register models for autogeneration
 
 target_metadata = SQLModel.metadata
 
@@ -81,6 +75,16 @@ def run_migrations_online() -> None:
     )
 
     with connectable.connect() as connection:
+        if connection.dialect.name == "postgresql":
+            # PostgreSQL reflects the ANSI TRIM spelling. Keep these existing
+            # expression indexes stable when Alembic compares their SQL.
+            for index in target_metadata.tables["applications"].indexes:
+                if index.name in {
+                    "uq_applications_active_personal_applicant",
+                    "uq_applications_active_personal_index",
+                    "uq_applications_active_personal_without_identity",
+                }:
+                    index.expressions[1] = text("lower(TRIM(BOTH FROM host_company_name))")
         context.configure(
             connection=connection, target_metadata=target_metadata
         )
