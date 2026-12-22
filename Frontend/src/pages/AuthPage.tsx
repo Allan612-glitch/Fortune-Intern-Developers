@@ -1,4 +1,3 @@
-import ThemeToggle from "../components/ThemeToggle";
 import { useState, useRef, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { useGoogleLogin } from "@react-oauth/google";
@@ -359,7 +358,6 @@ export default function AuthPage({
 
   return (
     <div className="auth-scene min-h-screen bg-surface flex items-center justify-center">
-      <ThemeToggle showLabel className="absolute right-4 top-4 z-40 px-3" />
       {onBack && (
         <button
           onClick={onBack}

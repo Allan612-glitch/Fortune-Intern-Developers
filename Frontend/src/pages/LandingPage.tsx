@@ -1,4 +1,3 @@
-import ThemeToggle from "../components/ThemeToggle";
 import {
   memo,
   useCallback,
@@ -512,7 +511,6 @@ export default function LandingPage({
           >
             <Icon name={mobileMenu ? "close" : "menu"} className="w-5 h-5" />
           </button>
-          <ThemeToggle className="ml-2 sm:ml-4" />
         </div>
 
         {mobileMenu && (

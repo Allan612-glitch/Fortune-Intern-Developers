@@ -424,7 +424,7 @@ export const partnerCampusPartnerships = [
 
 export const partnerHowItWorks = [
   "FIN scouts and matches verified students to your roles each vacation cycle",
-  "Official endorsement emails validate every candidate credentials",
+  "Students share their admin-approved internship letters with employers, who can verify them using the QR code or reference",
   "Supervisors return the FIN Assessment Form and performance is tracked",
   "Partners gain priority access to FIN Career Summit recruitment drives",
 ]
@@ -644,12 +644,12 @@ export const modules: FinModule[] = [
     outcomes: [
       "Produce a KNUST format CV and a tailored cover letter of under two hundred fifty words.",
       "Interview with structured evidence: verb, task, tool and result in every answer.",
-      "Manage the FIN document chain correctly: letter after verified application, assessment from your supervisor, certificate on positive recommendation.",
+      "Manage the FIN document chain correctly: internship letter after payment and admin approval, signed and stamped assessment from your supervisor, and certificate after FIN reviews the assessment and approves it.",
     ],
     lessons: [
       "LinkedIn Learning: job search strategies and resume writing paths.",
       "Google Career Certificates: portfolio and interview preparation guidance.",
-      "FIN SOP Pillar II walkthrough: application, internship letter, submission to HR and the corporate endorsement email.",
+      "FIN SOP Pillar II walkthrough: application, admin-approved internship letter, submission to HR and letter verification using the QR code or reference.",
     ],
     lab: "Attend a CV clinic and one mock interview with a score sheet, then assemble your full document pack including the internship letter, assessment form and certificate chain.",
     assignment:
