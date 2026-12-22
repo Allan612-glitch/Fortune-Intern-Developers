@@ -59,7 +59,7 @@ export const applicationNextSteps: Record<ApplicationStatus, string> = {
   Submitted: "Your application is in the queue. Check here for updates.",
   "Under Review": "The team is reviewing your application and will update your status here.",
   Shortlisted: "Watch for instructions from the team about the next stage.",
-  Accepted: "Check your email for placement details and follow the supervisor assessment instructions below.",
+  Accepted: "Open your placement documents here and follow the supervisor assessment instructions below. Email delivery does not affect assessment submission.",
   Rejected: "This application is closed. You can browse other internship programs.",
   Withdrawn: "This application is closed.",
 };

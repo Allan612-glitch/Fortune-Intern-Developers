@@ -185,7 +185,7 @@ export const faqs: FaqItem[] = [
     cat: "prog",
     q: "Which programs are free and which ones cost money?",
     a: [
-      "All seven FIN Connect programs and events are currently free (GHS 0): Public Speaking Training, Networking Seminar, the Reading and Critical Thinking Conference, Graphic Design Seminar, Data Analytics Bootcamp, Software Development Bootcamp and the FIN Career Summit. Academy courses remain free for applicants.",
+      "All seven FIN Connect programs and events are currently free (GHS 0): Public Speaking Training, Networking Seminar, the Reading and Critical Thinking Conference, Graphic Design Seminar, Data Analytics Bootcamp, Software Development Bootcamp and the FIN Career Summit.",
     ],
   },
   {
@@ -206,16 +206,9 @@ export const faqs: FaqItem[] = [
   },
   {
     cat: "prog",
-    q: "What is the FIN Academy and do I get certified?",
-    a: [
-      "The Academy is our skills school: short practical courses in design, data, software, communication and AI productivity, free for applicants. Finish a course and you get a certificate; finish the one month project track and you leave with a verified portfolio, a proper CV and a complete LinkedIn profile.",
-    ],
-  },
-  {
-    cat: "prog",
     q: "What is the FIN Developer Lab and how do I join?",
     a: [
-      "It is the engineering chamber of the Academy, building productive, efficient and scalable digital solutions, including this very website ecosystem. Apply through ",
+      "It is FIN’s developer community, building productive, efficient and scalable digital solutions, including this very website ecosystem. Apply through ",
       { text: "FIN CONNECT", href: "#fin-connect" },
       ", and if shortlisted you complete a paid work sample within seven days before onboarding to a squad with a mentor and a shipped project per cycle.",
     ],

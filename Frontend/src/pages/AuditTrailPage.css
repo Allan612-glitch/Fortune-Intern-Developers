@@ -27,11 +27,3 @@
 .audit-page .admin-table td { color: var(--foreground); }
 .audit-page .admin-table button:focus-visible { outline-color: var(--ring); }
 .audit-page .audit-record { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-
-:root[data-theme="dark"] .audit-outcome[data-outcome="success"] { background: #1b3935; color: #a0e7c9; }
-:root[data-theme="dark"] .audit-outcome:is([data-outcome="failure"], [data-outcome="rejected"]) { background: #432634; color: #ffb8bd; }
-:root[data-theme="dark"] .audit-outcome:is([data-outcome="pending"], [data-outcome="partial"]) { background: #403018; color: #ffdc9a; }
-:root[data-theme="dark"] .audit-node::before { background: var(--brand-ink); }
-:root[data-theme="dark"] .audit-node[data-outcome="success"]::before { background: #8bdcbd; }
-:root[data-theme="dark"] .audit-node:is([data-outcome="failure"], [data-outcome="rejected"])::before { background: #ff9ea7; }
-:root[data-theme="dark"] .audit-node:is([data-outcome="pending"], [data-outcome="partial"])::before { background: var(--gold); }

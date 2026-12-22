@@ -23,9 +23,6 @@
   color: var(--story-paper);
 }
 
-:root[data-theme="dark"] :is(.story-hero, .journey, .chapter-callout) {
-  --story-paper: #f1f3fa;
-}
 
 .story-hero {
   overflow: clip;

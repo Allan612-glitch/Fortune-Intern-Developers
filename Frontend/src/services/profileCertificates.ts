@@ -10,7 +10,7 @@ export function certificateStage(item: BackendApplication) {
   if (certificateReady(item)) return "Certificate ready";
   if (fromBackendApplication(item).status !== "Accepted") return "Awaiting application acceptance";
   if (!item.supervisor_assessment_filename) {
-    return item.documents_sent ? "Supervisor assessment required" : "Awaiting placement documents";
+    return "Supervisor assessment required";
   }
   return "Awaiting certificate approval";
 }

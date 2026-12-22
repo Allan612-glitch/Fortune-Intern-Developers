@@ -30,7 +30,7 @@ test("approved certificates are separate from in-progress applications and close
 });
 test("in-progress stages identify the next existing requirement", () => {
   assert.equal(certificateStage(item("a", {status:"submitted"})), "Awaiting application acceptance");
-  assert.equal(certificateStage(item("b", {documents_sent:false, supervisor_assessment_filename:null})), "Awaiting placement documents");
+  assert.equal(certificateStage(item("b", {documents_sent:false, supervisor_assessment_filename:null})), "Supervisor assessment required");
   assert.equal(certificateStage(item("c", {supervisor_assessment_filename:null})), "Supervisor assessment required");
   assert.equal(certificateStage(item("d", {certificate_approved:false})), "Awaiting certificate approval");
 });

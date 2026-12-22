@@ -1,4 +1,3 @@
-import ThemeToggle from "../ThemeToggle";
 import { ChevronDown, ChevronRight, LogOut, Settings } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import ProfileAvatar from "./ProfileAvatar";
@@ -104,7 +103,6 @@ export default function TopBar({
 
       {/* Right side */}
       <div className="ml-auto flex items-center gap-1.5 sm:gap-3">
-        <ThemeToggle />
         {/* Notifications */}
         <div className="relative">
           <button

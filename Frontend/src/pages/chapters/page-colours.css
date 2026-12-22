@@ -4,28 +4,23 @@
   color: var(--primary-foreground);
   border-top-color: var(--gold);
 }
-.campus-chapters .chapters-intro h1,
-:root[data-theme="dark"] .campus-chapters .chapters-intro h1 {
+.campus-chapters .chapters-intro h1 {
   color: var(--primary-foreground);
 }
 .campus-chapters .chapters-intro p {
   color: color-mix(in srgb, var(--primary-foreground) 85%, transparent);
 }
-.campus-chapters .chapters-intro button,
-:root[data-theme="dark"] .campus-chapters .chapters-intro button {
+.campus-chapters .chapters-intro button {
   border-color: var(--gold);
   color: var(--primary-foreground);
   background: transparent;
 }
 .campus-chapters .chapters-intro button:first-child,
-.campus-chapters .chapters-intro button.bg-accent,
-:root[data-theme="dark"] .campus-chapters .chapters-intro button:first-child,
-:root[data-theme="dark"] .campus-chapters .chapters-intro button.bg-accent {
+.campus-chapters .chapters-intro button.bg-accent {
   background: var(--gold);
   color: var(--navy-dark);
 }
-.campus-chapters .chapters-intro button:hover,
-:root[data-theme="dark"] .campus-chapters .chapters-intro button:hover {
+.campus-chapters .chapters-intro button:hover {
   background: var(--gold-light);
   color: var(--foreground);
 }

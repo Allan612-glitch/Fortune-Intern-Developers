@@ -53,6 +53,27 @@ class AdminWorkflowTests(unittest.TestCase):
         self.assertEqual(response.status_code, 201, response.text)
         return response.json()
 
+    def test_supervisor_assessment_upload_is_not_blocked_by_failed_placement_email(self):
+        with Session(self.engine, expire_on_commit=False) as session:
+            record = application(user_id=self.student.id, status="accepted",
+                                 letter_reference="FIN-QA-ASSESSMENT", documents_sent=False)
+            session.add(record)
+            session.commit()
+        self.actor = self.student.id
+        path = f"/api/applications/{record.id}/assessment"
+        with patch("Backend.api.routes.applications.storage.upload_file") as upload:
+            response = self.client.post(path, files={"file": ("signed.pdf", b"%PDF-1.4\nassessment", "application/pdf")})
+        self.assertEqual(response.status_code, 200, response.text)
+        upload.assert_called_once()
+        self.assertEqual(response.json()["supervisor_assessment_filename"], "signed.pdf")
+        self.assertFalse(response.json()["documents_sent"])
+        self.assertFalse(response.json()["certificate_approved"])
+        with Session(self.engine) as session:
+            self.assertTrue(session.get(application, record.id).supervisor_assessment_path)
+        self.assertEqual(self.client.post(path, files={"file": ("signed.pdf", b"%PDF-1.4", "application/pdf")}).status_code, 409)
+        self.actor = self.other.id
+        self.assertEqual(self.client.post(path, files={"file": ("signed.pdf", b"%PDF-1.4", "application/pdf")}).status_code, 404)
+
     def test_public_program_pages_keep_matching_timestamps_in_stable_order(self):
         timestamp = datetime(2026, 1, 1, tzinfo=timezone.utc)
         with Session(self.engine) as session:

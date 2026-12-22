@@ -42,7 +42,7 @@ const statusStyles: Record<ApplicationStatus, string> = {
 
 function certificateStatus(application: ApplicationRecord) {
   if (application.status !== "Accepted") return "Available after internship completion and approval";
-  if (!application.supervisorAssessmentName) return application.documentsSent ? "Supervisor assessment required" : "Awaiting placement documents";
+  if (!application.supervisorAssessmentName) return "Supervisor assessment required";
   return application.certificateApproved ? "Certificate ready" : "Awaiting certificate approval";
 }
 
@@ -260,10 +260,6 @@ function TrackingModal({
                   <p className="text-sm font-medium break-all">{application.supervisorAssessmentName}</p>
                   <p className="text-xs text-muted-foreground mt-2">Your completed assessment has been submitted. See Completion certificate below for its approval status.</p>
                 </>
-              ) : !application.documentsSent ? (
-                <p className="text-xs text-amber-700">
-                  Your assessment form is being prepared. You can upload it here once it has been sent.
-                </p>
               ) : (
                 <>
                   <p className="text-xs text-muted-foreground mb-3">
