@@ -151,6 +151,10 @@ export default function MainApp({
       setNotifications((current) => current.map((item) => item.id === notification.id ? { ...item, read: true } : item));
       setNotifCount((count) => Math.max(0, count - (notification.read ? 0 : 1)));
       setNotificationsOpen(false);
+      if (notification.target_type === "fin_connect") {
+        navigate({ pathname: "/", hash: "#fin-connect" });
+        return;
+      }
       const target = notification.target_id;
       const destination = notification.target_type === "application" ? ["applications", "ref"] :
         notification.target_type === "support" ? ["support", "ticket"] : ["announcements", "notice"];

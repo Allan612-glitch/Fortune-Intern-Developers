@@ -286,3 +286,66 @@ def send_contact_message(
     except Exception as error:
         logger.exception("Failed to deliver contact form submission")
         raise RuntimeError("Unable to send contact form message") from error
+
+
+def send_fin_connect_approved_email(
+    *,
+    to_email: str,
+    student_name: str,
+    title: str,
+    program_title: str | None,
+    event_date: str | None,
+    location: str | None,
+    link: str,
+    idempotency_key: str,
+) -> None:
+    """Tells a student their FIN CONNECT registration was approved. Failures are only logged."""
+    if not all((settings.resend_api_key, settings.resend_from_email)):
+        logger.warning("Skipping FIN CONNECT approval email: RESEND_API_KEY/RESEND_FROM_EMAIL not configured")
+        return
+
+    details = [
+        (label, value)
+        for label, value in (("Program", program_title), ("Date", event_date), ("Location", location))
+        if value
+    ]
+    text = (
+        f"Dear {student_name},\n\n"
+        f"Good news: your registration for {title} has been approved by the Fortune Intern Network team.\n\n"
+        + "".join(f"{label}: {value}\n" for label, value in details)
+        + (f"\n" if details else "")
+        + f"See your registration in FIN CONNECT: {link}\n\n"
+        "Questions? Contact fortuneintern.gh@gmail.com or 0257038948.\n\n"
+        "Best regards,\nThe Fortune Intern Team"
+    )
+    rows = "".join(
+        f'<tr><td style="padding:8px 0;font-weight:bold">{escape(label)}</td>'
+        f'<td style="padding:8px 0">{escape(value)}</td></tr>'
+        for label, value in details
+    )
+    html = f"""<!doctype html>
+<html lang="en">
+    <body style="margin:0;padding:24px;background:#f4f5f8;font-family:Arial,sans-serif;color:#1a1f3a">
+        <main style="max-width:600px;margin:0 auto;padding:32px;background:#fff;border:1px solid #e1e4eb;border-radius:12px">
+            <h1 style="margin:0 0 24px;color:#2d3561;font-size:24px">Fortune Intern</h1>
+            <p>Dear {escape(student_name)},</p>
+            <p>Good news: your registration for <strong>{escape(title)}</strong> has been approved by the Fortune Intern Network team.</p>
+            {f'<table style="width:100%;border-collapse:collapse">{rows}</table>' if rows else ""}
+            <p style="margin-top:28px"><a href="{escape(link, quote=True)}">See your registration in FIN CONNECT</a></p>
+            <p>Questions? Contact fortuneintern.gh@gmail.com or 0257038948.</p>
+            <p>Best regards,<br>The Fortune Intern Team</p>
+        </main>
+    </body>
+</html>"""
+
+    resend.api_key = settings.resend_api_key
+    try:
+        resend.Emails.send({
+            "from": settings.resend_from_email,
+            "to": [to_email],
+            "subject": f"You're approved: {title} - Fortune Intern",
+            "text": text,
+            "html": html,
+        }, {"idempotency_key": idempotency_key})
+    except Exception:
+        logger.exception("Failed to send FIN CONNECT approval email")

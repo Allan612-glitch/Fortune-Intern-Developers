@@ -194,7 +194,7 @@ export const faqs: FaqItem[] = [
     a: [
       "Open ",
       { text: "FIN CONNECT", href: "#fin-connect" },
-      " on this page, choose Programs and Events, pick your event or program and press Register. That opens a WhatsApp message to the FIN desk with the program name and fee already filled in. Send it and the desk replies on WhatsApp; free events are confirmed within 72 hours.",
+      " on this page while signed in, choose Programs and Events, pick your event or program and press Register. Add your phone number and institution and send it. The FIN team reviews every registration, and you get a notification and an email when it is approved.",
     ],
   },
   {
@@ -253,7 +253,7 @@ export const faqs: FaqItem[] = [
     cat: "conn",
     q: "What is FIN CONNECT on the homepage?",
     a: [
-      "It is the front door of the ecosystem: four cards for Programs and Events, the Career Guide, the Developer Lab and our Partners. Each card opens a window with full details and downloads, and registration goes straight to the FIN desk on WhatsApp, all without leaving the page.",
+      "It is the front door of the ecosystem: four cards for Programs and Events, the Career Guide, the Developer Lab and our Partners. Each card opens a window with full details and downloads, and you can register for programs and events without leaving the page.",
     ],
   },
   {

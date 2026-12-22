@@ -1,12 +1,10 @@
 import { it as test } from "node:test"
 import assert from "node:assert/strict"
 import { faqs } from "./faqData"
-import { finDoorways, programs } from "./finConnectData"
+import { finDoorways } from "./finConnectData"
 
+// The programs themselves now come from the database (see Backend/tests/test_fin_connect.py).
 test("FIN Connect programs and events are free for now", () => {
-  assert.equal(programs.length, 7)
-  assert.ok(programs.every((program) => program.fee === 0))
-  assert.ok(programs.every((program) => !/(?:GHS|GH₵)\s*[1-9]/.test(program.tag)))
   assert.match(finDoorways.find((doorway) => doorway.id === "programs")?.meta || "", /Free for now/)
 })
 

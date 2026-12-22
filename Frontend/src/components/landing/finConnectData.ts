@@ -67,9 +67,10 @@ export const finDoorways: FinDoorway[] = [
     id: "programs",
     title: "Programs & Events",
     image: programsEventsImage,
+    // Shown until the programs load; programsDoorwayText() adds the real count.
     description:
-      "Seven flagship programs with lectures and career paths, plus a live calendar of summits, bootcamps and seminars.",
-    meta: "7 programs · Free for now · Register with the desk",
+      "Flagship programs with lectures and career paths, plus a live calendar of summits, bootcamps and seminars.",
+    meta: "Free for now · Register with the desk",
     cta: "Explore programs",
   },
   {
@@ -100,284 +101,29 @@ export const finDoorways: FinDoorway[] = [
   },
 ]
 
-export interface FinProgram {
-  id: string
-  title: string
-  fee: number
-  tag: string
-  lecture: string
-  jobs: string[]
-  people: string[]
-  demand: string
-}
+// Programs and events are written by admins and come from the backend
+// (GET /api/fin-connect/catalog, see src/services/finConnect.ts).
 
-export const programs: FinProgram[] = [
-  {
-    id: "ps",
-    title: "Public Speaking Training",
-    fee: 0,
-    tag: "Free · Every 3 weeks",
-    lecture:
-      "Structured over the blueprint three week masterclass cycle, this training builds confidence, organized thinking and persuasive delivery through speech drills, elevator pitches and inter departmental debate rounds. Speakers learn to open strong, evidence claims, handle questions and close with a call to action, the exact behaviours assessed at the eighty five percent pass rate evaluations by patrons and guest assessors.",
-    jobs: [
-      "Corporate Trainer & Facilitator",
-      "Sales & Business Development Executive",
-      "PR / Communications Officer",
-      "Broadcast Journalist & Presenter",
-      "Consultant & Policy Advocate",
-      "Event Host / MC",
-    ],
-    people: [
-      "Kwame Nkrumah, whose oratory mobilised a nation to independence",
-      "Barack Obama, whose community organising speeches built a presidential career",
-      "Winston Churchill, whose wartime broadcasts shaped public resolve",
-    ],
-    demand:
-      "The WEF Future of Jobs Report 2025 lists leadership and social influence among the fastest growing core skills; LinkedIn learning data ranks communication among the top soft skills employers screen for.",
-  },
-  {
-    id: "rc",
-    title: "Reading & Critical Thinking Conference",
-    fee: 0,
-    tag: "Free · Annual conference",
-    lecture:
-      "A conference format intensive on comprehension, argument analysis and evidence based judgement. Delegates practise dissecting case studies, spotting logical fallacies, synthesising sources and writing clear position papers, habits that transfer directly to exams, research and boardroom decisions.",
-    jobs: [
-      "Research Analyst",
-      "Journalist / Editor",
-      "Policy Analyst",
-      "Legal Associate",
-      "Academic & Lecturer",
-      "Strategy Associate",
-    ],
-    people: [
-      "Wole Soyinka, Nobel laureate whose career is built on critical reading and writing",
-      "Chimamanda Ngozi Adichie, whose essay craft grows from disciplined reading",
-      "Warren Buffett, who attributes his edge to reading 500 pages daily",
-    ],
-    demand:
-      "Analytical and critical thinking rank among the top core skills in the WEF Future of Jobs 2025; every knowledge economy role now screens for structured reasoning.",
-  },
-  {
-    id: "gd",
-    title: "Graphic Design Seminar",
-    fee: 0,
-    tag: "Free · One month project",
-    lecture:
-      "Hands on seminar covering branding principles, Adobe Photoshop and Canva workflows, typography, colour theory and print production. Participants leave with a verified portfolio piece, the blueprint one month skills project standard, and learn to translate a brief into a full visual identity.",
-    jobs: [
-      "Graphic Designer",
-      "Brand Identity Designer",
-      "Social Media Designer",
-      "UI / Visual Designer",
-      "Print & Production Artist",
-      "Marketing Creative",
-    ],
-    people: [
-      "Lemi Ghariokwu, the Nigerian designer whose Fela Kuti album covers became art history",
-      "Rob Janoff, creator of the Apple logo",
-      "Paula Scher, whose identities include Citibank and Jazz at Lincoln Center",
-    ],
-    demand:
-      "Creative content demand grows with every digital channel; Canva and Photoshop fluency appear in most marketing and communications job specs across Ghana and Africa.",
-  },
-  {
-    id: "sd",
-    title: "Software Development Bootcamp",
-    fee: 0,
-    tag: "Free · Powered by FIN Developer Lab",
-    lecture:
-      "A build first bootcamp run with the FIN Developer Lab: programming fundamentals, version control, APIs, databases and a shipped capstone project. Students learn to decompose problems, write testable code and deploy, the lab standard of productive, efficient and scalable digital solutions.",
-    jobs: [
-      "Frontend / Backend / Full-stack Developer",
-      "Mobile App Developer",
-      "QA / Test Engineer",
-      "Junior DevOps Engineer",
-      "Technical Support Engineer",
-      "Freelance Software Contractor",
-    ],
-    people: [
-      "Herman Chinery-Hesse, Ghana software pioneer behind SoftTribe",
-      "Olugbenga Agboola, Flutterwave founder who grew from engineer to fintech CEO",
-      "Satya Nadella, who rose from software engineer to Microsoft CEO",
-    ],
-    demand:
-      "Software talent remains among the most hired globally; WEF 2025 places technology literacy and AI collaboration in the fastest growing skill cluster.",
-  },
-  {
-    id: "da",
-    title: "Data Analytics Bootcamp",
-    fee: 0,
-    tag: "Free · Six week track",
-    lecture:
-      "From spreadsheets to insight: Excel modelling, SQL querying, Power BI dashboards and data storytelling. Participants clean real datasets, build management reports and defend conclusions, the exact workflow used by bank and telecom analytics desks.",
-    jobs: [
-      "Data Analyst",
-      "Business Intelligence Analyst",
-      "Operations / Sales Analyst",
-      "Research & Monitoring Officer",
-      "Reporting Analyst",
-      "Data Visualization Specialist",
-    ],
-    people: [
-      "DJ Patil, who coined the term data scientist and served as US Chief Data Scientist",
-      "Strive Masiyiwa, whose telecom expansion is driven by data led decisions",
-    ],
-    demand:
-      "Analytical thinking is the number one core skill in WEF Future of Jobs 2025; data and AI literacy are the fastest growing requirements across banking, telecoms and public administration.",
-  },
-  {
-    id: "ns",
-    title: "Networking Seminar",
-    fee: 0,
-    tag: "Free · Quarterly",
-    lecture:
-      "Practical training on professional networks: weak tie outreach, mentorship requests, LinkedIn positioning, follow up etiquette and community building. Delegates leave with a ninety day networking plan and three scheduled professional conversations.",
-    jobs: [
-      "Business Development & Partnerships Roles",
-      "Sales & Account Management",
-      "Community Manager",
-      "Programme Officer",
-      "Any role, referrals accelerate every search",
-    ],
-    people: [
-      "Reid Hoffman, LinkedIn founder who built a career on professional alliances",
-      "Aliko Dangote, whose partnerships span African markets",
-      "Tony Elumelu, whose foundation network powers 10,000+ entrepreneurs",
-    ],
-    demand:
-      "LinkedIn research consistently shows a large majority of roles are filled through networks and referrals before public posting, so networking is a hiring channel, not a social habit.",
-  },
-  {
-    id: "cs",
-    title: "FIN Career Summit",
-    fee: 0,
-    tag: "Free · Annual flagship",
-    lecture:
-      "The network flagship gathering: employer panels, live recruitment drives, portfolio clinics, pitch stages and the National Summit qualification round. One day compresses months of outreach as students meet hiring managers, alumni and partners face to face.",
-    jobs: [
-      "Graduate Trainee placements",
-      "Internship & attachment offers",
-      "On the spot interview slots",
-      "Mentorship matches",
-      "Freelance & contract leads",
-    ],
-    people: [
-      "World Economic Forum style summits that launched global careers",
-      "Tony Elumelu Foundation entrepreneurship programmes",
-      "Africa Youth Awards platforms that spotlight young talent",
-    ],
-    demand:
-      "Early talent pipelines are now standard practice for employers; summit style exposure events remain the highest conversion channel between students and recruiters.",
-  },
+const numberWords = [
+  "Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten",
+  "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen", "Twenty",
 ]
+
+/** The Programs & Events slide text with the number of switched-on programs. */
+export function programsDoorwayText(count: number) {
+  const doorway = finDoorways.find((item) => item.id === "programs")!
+  if (count < 1) return { description: doorway.description, meta: doorway.meta }
+  const plural = count === 1 ? "program" : "programs"
+  return {
+    description: `${numberWords[count] ?? count} flagship ${plural} with lectures and career paths, plus a live calendar of summits, bootcamps and seminars.`,
+    meta: `${count} ${plural} · ${doorway.meta}`,
+  }
+}
 
 export const soonPrograms = [
   "AI & Productivity Clinic",
   "Insurance Sales Masterclass",
   "Study-Abroad & Scholarships Desk",
-]
-
-export type FinEventIcon = "cast" | "chart" | "pen" | "cap" | "net" | "book" | "code"
-
-export type FinEventAction =
-  | { kind: "program"; programId: string }
-  | { kind: "lab" }
-  | { kind: "invite" }
-
-export interface FinEvent {
-  id: string
-  area: "programs" | "lab" | "partners"
-  icon: FinEventIcon
-  /** Day of the event as YYYY-MM-DD. Past events are hidden automatically. */
-  date: string
-  title: string
-  location: string
-  body: string
-  action: FinEventAction
-}
-
-export const events: FinEvent[] = [
-  {
-    id: "summit-2026",
-    area: "programs",
-    icon: "cast",
-    date: "2026-11-12",
-    title: "FIN Career Summit 2026",
-    location: "Accra International Conference Centre",
-    body: "Three days of employer panels, live recruitment drives, portfolio clinics and the pitch stage.",
-    action: { kind: "program", programId: "cs" },
-  },
-  {
-    id: "da-cohort-4",
-    area: "programs",
-    icon: "chart",
-    date: "2026-12-05",
-    title: "Data Analytics Bootcamp · Cohort 4",
-    location: "Online + FIN Hub, Accra",
-    body: "Six week track from Excel to Power BI with a verified dashboard artefact at the end. Seats are limited to forty fellows.",
-    action: { kind: "program", programId: "da" },
-  },
-  {
-    id: "gd-seminar",
-    area: "programs",
-    icon: "pen",
-    date: "2027-01-17",
-    title: "Graphic Design Seminar",
-    location: "KNUST Chapter, Kumasi",
-    body: "One month project on branding, Photoshop and Canva. Leave with a verified portfolio piece and print production know how.",
-    action: { kind: "program", programId: "gd" },
-  },
-  {
-    id: "launchpad-finale",
-    area: "programs",
-    icon: "cap",
-    date: "2027-02-18",
-    title: "Launchpad Campus Tour Finale",
-    location: "KNUST, Kumasi — Ghana",
-    body: "The annual Chapter Public Speaking and Pitch Competition. Winners advance to the FIN National Summit with mentorship attached.",
-    action: { kind: "program", programId: "ps" },
-  },
-  {
-    id: "networking-q1",
-    area: "programs",
-    icon: "net",
-    date: "2027-03-14",
-    title: "Networking Seminar Q1",
-    location: "UPSA, Accra",
-    body: "Weak tie outreach, mentorship requests and LinkedIn positioning. Leave with a ninety day plan and three booked conversations.",
-    action: { kind: "program", programId: "ns" },
-  },
-  {
-    id: "rc-conference",
-    area: "programs",
-    icon: "book",
-    date: "2027-04-24",
-    title: "Reading & Critical Thinking Conference",
-    location: "UCC, Cape Coast",
-    body: "Case dissection, fallacy spotting and position paper writing with research fellows and editors.",
-    action: { kind: "program", programId: "rc" },
-  },
-  {
-    id: "lab-cohort-4",
-    area: "lab",
-    icon: "code",
-    date: "2027-01-30",
-    title: "Lab Cohort 4 Applications Open",
-    location: "Remote + FIN Hub, Accra",
-    body: "Five tracks covering software engineering, data analytics, ML and AI, UI/UX, and QA and DevOps.",
-    action: { kind: "lab" },
-  },
-  {
-    id: "partner-briefing",
-    area: "partners",
-    icon: "net",
-    date: "2026-11-26",
-    title: "Partner Onboarding Briefing",
-    location: "Online · Teams + WhatsApp",
-    body: "A working session for HR and CSR leads: endorsement workflow, assessment forms, placement reporting and summit priority access.",
-    action: { kind: "invite" },
-  },
 ]
 
 export const labTracks = [

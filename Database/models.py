@@ -369,3 +369,65 @@ class chapter_directory(SQLModel, table=True):
     chapters: list[dict[str, Any]] = Field(sa_column=Column("chapters", JSON, nullable=False))
     executives: list[dict[str, Any]] = Field(sa_column=Column("executives", JSON, nullable=False))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), sa_column=Column("updated_at", DateTime(timezone=True), nullable=False))
+#---------FIN CONNECT MODELS---------#
+class fin_connect_program(SQLModel, table=True):
+    """A FIN Connect program card, written and switched on or off by admins."""
+    __tablename__ = "fin_connect_programs"
+    id: str = Field(sa_column=Column("id", String(64), primary_key=True))
+    title: str = Field(sa_column=Column("title", String(200), nullable=False))
+    tag: str = Field(sa_column=Column("tag", String(120), nullable=False))
+    lecture: str = Field(sa_column=Column("lecture", Text, nullable=False))
+    jobs: list[str] = Field(default_factory=list, sa_column=Column("jobs", JSON, nullable=False))
+    people: list[str] = Field(default_factory=list, sa_column=Column("people", JSON, nullable=False))
+    demand: str = Field(default="", sa_column=Column("demand", Text, nullable=False, default=""))
+    sort_order: int = Field(default=0, sa_column=Column("sort_order", Integer, nullable=False, default=0))
+    is_active: bool = Field(default=True, sa_column=Column("is_active", Boolean, nullable=False, default=True))
+    updated_by: UUID | None = Field(default=None, sa_column=Column("updated_by", Uuid, ForeignKey("users.id", ondelete="SET NULL"), nullable=True))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), sa_column=Column("created_at", DateTime(timezone=True), nullable=False))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), sa_column=Column("updated_at", DateTime(timezone=True), nullable=False))
+
+class fin_connect_event(SQLModel, table=True):
+    """A dated FIN Connect event card. Events in the "programs" area register for their program."""
+    __tablename__ = "fin_connect_events"
+    id: str = Field(sa_column=Column("id", String(64), primary_key=True))
+    # "programs", "lab" or "partners": the FIN Connect window that shows the card.
+    area: str = Field(sa_column=Column("area", String(16), nullable=False))
+    program_id: str | None = Field(default=None, sa_column=Column("program_id", String(64), ForeignKey("fin_connect_programs.id"), nullable=True, index=True))
+    icon: str = Field(sa_column=Column("icon", String(16), nullable=False))
+    tone: str = Field(sa_column=Column("tone", String(16), nullable=False))
+    event_date: date = Field(sa_column=Column("event_date", Date, nullable=False))
+    title: str = Field(sa_column=Column("title", String(200), nullable=False))
+    location: str = Field(sa_column=Column("location", String(200), nullable=False))
+    body: str = Field(sa_column=Column("body", Text, nullable=False))
+    is_active: bool = Field(default=True, sa_column=Column("is_active", Boolean, nullable=False, default=True))
+    updated_by: UUID | None = Field(default=None, sa_column=Column("updated_by", Uuid, ForeignKey("users.id", ondelete="SET NULL"), nullable=True))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), sa_column=Column("created_at", DateTime(timezone=True), nullable=False))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), sa_column=Column("updated_at", DateTime(timezone=True), nullable=False))
+
+class fin_connect_registration(SQLModel, table=True):
+    __tablename__ = "fin_connect_registrations"
+    id: UUID = Field(default_factory=uuid4, primary_key=True)
+    user_id: UUID = Field(sa_column=Column("user_id", Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True))
+    program_id: str = Field(sa_column=Column("program_id", String(64), nullable=False))
+    # The event card the student registered from; "" when they registered from the program itself.
+    event_id: str = Field(default="", sa_column=Column("event_id", String(64), nullable=False, default=""))
+    phone: str = Field(sa_column=Column("phone", String(32), nullable=False))
+    institution: str = Field(sa_column=Column("institution", String(200), nullable=False))
+    chapter_city: str | None = Field(default=None, sa_column=Column("chapter_city", String(200), nullable=True))
+    note: str | None = Field(default=None, sa_column=Column("note", Text, nullable=True))
+    status: str = Field(default="pending", sa_column=Column("status", String(16), nullable=False, default="pending", index=True))
+    decided_by: UUID | None = Field(default=None, sa_column=Column("decided_by", Uuid, ForeignKey("users.id", ondelete="SET NULL"), nullable=True))
+    decided_at: datetime | None = Field(default=None, sa_column=Column("decided_at", DateTime(timezone=True), nullable=True))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), sa_column=Column("created_at", DateTime(timezone=True), nullable=False))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), sa_column=Column("updated_at", DateTime(timezone=True), nullable=False))
+    __table_args__ = (
+        Index(
+            "uq_fin_connect_registrations_active",
+            "user_id",
+            "program_id",
+            "event_id",
+            unique=True,
+            postgresql_where=text("status IN ('pending', 'approved')"),
+            sqlite_where=text("status IN ('pending', 'approved')"),
+        ),
+    )
