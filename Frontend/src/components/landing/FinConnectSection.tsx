@@ -7,11 +7,8 @@ import {
   Building2,
   CalendarDays,
   Check,
-<<<<<<< HEAD
-  ClipboardCheck,
-=======
   ChevronDown,
->>>>>>> 805773079e13ff8e3753063d0263419934c9bc4c
+  ClipboardCheck,
   Code,
   Download,
   GraduationCap,
