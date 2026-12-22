@@ -121,20 +121,20 @@ export const faqs: FaqItem[] = [
     cat: "doc",
     q: "When and how do I get my internship letter?",
     a: [
-      "Once FIN accepts your application, your official recommendation letter is emailed to you. Print it and take it with your CV to the HR office of the company you chose. Every letter carries a unique reference and the signature of our Managing Director.",
+      "Once a FIN admin approves your application, your official recommendation letter becomes available to download as a PDF from My Applications in your student portal. Print it and take it with your CV to the HR office of the company you chose. Every letter carries a unique reference and the signature of our Managing Director.",
     ],
   },
   {
     cat: "doc",
-    q: "How does an employer verify my letter or certificate?",
+    q: "How does an employer verify my internship letter?",
     a: [
-      "They can check the reference number on the ",
+      "They can scan the QR code on the letter or check its reference number on the ",
       { text: "letter verification page", to: "/verify-letter" },
       ", or simply quote it to the desk by ",
       { text: "email", href: EMAIL },
       " or ",
       { text: "WhatsApp", href: WHATSAPP, external: true },
-      " and we confirm it on the spot. At application time we also send an official endorsement email to the organization, so your credentials arrive pre validated.",
+      " and we confirm it. That page checks internship letters only; to confirm a completion certificate, contact the desk the same way.",
     ],
   },
   {
@@ -148,7 +148,7 @@ export const faqs: FaqItem[] = [
     cat: "doc",
     q: "When do I receive my certificate?",
     a: [
-      "After completing your internship, upload your supervisor’s completed, signed and stamped assessment form in My Applications → Track application. FIN must review the assessment and approve your certificate. You will receive an email notification when it is ready. Open the application’s Completion certificate section, select Print / Save certificate as PDF, then choose Save as PDF in your browser’s print options. The email links to the platform; the certificate is not an email attachment. Applying or being accepted alone does not make it available.",
+      "After completing your internship, upload your supervisor’s completed, signed and stamped assessment form in My Applications → Track application. FIN must review the assessment and approve your certificate. FIN sends an email notification when it is ready, and the approved certificate appears in My Applications and your Profile Certificates tab even if that email does not reach you. Open the application’s Completion certificate section, select Print / Save certificate as PDF, then choose Save as PDF in your browser’s print options. The email links to the platform; the certificate is not an email attachment. Applying or being accepted alone does not make it available.",
     ],
   },
   {

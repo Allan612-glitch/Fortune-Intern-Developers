@@ -4,7 +4,8 @@ from zipfile import BadZipFile, ZipFile
 
 from fastapi import HTTPException, UploadFile, status
 
-MAX_UPLOAD_SIZE = 10 * 1024 * 1024
+# Kept below the hosting request-size limit so every upload fails with a clear message.
+MAX_UPLOAD_SIZE = 4 * 1024 * 1024
 ALLOWED_UPLOAD_TYPES = {
     ".pdf": "application/pdf",
     ".doc": "application/msword",

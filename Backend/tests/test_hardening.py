@@ -102,6 +102,27 @@ class TestUploadValidation(unittest.TestCase):
             asyncio.run(read_validated_document(Upload(), "Resume"))
         self.assertEqual(raised.exception.status_code, 413)
 
+    def test_profile_documents_and_assessments_default_to_four_megabytes(self):
+        from Backend.core.uploads import MAX_UPLOAD_SIZE
+
+        self.assertEqual(MAX_UPLOAD_SIZE, 4 * 1024 * 1024)
+
+        def upload(size):
+            class Upload:
+                filename = "transcript.pdf"
+
+                async def read(self, limit=-1):
+                    return (b"%PDF-" + b"x" * (size - 5))[:limit]
+
+            return Upload()
+
+        content, _, _ = asyncio.run(read_validated_document(upload(MAX_UPLOAD_SIZE), "Document"))
+        self.assertEqual(len(content), MAX_UPLOAD_SIZE)
+        with self.assertRaises(HTTPException) as raised:
+            asyncio.run(read_validated_document(upload(MAX_UPLOAD_SIZE + 1), "Document"))
+        self.assertEqual(raised.exception.status_code, 413)
+        self.assertEqual(raised.exception.detail, "Documents must be 4 MB or smaller")
+
 
 class TestProfileDocumentUploadThreading(unittest.TestCase):
     def test_rate_limit_and_save_run_outside_the_event_loop_thread(self):
