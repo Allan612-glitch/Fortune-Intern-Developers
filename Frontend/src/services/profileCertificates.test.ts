@@ -12,9 +12,16 @@ const item = (id: string, changes: Partial<BackendApplication> = {}): BackendApp
 });
 test("profile certificates use the existing acceptance, documents, assessment and approval requirements", () => {
   assert.equal(certificateReady(item("ready")), true);
-  for (const changes of [{ status: "review" }, { documents_sent: false }, { supervisor_assessment_filename: null }, { certificate_approved: false }]) {
+  for (const changes of [{ status: "review" }, { supervisor_assessment_filename: null }, { certificate_approved: false }]) {
     assert.equal(certificateReady(item("not-ready", changes)), false);
   }
+});
+test("an approved certificate stays available when the placement documents email was not delivered", () => {
+  const approved = item("email-failed", { documents_sent: false });
+  assert.equal(certificateReady(approved), true);
+  assert.equal(certificateStage(approved), "Certificate ready");
+  assert.deepEqual(profileCertificateGroups([approved]).approved.map(row => row.id), ["email-failed"]);
+  assert.equal(certificateStage(item("waiting", { documents_sent: false, certificate_approved: false })), "Awaiting certificate approval");
 });
 test("approved certificates are separate from in-progress applications and closed applications are not in progress", () => {
   const groups = profileCertificateGroups([item("pending", { certificate_approved: false }), item("ready"), item("rejected", {status:"rejected"}), item("withdrawn", {status:"withdrawn"})]);
@@ -23,7 +30,7 @@ test("approved certificates are separate from in-progress applications and close
 });
 test("in-progress stages identify the next existing requirement", () => {
   assert.equal(certificateStage(item("a", {status:"submitted"})), "Awaiting application acceptance");
-  assert.equal(certificateStage(item("b", {documents_sent:false})), "Awaiting placement documents");
+  assert.equal(certificateStage(item("b", {documents_sent:false, supervisor_assessment_filename:null})), "Awaiting placement documents");
   assert.equal(certificateStage(item("c", {supervisor_assessment_filename:null})), "Supervisor assessment required");
   assert.equal(certificateStage(item("d", {certificate_approved:false})), "Awaiting certificate approval");
 });

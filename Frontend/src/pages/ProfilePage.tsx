@@ -1,3 +1,4 @@
+import { documentSizeError } from "../constants/uploadLimit";
 import ProfileCertificates from "../components/ProfileCertificates";
 import ProfileApplicationDocuments from "../components/ProfileApplicationDocuments";
 import CareerPreferencesForm from "../components/CareerPreferencesForm";
@@ -237,6 +238,8 @@ export default function ProfilePage({
 
   const uploadDocument = async (file?: File) => {
     if (!file) return;
+    const sizeError = documentSizeError(file);
+    if (sizeError) { setProfileError(sizeError); return; }
     setDocumentBusy(true);
     try {
       const saved = await uploadProfileDocument(file);
@@ -632,7 +635,7 @@ export default function ProfilePage({
               ))}
               {!documents.length && <p className="text-xs text-muted-foreground">No documents uploaded yet.</p>}
               <label className={`block w-full py-2 sm:col-span-2 border border-dashed border-border rounded-lg text-xs text-center text-muted-foreground hover:bg-muted/30 transition-colors ${documentBusy ? "opacity-50 pointer-events-none" : "cursor-pointer"}`}>
-                {documentBusy ? "Uploading..." : "Upload PDF, DOC, or DOCX"}
+                {documentBusy ? "Uploading..." : "Upload PDF, DOC, or DOCX (up to 4 MB)"}
                 <input type="file" accept=".pdf,.doc,.docx" className="sr-only" onChange={(event) => { void uploadDocument(event.target.files?.[0]); event.currentTarget.value = ""; }} />
               </label>
             </div>

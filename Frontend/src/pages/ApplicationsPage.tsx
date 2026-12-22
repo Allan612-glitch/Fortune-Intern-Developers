@@ -1,3 +1,4 @@
+import { documentSizeError } from "../constants/uploadLimit";
 import PlacementDocuments from "../components/PlacementDocuments";
 import { Link, useSearchParams } from "react-router-dom";
 import { StudentDisclosure, StudentPage, studentField, studentLink } from "../components/StudentPortalUI";
@@ -41,8 +42,7 @@ const statusStyles: Record<ApplicationStatus, string> = {
 
 function certificateStatus(application: ApplicationRecord) {
   if (application.status !== "Accepted") return "Available after internship completion and approval";
-  if (!application.documentsSent) return "Awaiting placement documents";
-  if (!application.supervisorAssessmentName) return "Supervisor assessment required";
+  if (!application.supervisorAssessmentName) return application.documentsSent ? "Supervisor assessment required" : "Awaiting placement documents";
   return application.certificateApproved ? "Certificate ready" : "Awaiting certificate approval";
 }
 
@@ -144,6 +144,8 @@ function TrackingModal({
   const assessmentInput = useRef<HTMLInputElement>(null);
   const submitAssessment = async () => {
     if (!assessmentFile) return;
+    const sizeError = documentSizeError(assessmentFile, "Supervisor assessments");
+    if (sizeError) { setAssessmentError(sizeError); return; }
     setAssessmentBusy(true);
     setAssessmentError("");
     try {
@@ -253,19 +255,19 @@ function TrackingModal({
                 <p className="text-xs text-muted-foreground">
                   Your supervisor assessment can be submitted after your application is accepted.
                 </p>
-              ) : !application.documentsSent ? (
-                <p className="text-xs text-amber-700">
-                  Your assessment form is being prepared. You can upload it here once it has been sent.
-                </p>
               ) : application.supervisorAssessmentName ? (
                 <>
                   <p className="text-sm font-medium break-all">{application.supervisorAssessmentName}</p>
                   <p className="text-xs text-muted-foreground mt-2">Your completed assessment has been submitted. See Completion certificate below for its approval status.</p>
                 </>
+              ) : !application.documentsSent ? (
+                <p className="text-xs text-amber-700">
+                  Your assessment form is being prepared. You can upload it here once it has been sent.
+                </p>
               ) : (
                 <>
                   <p className="text-xs text-muted-foreground mb-3">
-                    Upload the completed assessment from your host supervisor for admin review.
+                    Upload the completed assessment from your host supervisor for admin review (PDF, DOC or DOCX, up to 4 MB).
                   </p>
                   <input
                     ref={assessmentInput}
@@ -294,7 +296,7 @@ function TrackingModal({
                 <li>Wait for FIN to review your assessment and approve your certificate. Applying or being accepted alone does not unlock a certificate.</li>
                 <li>Once approved, select Print / Save certificate as PDF below. In the browser’s print options, choose Save as PDF and save the file. On a phone, the save or share option depends on your browser.</li>
               </ol>
-              {application.status === "Accepted" && application.documentsSent && application.supervisorAssessmentName && application.certificateApproved ? (
+              {application.status === "Accepted" && application.supervisorAssessmentName && application.certificateApproved ? (
                 <>
                   <button type="button" onClick={() => void printCertificate()} disabled={certificateBusy} aria-busy={certificateBusy}
                     className="mt-4 inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg bg-primary px-4 py-2 text-left text-sm font-semibold text-primary-foreground disabled:cursor-wait disabled:opacity-70">

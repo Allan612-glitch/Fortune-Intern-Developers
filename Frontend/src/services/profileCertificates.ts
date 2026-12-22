@@ -2,15 +2,16 @@ import { fromBackendApplication } from "./applications";
 import type { BackendApplication } from "./platform";
 
 export function certificateReady(item: BackendApplication) {
-  return fromBackendApplication(item).status === "Accepted" && item.documents_sent &&
+  return fromBackendApplication(item).status === "Accepted" &&
     Boolean(item.supervisor_assessment_filename) && item.certificate_approved;
 }
 
 export function certificateStage(item: BackendApplication) {
   if (certificateReady(item)) return "Certificate ready";
   if (fromBackendApplication(item).status !== "Accepted") return "Awaiting application acceptance";
-  if (!item.documents_sent) return "Awaiting placement documents";
-  if (!item.supervisor_assessment_filename) return "Supervisor assessment required";
+  if (!item.supervisor_assessment_filename) {
+    return item.documents_sent ? "Supervisor assessment required" : "Awaiting placement documents";
+  }
   return "Awaiting certificate approval";
 }
 
