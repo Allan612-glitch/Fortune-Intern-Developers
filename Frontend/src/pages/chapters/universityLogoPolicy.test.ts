@@ -18,7 +18,7 @@ test("all fourteen official logos are allowed by the published image rule", () =
 })
 
 test("the logo permission is exact and restricted to images", () => {
-  assert.deepEqual(directives["img-src"], ["'self'", "data:", "blob:", "https://images.unsplash.com", "https://fortune-intern-developers-backend.vercel.app", host])
+  assert.deepEqual(directives["img-src"], ["'self'", "data:", "blob:", "https://fortune-intern-developers-backend.vercel.app", host])
   for (const [name, values] of Object.entries(directives)) {
     if (name !== "img-src") assert.ok(!values.includes(host))
   }

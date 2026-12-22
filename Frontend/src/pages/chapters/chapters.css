@@ -30,8 +30,9 @@
   flex-direction: column;
   background: var(--bp-bg);
   color: #0f172a;
-  padding: 10mm 16mm;
-  overflow: hidden;
+  padding: clamp(16px, 3vw, 10mm) clamp(16px, 4vw, 16mm);
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 .bp-stage .slide.active {
   display: flex;
@@ -532,6 +533,17 @@
   }
 }
 @media (max-width: 820px) {
+  .bp-stage {
+    height: auto;
+    min-height: 0;
+  }
+  .bp-stage .slide {
+    position: relative;
+    inset: auto;
+    min-height: min(72vh, 520px);
+    padding: 16px 14px;
+    overflow: visible;
+  }
   .bp-stage .two,
   .bp-stage .roles,
   .bp-stage .sop-grid {

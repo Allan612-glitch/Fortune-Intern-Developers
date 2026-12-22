@@ -124,13 +124,13 @@ class TestWorkStudyAndResumeEndpoints(unittest.TestCase):
             ("resume.docx", docx.getvalue(), 422),
             ("fake.pdf", b"not a pdf", 422),
             ("empty.pdf", b"", 422),
-            ("large.pdf", b"%PDF-" + b"x" * (5 * 1024 * 1024 - 4), 413),
+            ("large.pdf", b"%PDF-" + b"x" * (4 * 1024 * 1024 - 4), 413),
         ]
         for filename, content, expected in cases:
             with self.subTest(filename=filename):
                 response = self.client.post("/api/applications", data=data, files={"resume": (filename, content, "application/pdf")})
                 self.assertEqual(response.status_code, expected, response.text)
-        content = b"%PDF-" + b"x" * (5 * 1024 * 1024 - 5)
+        content = b"%PDF-" + b"x" * (4 * 1024 * 1024 - 5)
         with patch("Backend.api.routes.applications.storage.upload_resume"), patch("Backend.api.routes.applications.send_application_received_email"):
             response = self.client.post("/api/applications", data=data, files={"resume": ("valid.pdf", content, "application/pdf")})
         self.assertEqual(response.status_code, 201, response.text)

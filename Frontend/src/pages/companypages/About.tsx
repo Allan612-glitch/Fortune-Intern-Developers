@@ -35,7 +35,7 @@ export default function About() {
         <div className="mb-10">
           <h2 className="text-2xl font-extrabold text-foreground mb-4">Where we work</h2>
           <p className="text-lg leading-relaxed">
-            We operate from Accra and Kumasi, including the FIN chapter at Kwame Nkrumah University of Science and Technology, and serve students of recognised tertiary institutions across Ghana.
+            We operate from Accra and Kumasi with about 15 campus chapters, including an active chapter at Kwame Nkrumah University of Science and Technology, Kumasi, and serve students of recognised tertiary institutions across Ghana.
           </p>
         </div>
 

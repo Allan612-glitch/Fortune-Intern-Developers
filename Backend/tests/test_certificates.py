@@ -227,6 +227,67 @@ class TestCertificateApprovalGate(unittest.TestCase):
         self.assertEqual(response.internship_end_date, date(2026, 9, 11))
         send_email.assert_called_once()
 
+    def test_admin_approval_persists_when_email_notification_fails(self):
+        application_id = uuid4()
+        applicant_id = uuid4()
+        program_id = uuid4()
+        row = SimpleNamespace(
+            id=application_id,
+            user_id=applicant_id,
+            program_id=program_id,
+            status="accepted",
+            documents_sent=False,
+            supervisor_assessment_path="assessments/test.pdf",
+            supervisor_assessment_filename="assessment.pdf",
+            certificate_approved=False,
+            applicant_name="Alex Example",
+            resume_filename=None,
+            gender=None,
+            student_index_number=None,
+            year_of_study=None,
+            suggested_company=None,
+            date_of_birth=None,
+            created_at=datetime(2026, 6, 1, tzinfo=timezone.utc),
+            applicant_institution="Test University",
+            applicant_course="Computer Science",
+            applicant_contact=None,
+            host_company_name="Test Company",
+            host_company_address=None,
+        )
+        applicant = SimpleNamespace(id=applicant_id, name="Alex Example", email="alex@example.test")
+        program = SimpleNamespace(id=program_id, name="Software Engineering")
+        session = Mock()
+        session.get.side_effect = [row, applicant, program]
+        payload = AdminCertificateApprovalRequest(
+            internship_start_date=date(2026, 6, 10),
+            internship_end_date=date(2026, 9, 11),
+        )
+        approval_audit = SimpleNamespace(id=uuid4())
+
+        with (
+            patch(
+                "Backend.api.routes.admin.send_certificate_available_email",
+                side_effect=RuntimeError("SMTP unavailable"),
+            ),
+            patch(
+                "Backend.api.routes.admin.record_audit_event",
+                return_value=approval_audit,
+            ) as audit_mock,
+        ):
+            response = approve_application_certificate(
+                str(application_id),
+                payload,
+                cast(Request, Mock()),
+                cast(user, SimpleNamespace(id=uuid4())),
+                cast(Session, session),
+            )
+
+        self.assertTrue(row.certificate_approved)
+        self.assertTrue(response.certificate_approved)
+        self.assertEqual(audit_mock.call_count, 2)
+        self.assertEqual(audit_mock.call_args_list[1].kwargs["action"], "application.certificate.notification")
+        self.assertEqual(audit_mock.call_args_list[1].kwargs["result"], "failure")
+
 
 if __name__ == "__main__":
     unittest.main()

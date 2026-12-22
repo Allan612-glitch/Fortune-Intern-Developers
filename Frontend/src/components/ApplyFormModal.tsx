@@ -13,23 +13,7 @@ import { applicationCheckoutEnabled } from "../services/applicationCheckout";
 import { Link } from "react-router-dom";
 import logo from "../assets/attach1.png";
 
-const universities = [
-  "University of Ghana",
-  "KNUST",
-  "University of Cape Coast",
-  "Ashesi University",
-  "University of Education, Winneba",
-  "University for Development Studies",
-  "University of Health and Allied Sciences",
-  "University of Professional Studies, Accra",
-  "GIMPA",
-  "University of Energy and Natural Resources",
-  "University of Mines and Technology",
-  "Accra Technical University",
-  "Ghana Communication Technology University",
-  "University of Environment and Sustainable Development",
-  "Other",
-];
+import { ghanaUniversities as universities } from "../constants/universities";
 const partnerCompanies = [
   "Flutterwave",
   "Access Bank Ghana",
@@ -186,7 +170,7 @@ export default function ApplyFormModal({
       if (stored) setDraftNotice("Saved draft restored. Re-enter your date of birth and attach your CV if needed.");
       if (draftResult.status === "rejected") setDraftNotice("Your saved draft could not be loaded. You can still apply.");
     });
-    listProfileDocuments().then(items => { if (active) setDocuments(items.filter(item => /\.pdf$/i.test(item.filename) && item.file_size <= 5 * 1024 * 1024)); })
+    listProfileDocuments().then(items => { if (active) setDocuments(items.filter(item => /\.pdf$/i.test(item.filename) && item.file_size <= 4 * 1024 * 1024)); })
       .catch(() => { if (active) setDocumentsError("Your profile documents could not be loaded. You can still upload a CV."); });
     return () => { active = false; };
   }, [programId, inline]);
@@ -219,8 +203,8 @@ export default function ApplyFormModal({
     if (!/\.pdf$/i.test(file.name) || (file.type && file.type !== "application/pdf")) {
       return setCvError("Please upload a PDF CV.");
     }
-    if (file.size > 5 * 1024 * 1024) {
-      return setCvError("Your PDF CV must be 5 MB or smaller.");
+    if (file.size > 4 * 1024 * 1024) {
+      return setCvError("Your PDF CV must be 4 MB or smaller.");
     }
     if (file.size === 0) {
       return setCvError("The selected CV is empty.");
@@ -401,7 +385,7 @@ export default function ApplyFormModal({
           </h2>
           <p className="text-sm text-muted-foreground mt-3">
             {submittedApplication?.status === "Under Review"
-              ? "Because you are under 18, your application is under review before a decision; a reviewer will check guardian or institution approval."
+              ? "Because you are under 12, your application is held for review before a decision; a reviewer will check guardian or institutional approval."
               : "Your internship application has been submitted successfully."}
           </p>
           <p className="text-sm font-semibold text-amber-700 mt-3">
@@ -605,7 +589,7 @@ export default function ApplyFormModal({
                 Upload CV (optional)
               </label>
               <p className="text-xs text-muted-foreground mt-1">
-                PDF only, up to 5 MB.
+                PDF only, up to 4 MB.
               </p>
               <input
                 id={resumeInputId}

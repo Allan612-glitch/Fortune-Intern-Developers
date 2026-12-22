@@ -906,7 +906,7 @@ export default function AdminPage({ tab, onNavigate, allowedSections, programDet
                   <p className="compact-secondary mt-1 text-xs text-muted-foreground">
                     {[app.student_index_number, app.gender, app.year_of_study].filter(Boolean).join(" · ") || "No academic details"}
                   </p>
-                  {app.requires_minor_review && <p className="mt-1 text-xs font-semibold text-amber-800">Under 18 · verify guardian or institution approval</p>}
+                  {app.requires_minor_review && <p className="mt-1 text-xs font-semibold text-amber-800">Under 12 · verify guardian or institutional approval</p>}
                 </td>
                 {!programDetailId && <td role="cell" data-label="Program" className="admin-table-wide">
                   {app.program_id ? <Link to={`/app/admin/programs/${app.program_id}`} className="font-medium text-primary hover:underline">{app.program_name}</Link> : app.program_name}
@@ -1446,7 +1446,7 @@ function ApplicationPreviewModal({
           )}
           {application.requires_minor_review && (
             <p className="text-sm font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3">
-              Under 18: verify guardian or institution approval.
+              Under 12: verify guardian or institutional approval.
             </p>
           )}
           <section className="grid gap-2 rounded-xl border border-border p-4 sm:grid-cols-2" aria-label="Submission">

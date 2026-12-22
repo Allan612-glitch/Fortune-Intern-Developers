@@ -41,7 +41,7 @@ export const faqs: FaqItem[] = [
     cat: "start",
     q: "What exactly is Fortune Intern Network?",
     a: [
-      "FIN is a Ghanaian career ecosystem that walks students from campus to real work. We run four programs, Paid Internships, Skills Training through the FIN Academy, Recruitment with mentorship, and Entrepreneurship Training for student founders, and we back all of it with verified documents and a human desk in Accra. Our motto says it best: ",
+      "FIN is a Ghanaian career ecosystem that walks students from campus to real work. We run two core programs — Internships and Work and Study — alongside FIN Connect workshops, events and the Career Guide, backed by verified documents and a human desk in Accra. Our motto says it best: ",
       { text: "Bridging Dreams and Careers.", em: true },
     ],
   },
@@ -49,7 +49,7 @@ export const faqs: FaqItem[] = [
     cat: "start",
     q: "Who can join FIN?",
     a: [
-      "Any student at a recognized tertiary institution in Ghana, whether university, technical university, or college of education and nursing. If you are under 18 you will need guardian or institution approval, and graduates can still join specific tracks like work study and the bootcamps. When in doubt, ",
+      "Any student at a recognized tertiary institution in Ghana, whether university, technical university, or college of education and nursing. Internship applicants under 12 are held for review and need guardian or institutional approval, while Work and Study requires applicants to be at least 16. When in doubt, ",
       { text: "ask the desk", href: WHATSAPP, external: true },
       " and we will point you to the right door.",
     ],
@@ -66,7 +66,7 @@ export const faqs: FaqItem[] = [
     q: "How do I apply, step by step?",
     a: [
       applicationCheckoutEnabled
-        ? "Sign in or create an account, open the internship you want and apply. Fill in your personal and academic details, give the host company's name and address (you can also suggest a partner company), optionally upload your CV, then pay the GHS 5 processing fee through Paystack. You can track your application on your dashboard."
+        ? "Sign in or create an account, open the internship you want and apply. Fill in your personal and academic details, give the host company's name and address (you can also suggest a partner company), optionally upload your CV, then complete the GHS 5 processing fee step and submit. You can track your application on your dashboard."
         : "Sign in or create an account, open the internship you want and apply. Fill in your personal and academic details, give the host company's name and address (you can also suggest a partner company), optionally upload your CV, then submit. The processing fee is GHS 5 per internship application, and you can track your application on your dashboard.",
     ],
   },
@@ -77,7 +77,7 @@ export const faqs: FaqItem[] = [
     q: "How much is the application fee and how do I pay it?",
     a: [
       applicationCheckoutEnabled
-        ? "The processing fee is GH₵5 per internship application, paid securely through Paystack with card or mobile money. Your card details never touch our servers, and the fee covers verification, document generation and administration for your file."
+        ? "Internship applicants pay a GHS 5 processing fee per application. The fee covers verification, document generation and administration for your file."
         : "Internship applicants pay a GHS 5 processing fee per application. The fee covers verification, document generation and administration for your file.",
     ],
   },
@@ -178,7 +178,7 @@ export const faqs: FaqItem[] = [
     cat: "prog",
     q: "What programs does FIN actually run?",
     a: [
-      "Four at the core: Paid Internships that place you in real companies for real pay, Skills Training through the FIN Academy, Recruitment that manages your pipeline with mentorship attached, and Entrepreneurship Training that works as an incubator for student founders. Around them sit events like the Career Summit and the speaking masterclass.",
+      "Two core programs: Internships that connect students with partner organisations, and Work and Study for flexible roles built around your academic timetable. Stipends and pay depend on the host organisation and placement. Around them sit free FIN Connect events, workshops and the Career Guide.",
     ],
   },
   {
@@ -226,7 +226,7 @@ export const faqs: FaqItem[] = [
     cat: "chap",
     q: "How many chapters exist and is my campus covered?",
     a: [
-      "Fifteen chapters are active today and we are expanding toward all 41 tertiary institutions on our directory. Browse the live boards on the ",
+      "About 15 campus chapters are active today, including an active chapter at Kwame Nkrumah University of Science and Technology, Kumasi, and we are expanding toward all 41 tertiary institutions on our directory. Browse the live boards on the ",
       { text: "Chapters page", to: "/chapters" },
       " (sign in to view it); if your campus is not open yet, message the desk and we will add you to the launch list.",
     ],
@@ -251,7 +251,7 @@ export const faqs: FaqItem[] = [
     cat: "chap",
     q: "Who leads my chapter and how do I reach them?",
     a: [
-      "Your executive board is published in the directory with roles, photos and contacts as chapters populate them. For day to day matters start with the General Secretary or Chapter President; for anything constitutional, the Patron or the corporate desk.",
+      "Your executive board is published in the directory with names, roles and photos as chapters populate them. Executive phone numbers and emails are kept private for administrators. For day to day matters start with the General Secretary or Chapter President; for anything constitutional, the Patron or the corporate desk.",
     ],
   },
 

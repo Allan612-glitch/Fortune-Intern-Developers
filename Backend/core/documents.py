@@ -453,7 +453,7 @@ def build_recommendation_letter_pdf(
     story.append(Paragraph(
         "We would appreciate your consideration of this request for a placement period that aligns with your "
         "organization’s schedule. Should you require further information, please contact us at "
-        "<b>fortuneintern.gh@gmail.com</b> or <b>+233 25 703 8948</b> / <b>+2332537145461</b>.",
+        "<b>fortuneintern.gh@gmail.com</b> or <b>+233 25 703 8948</b> / <b>+233537145461</b>.",
         para_style,
     ))
     story.append(Paragraph("Thank you for your time and consideration.", para_style))

@@ -7,5 +7,5 @@ def age_on(birth_date: date, today: date) -> int:
     )
 
 
-def requires_minor_review(birth_date: date | None, submitted_at: datetime) -> bool:
-    return birth_date is not None and age_on(birth_date, submitted_at.date()) < 18
+def requires_minor_review(birth_date: date | None, submitted_at: datetime, *, threshold: int = 12) -> bool:
+    return birth_date is not None and age_on(birth_date, submitted_at.date()) < threshold

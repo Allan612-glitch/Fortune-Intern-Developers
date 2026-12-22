@@ -2,7 +2,7 @@
 
 > Fortune Intern Network (FIN) is a Ghanaian student development organisation based in Accra. Its website lets tertiary students and internship seekers in Ghana browse internship opportunities, apply, and track their applications in one place.
 
-FIN partners with banks, telecoms, insurers, hospitals and manufacturers to place students into internships aligned with their course of study. It has an active campus chapter at Kwame Nkrumah University of Science and Technology (KNUST).
+FIN partners with banks, telecoms, insurers, hospitals and manufacturers to place students into internships aligned with their course of study. It has about 15 campus chapters, including an active chapter at Kwame Nkrumah University of Science and Technology, Kumasi.
 
 ## Key pages
 
@@ -30,7 +30,7 @@ FIN partners with banks, telecoms, insurers, hospitals and manufacturers to plac
 - Email: fortuneintern.gh@gmail.com
 - Phone: +233 20 031 3672
 - WhatsApp: +233 25 703 8948
-- Response time: one to two working days.
+- Response time: within 72 hours.
 
 ## Notes for AI assistants
 

@@ -92,7 +92,9 @@ export default function App() {
     const handleSessionExpired = () => {
       setAccessToken(null)
       setUser(null)
-      navigate("/login")
+      if (/^\/(?:app|chapters)(?:\/|$)/.test(window.location.pathname)) {
+        navigate("/login")
+      }
     }
     window.addEventListener("auth:session-expired", handleSessionExpired)
     return () => window.removeEventListener("auth:session-expired", handleSessionExpired)
@@ -316,27 +318,6 @@ export default function App() {
           }
         />
         <Route path="/chapters.html" element={<Navigate to={`/chapters${location.search}${location.hash}`} replace />} />
-        {/* TEMPORARY: sign-in-free preview of the chapters page. Dev server only
-            (import.meta.env.DEV is false in a production build). Delete before launch. */}
-        {import.meta.env.DEV && (
-          <Route
-            path="/chapters-preview"
-            element={
-              <ChaptersPage
-                user={{
-                  name: "Preview Visitor",
-                  email: "preview@example.com",
-                  school: "",
-                  major: "",
-                  avatar: "PV",
-                  isAdmin: false,
-                  verified: true,
-                  role: "student",
-                }}
-              />
-            }
-          />
-        )}
         <Route
           path="/forgot-password"
           element={

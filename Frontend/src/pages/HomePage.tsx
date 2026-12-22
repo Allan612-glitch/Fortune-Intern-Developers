@@ -44,7 +44,6 @@ interface HomePageProps {
 // Same navy and gold card style as the Chapters card on the landing page.
 const communityCards = [
   {
-    eyebrow: "One network, many doorways",
     title: "FIN Connect",
     background: finConnectBackground,
     backgroundPosition: "center 40%",
@@ -53,7 +52,6 @@ const communityCards = [
     to: "/app/fin-connect",
   },
   {
-    eyebrow: "Find your FIN community",
     title: "FIN Chapters",
     background: finChaptersBackground,
     backgroundPosition: "center 30%",
@@ -304,10 +302,7 @@ export default function HomePage({ user, setPage }: HomePageProps) {
               style={{ objectPosition: card.backgroundPosition }}
             />
             <div className="fin-photo-overlay" aria-hidden="true" />
-            <span className="text-xs uppercase tracking-[0.18em] font-bold text-[var(--story-gold)]">
-              {card.eyebrow}
-            </span>
-            <h2 className="font-display text-3xl sm:text-4xl mt-3">
+            <h2 className="font-display text-3xl sm:text-4xl">
               {card.title}
             </h2>
             <p className="text-sm leading-relaxed mt-4 mb-8">{card.desc}</p>
@@ -338,9 +333,6 @@ export default function HomePage({ user, setPage }: HomePageProps) {
           />
           <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div>
-              <p className="text-xs uppercase tracking-[0.18em] font-bold text-accent mb-2">
-                Ready when you are
-              </p>
               <h2 className="font-display text-3xl sm:text-4xl">
                 Your next opportunity is already here.
               </h2>

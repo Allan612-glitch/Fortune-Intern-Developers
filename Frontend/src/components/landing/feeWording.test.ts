@@ -15,4 +15,6 @@ test("internship fee wording uses GHS 5 without legacy no-fee claims", () => {
   assert.match(copy, /GHS 5 processing fee per application/)
   assert.doesNotMatch(copy, /GH₵4|GHS 4|No application fee is currently collected|Application payment is temporarily bypassed|no fee is currently collected/i)
   assert.doesNotMatch(copy, /GHS (?:30|50|80|100)/)
+  assert.doesNotMatch(copy, /GH₵5/)
+  assert.doesNotMatch(copy, /roles, photos and contacts/i)
 })

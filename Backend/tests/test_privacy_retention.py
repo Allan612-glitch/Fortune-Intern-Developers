@@ -237,13 +237,65 @@ class TestApplicationAgeAndLetterVerification(unittest.TestCase):
             self.assertEqual(response.status, "review")
             self.assertFalse(response.documents_sent)
             self.assertFalse(response.certificate_approved)
-            adult_birth_date = date(today.year - 18, 1, 1).isoformat()
-            adult_prepared = _prepare_application(
-                session,
-                applicant,
-                replace(fields, date_of_birth=adult_birth_date),
+            for normal_age in (12, 17, 18):
+                normal_dob = date(today.year - normal_age, 1, 1).isoformat()
+                normal_prepared = _prepare_application(
+                    session,
+                    applicant,
+                    replace(fields, date_of_birth=normal_dob),
+                )
+                self.assertEqual(normal_prepared.initial_status, "submitted")
+                normal_resp = serialize_application(
+                    application(
+                        user_id=applicant.id,
+                        program_id=internship.id,
+                        status=normal_prepared.initial_status,
+                        date_of_birth=normal_prepared.date_of_birth,
+                        created_at=datetime.now(timezone.utc),
+                    ),
+                    internship.name,
+                )
+                self.assertFalse(normal_resp.requires_minor_review)
+        engine.dispose()
+
+    def test_accepted_letter_verifies_without_email_delivery(self):
+        from unittest.mock import Mock, patch
+        from Backend.api.routes.applications import verify_letter
+
+        engine = create_engine("sqlite://")
+        SQLModel.metadata.create_all(engine)
+        with Session(engine) as session:
+            applicant = user(name="Verified Student", email="verified@example.test")
+            internship = program(name="Engineering Intern", description="Test")
+            session.add_all([applicant, internship])
+            session.commit()
+            accepted = application(
+                user_id=applicant.id,
+                program_id=internship.id,
+                status="accepted",
+                letter_reference="FIN/2026/VERIFY01",
+                documents_sent=False,
             )
-            self.assertEqual(adult_prepared.initial_status, "submitted")
+            pending = application(
+                user_id=applicant.id,
+                program_id=internship.id,
+                status="submitted",
+                letter_reference="FIN/2026/PENDING1",
+                documents_sent=False,
+            )
+            session.add_all([accepted, pending])
+            session.commit()
+
+            request = Mock()
+            request.client = Mock(host="127.0.0.1")
+            with patch("Backend.api.routes.applications.enforce_rate_limit"):
+                result = verify_letter(request, reference="FIN/2026/VERIFY01", session=session)
+                self.assertTrue(result.valid)
+                self.assertEqual(result.reference, "FIN/2026/VERIFY01")
+
+                with self.assertRaises(HTTPException) as raised:
+                    verify_letter(request, reference="FIN/2026/PENDING1", session=session)
+                self.assertEqual(raised.exception.status_code, 404)
         engine.dispose()
 
     def test_decided_application_allows_reapplication_but_active_one_does_not(self):
@@ -342,6 +394,13 @@ class TestApplicationAgeAndLetterVerification(unittest.TestCase):
             self.assertEqual(result.company_name, "Program Company")
 
             row.documents_sent = False
+            session.add(row)
+            session.commit()
+            with patch("Backend.api.routes.applications.enforce_rate_limit"):
+                result = verify_letter(request, "FIN/2026/ABC123", session)
+            self.assertTrue(result.valid)
+
+            row.status = "submitted"
             session.add(row)
             session.commit()
             with (

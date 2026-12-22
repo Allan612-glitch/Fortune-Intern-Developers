@@ -253,7 +253,7 @@ def _prepare_application(
     date_of_birth = _validated_date_of_birth(fields.date_of_birth, today)
     initial_status = (
         "review"
-        if age.age_on(date_of_birth, today) < 18
+        if age.age_on(date_of_birth, today) < 12
         else "submitted"
     )
 
@@ -485,7 +485,6 @@ def verify_letter(
         select(application).where(
             application.letter_reference == reference,
             application.status == "accepted",
-            application.documents_sent.is_(True),
         )
     ).first()
     if not row:
@@ -572,10 +571,10 @@ async def upload_supervisor_assessment(
         row = None
     if not row or row.user_id != account.id:
         raise HTTPException(status_code=404, detail="Application not found")
-    if row.status != "accepted" or not row.documents_sent:
+    if row.status != "accepted" or not row.letter_reference:
         raise HTTPException(
             status_code=409,
-            detail="A supervisor assessment can be uploaded after acceptance and document delivery",
+            detail="A supervisor assessment can be uploaded after acceptance",
         )
     if row.supervisor_assessment_path:
         raise HTTPException(status_code=409, detail="A supervisor assessment has already been submitted")
@@ -832,7 +831,7 @@ async def create_application(
     resume_document = None
     if resume is not None and getattr(resume, "filename", None):
         resume_document = await read_validated_document(
-            resume, "Resume", pdf_only=True, max_size=5 * 1024 * 1024
+            resume, "Resume", pdf_only=True, max_size=4 * 1024 * 1024
         )
 
     response, receipt = await run_in_threadpool(
