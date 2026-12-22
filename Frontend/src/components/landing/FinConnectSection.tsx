@@ -7,6 +7,7 @@ import {
   Building2,
   CalendarDays,
   Check,
+  ChevronDown,
   Code,
   Download,
   GraduationCap,
@@ -28,7 +29,6 @@ import { getAccessToken } from "../../services/api"
 import { listSiteImages, type SiteImageSlot } from "../../services/siteImages"
 
 import {
-  curriculumAsText,
   curriculumIntro,
   curriculumReferences,
   deskLink,
@@ -184,16 +184,72 @@ const labLink = deskLink(
 const inviteLink =
   "mailto:fortuneintern.gh@gmail.com?subject=Partnership%20Enquiry"
 
-function downloadCurriculum() {
-  const blob = new Blob([curriculumAsText()], { type: "text/plain;charset=utf-8" })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement("a")
-  link.href = url
-  link.download = "FIN_Career_Guide_Curriculum.txt"
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
-  window.setTimeout(() => URL.revokeObjectURL(url), 400)
+function CareerGuideDownload() {
+  const [open, setOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const buttonRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    menuRef.current?.querySelector<HTMLAnchorElement>("a")?.focus()
+    const onPointerDown = (event: PointerEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) setOpen(false)
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault()
+        event.stopPropagation()
+        setOpen(false)
+        buttonRef.current?.focus()
+      }
+    }
+    document.addEventListener("pointerdown", onPointerDown)
+    document.addEventListener("keydown", onKeyDown)
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown)
+      document.removeEventListener("keydown", onKeyDown)
+    }
+  }, [open])
+
+  return (
+    <div ref={menuRef} className="relative">
+      <button
+        ref={buttonRef}
+        type="button"
+        className={btnGold}
+        aria-expanded={open}
+        aria-controls="career-guide-download-options"
+        onClick={() => setOpen((current) => !current)}
+      >
+        <Download className="size-4" aria-hidden="true" />
+        Download
+        <ChevronDown className="size-4" aria-hidden="true" />
+      </button>
+      {open && (
+        <div
+          id="career-guide-download-options"
+          className="absolute bottom-full left-0 z-20 mb-2 w-52 max-w-[calc(100vw-4rem)] rounded-xl border border-border bg-white p-1.5 shadow-lg"
+        >
+          <a
+            href="/downloads/FIN_Career_Guide_Curriculum.pdf"
+            download="FIN_Career_Guide_Curriculum.pdf"
+            className="flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-bold text-primary hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            onClick={() => { setOpen(false); buttonRef.current?.focus() }}
+          >
+            PDF
+          </a>
+          <a
+            href="/downloads/FIN_Career_Guide_Curriculum.pptx"
+            download="FIN_Career_Guide_Curriculum.pptx"
+            className="flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-bold text-primary hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            onClick={() => { setOpen(false); buttonRef.current?.focus() }}
+          >
+            PowerPoint (PPTX)
+          </a>
+        </div>
+      )}
+    </div>
+  )
 }
 
 // ---------------------------------------------------------------------------
@@ -645,10 +701,7 @@ function FinDialog({ area, onClose }: { area: FinAreaId; onClose: () => void }) 
   } else if (area === "guide") {
     body = <GuideBody />
     footer = (
-      <button type="button" onClick={downloadCurriculum} className={btnGold}>
-        <Download className="size-4" aria-hidden="true" />
-        Download curriculum (.txt)
-      </button>
+      <CareerGuideDownload />
     )
   } else if (area === "lab") {
     body = <LabBody />
