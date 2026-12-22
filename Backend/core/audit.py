@@ -10,6 +10,7 @@ SAFE_CHANGE_FIELDS = frozenset({
     "permissions", "status", "staff_role", "staff_status", "is_suspended", "category", "audience",
     "amount_minor", "record_date", "deadline", "documents_sent", "certificate_approved",
     "internship_start_date", "internship_end_date", "reviewer_id", "review_due_date", "employer_verified",
+    "is_active",
 })
 REDACTED_CHANGE_FIELDS = frozenset({"name", "description", "company", "location", "duration", "skills", "title", "content", "profile_picture", "document", "document_request", "student_update", "resolution"})
 SAFE_CONTEXT_FIELDS = frozenset({

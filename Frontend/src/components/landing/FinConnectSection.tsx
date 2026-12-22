@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
+import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react"
 import {
   ArrowLeft,
   ArrowRight,
@@ -7,7 +7,11 @@ import {
   Building2,
   CalendarDays,
   Check,
+<<<<<<< HEAD
+  ClipboardCheck,
+=======
   ChevronDown,
+>>>>>>> 805773079e13ff8e3753063d0263419934c9bc4c
   Code,
   Download,
   GraduationCap,
@@ -26,13 +30,25 @@ import { useNavigate } from "react-router-dom"
 import "./FinConnectSection.css"
 
 import { getAccessToken } from "../../services/api"
+import {
+  activeRegistration,
+  createFinConnectRegistration,
+  getFinCatalog,
+  listMyFinConnectRegistrations,
+  registrationStatusLabel,
+  type FinCatalog,
+  type FinConnectRegistration,
+  type FinEvent,
+  type FinEventIcon,
+  type FinEventTone,
+  type FinProgram,
+} from "../../services/finConnect"
 import { listSiteImages, type SiteImageSlot } from "../../services/siteImages"
 
 import {
   curriculumIntro,
   curriculumReferences,
   deskLink,
-  events,
   finDoorways,
   labBuilds,
   labTracks,
@@ -41,12 +57,9 @@ import {
   partnerHowItWorks,
   partnerSectors,
   partners,
-  programs,
+  programsDoorwayText,
   type FinAreaId,
-  type FinEvent,
-  type FinEventIcon,
   type FinInfographic,
-  type FinProgram,
 } from "./finConnectData"
 
 // ---------------------------------------------------------------------------
@@ -70,7 +83,7 @@ function isUpcoming(iso: string) {
 const pad = (value: number) => String(value).padStart(2, "0")
 
 // Colour families from the original FIN CONNECT design.
-type Tone = "green" | "navy" | "blue" | "orange" | "wine" | "gold"
+type Tone = FinEventTone
 
 const tones: Record<Tone, { c1: string; c2: string }> = {
   green: { c1: "#1E7A46", c2: "#0E4D2C" },
@@ -102,17 +115,6 @@ const areaAccents: Record<FinAreaId, string> = {
   guide: "#1E7A46",
   lab: "#2C6FAE",
   partners: "#7A1F3D",
-}
-
-const eventTones: Record<string, Tone> = {
-  "summit-2026": "navy",
-  "da-cohort-4": "blue",
-  "gd-seminar": "orange",
-  "launchpad-finale": "green",
-  "networking-q1": "wine",
-  "rc-conference": "gold",
-  "lab-cohort-4": "blue",
-  "partner-briefing": "wine",
 }
 
 const moduleTones: Record<number, Tone> = {
@@ -169,11 +171,60 @@ const btnNavy = `${btnBase} bg-primary text-white hover:bg-primary-hover focus-v
 const btnGhost = `${btnBase} border border-border bg-white text-primary hover:bg-secondary focus-visible:ring-primary`
 const btnTone = `${btnBase} text-white hover:brightness-110 focus-visible:ring-primary`
 
-const feeText = (program: FinProgram) => (program.fee ? `GHS ${program.fee}` : "Free")
+// Every FIN CONNECT program is free for now.
+const feeText = "Free"
 
-function registerLink(program: FinProgram) {
-  return deskLink(
-    `Hello FIN desk, I would like to register for ${program.title} (${feeText(program)}).\nName:\nInstitution:\nChapter / City:`,
+// ---------------------------------------------------------------------------
+// Which programs and events are switched on, and the visitor's registrations
+// ---------------------------------------------------------------------------
+
+interface RegistrationTarget {
+  program: FinProgram
+  event: FinEvent | null
+}
+
+interface FinState {
+  /** The switched-on programs and events; null while loading. */
+  catalog: FinCatalog | null
+  registrationFor: (programId: string, eventId: string | null) => FinConnectRegistration | undefined
+  startRegistration: (target: RegistrationTarget) => void
+}
+
+const FinStateContext = createContext<FinState>({
+  catalog: null,
+  registrationFor: () => undefined,
+  startRegistration: () => undefined,
+})
+
+/** Opens the registration form, or shows the status of the visitor's registration. */
+function RegisterButton({
+  program,
+  event,
+  label,
+  className,
+  style,
+}: {
+  program: FinProgram
+  event: FinEvent | null
+  label: string
+  className: string
+  style?: CSSProperties
+}) {
+  const { registrationFor, startRegistration } = useContext(FinStateContext)
+  const existing = registrationFor(program.id, event?.id ?? null)
+  if (existing) {
+    return (
+      <span className={`${className} cursor-default`} style={style}>
+        <Check className="size-4" aria-hidden="true" />
+        {registrationStatusLabel[existing.status]}
+      </span>
+    )
+  }
+  return (
+    <button type="button" onClick={() => startRegistration({ program, event })} className={className} style={style}>
+      <ClipboardCheck className="size-4" aria-hidden="true" />
+      {label}
+    </button>
   )
 }
 
@@ -343,30 +394,26 @@ function Infographic({
 }
 
 function EventCard({ event }: { event: FinEvent }) {
-  const Icon = eventIcons[event.icon]
-  const tone = eventTones[event.id] ?? "navy"
+  const { catalog } = useContext(FinStateContext)
+  const Icon = eventIcons[event.icon] ?? CalendarDays
+  const tone = tones[event.tone] ? event.tone : "navy"
   const { day, month } = dayParts(event.date)
   const program =
-    event.action.kind === "program"
-      ? programs.find((item) => item.id === (event.action as { programId: string }).programId)
-      : undefined
+    event.area === "programs" ? catalog?.programs.find((item) => item.id === event.program_id) : undefined
   const toneButton: CSSProperties = { background: tones[tone].c1 }
 
   let action: ReactNode = null
-  if (event.action.kind === "program" && program) {
+  if (program) {
     action = (
-      <a
-        href={registerLink(program)}
-        target="_blank"
-        rel="noopener noreferrer"
+      <RegisterButton
+        program={program}
+        event={event}
+        label={`Register · ${feeText}`}
         className={`${btnTone} self-start`}
         style={toneButton}
-      >
-        <MessageCircle className="size-4" aria-hidden="true" />
-        Register · {feeText(program)}
-      </a>
+      />
     )
-  } else if (event.action.kind === "lab") {
+  } else if (event.area === "lab") {
     action = (
       <a
         href={labLink}
@@ -379,7 +426,7 @@ function EventCard({ event }: { event: FinEvent }) {
         Apply to join
       </a>
     )
-  } else if (event.action.kind === "invite") {
+  } else if (event.area === "partners") {
     action = (
       <a href={inviteLink} className={`${btnTone} self-start`} style={toneButton}>
         Request an invite
@@ -416,7 +463,9 @@ function EventCard({ event }: { event: FinEvent }) {
 }
 
 function UpcomingEvents({ area, emptyText }: { area: FinEvent["area"]; emptyText?: string }) {
-  const items = events.filter((event) => event.area === area && isUpcoming(event.date))
+  const { catalog } = useContext(FinStateContext)
+  if (!catalog) return null
+  const items = catalog.events.filter((event) => event.area === area && isUpcoming(event.date))
   if (!items.length) {
     return emptyText ? <p className="text-sm text-muted-foreground">{emptyText}</p> : null
   }
@@ -434,13 +483,14 @@ function UpcomingEvents({ area, emptyText }: { area: FinEvent["area"]; emptyText
 // ---------------------------------------------------------------------------
 
 function ProgramsBody({ onPick }: { onPick: (id: string) => void }) {
+  const { catalog } = useContext(FinStateContext)
   return (
     <>
       <p className="text-sm leading-relaxed text-muted-foreground">
         Every program below runs under the FIN Campus Chapter Blueprint, and the calendar carries the
         live cohorts and competitions. Tap any program for its educational lecture, career paths,
-        notable beneficiaries and skill demand. All programs are currently free (GHS 0); register
-        through the FIN desk on WhatsApp.
+        notable beneficiaries and skill demand. All programs are currently free (GHS 0). Press
+        Register, and the FIN team reviews your request; you get a notification and an email once it is approved.
       </p>
       <SubHeading>Upcoming events & cohorts</SubHeading>
       <UpcomingEvents
@@ -448,22 +498,19 @@ function ProgramsBody({ onPick }: { onPick: (id: string) => void }) {
         emptyText="No dated events are open right now. Message the desk to hear about the next cohort."
       />
       <SubHeading>All programs</SubHeading>
+      {catalog && !catalog.programs.length && (
+        <p className="text-sm text-muted-foreground">No programs are open right now.</p>
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
-        {programs.map((program) => (
+        {catalog?.programs.map((program) => (
           <button
             key={program.id}
             type="button"
             onClick={() => onPick(program.id)}
             className="rounded-2xl border border-border bg-white p-4 text-left transition-all hover:-translate-y-0.5 hover:border-[var(--acc)] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            <span
-              className={`inline-block rounded-full px-2.5 py-1 text-xs font-bold uppercase tracking-wide ${
-                program.fee
-                  ? "bg-accent/20 text-[var(--gold-text)]"
-                  : "bg-secondary text-primary"
-              }`}
-            >
-              {feeText(program)}
+            <span className="inline-block rounded-full bg-secondary px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-primary">
+              {feeText}
             </span>
             <h4 className="mt-2 text-sm font-bold text-primary">{program.title}</h4>
             <p className="mt-1 text-xs text-muted-foreground">{program.tag}</p>
@@ -477,21 +524,30 @@ function ProgramsBody({ onPick }: { onPick: (id: string) => void }) {
 function ProgramBody({ program }: { program: FinProgram }) {
   return (
     <>
-      <span
-        className={`inline-block rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide ${
-          program.fee ? "bg-accent/20 text-[var(--gold-text)]" : "bg-secondary text-primary"
-        }`}
-      >
-        Registration: {feeText(program)}
+      <span className="inline-block rounded-full bg-secondary px-3 py-1 text-xs font-bold uppercase tracking-wide text-primary">
+        Registration: {feeText}
       </span>
+      <p className="mt-3 text-sm text-muted-foreground">{program.tag}</p>
       <SubHeading>Educational lecture — why it matters</SubHeading>
-      <p className="text-sm leading-relaxed text-muted-foreground">{program.lecture}</p>
-      <SubHeading>Jobs you can get</SubHeading>
-      <CheckList items={program.jobs} />
-      <SubHeading>Personalities who show the path</SubHeading>
-      <CheckList items={program.people} />
-      <SubHeading>Demand today</SubHeading>
-      <p className="text-sm leading-relaxed text-muted-foreground">{program.demand}</p>
+      <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{program.lecture}</p>
+      {program.jobs.length > 0 && (
+        <>
+          <SubHeading>Jobs you can get</SubHeading>
+          <CheckList items={program.jobs} />
+        </>
+      )}
+      {program.people.length > 0 && (
+        <>
+          <SubHeading>Personalities who show the path</SubHeading>
+          <CheckList items={program.people} />
+        </>
+      )}
+      {program.demand && (
+        <>
+          <SubHeading>Demand today</SubHeading>
+          <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{program.demand}</p>
+        </>
+      )}
     </>
   )
 }
@@ -645,12 +701,132 @@ function PartnersBody() {
 // The detail window
 // ---------------------------------------------------------------------------
 
-function FinDialog({ area, onClose }: { area: FinAreaId; onClose: () => void }) {
+const inputClass =
+  "w-full min-h-11 rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+
+function RegisterForm({
+  target,
+  onRegistered,
+  onBack,
+}: {
+  target: RegistrationTarget
+  onRegistered: (registration: FinConnectRegistration) => void
+  onBack: () => void
+}) {
+  const [phone, setPhone] = useState("")
+  const [institution, setInstitution] = useState("")
+  const [chapterCity, setChapterCity] = useState("")
+  const [note, setNote] = useState("")
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState("")
+  const [sent, setSent] = useState(false)
+
+  const submit = (formEvent: FormEvent<HTMLFormElement>) => {
+    formEvent.preventDefault()
+    setSubmitting(true)
+    setError("")
+    createFinConnectRegistration({
+      program_id: target.program.id,
+      event_id: target.event?.id ?? null,
+      phone,
+      institution,
+      chapter_city: chapterCity,
+      note,
+    })
+      .then((registration) => {
+        setSent(true)
+        onRegistered(registration)
+      })
+      .catch((failure: unknown) => {
+        setError(failure instanceof Error ? failure.message : "Your registration could not be sent. Try again.")
+      })
+      .finally(() => setSubmitting(false))
+  }
+
+  if (sent) {
+    return (
+      <div role="status" className="space-y-4">
+        <p className="flex items-center gap-2 text-base font-bold text-primary">
+          <Check className="size-5" aria-hidden="true" />
+          Registration sent
+        </p>
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          The FIN team will review your registration for {target.event?.title ?? target.program.title}.
+          You will get a notification when it is approved or declined, and an email if it is approved.
+        </p>
+        <button type="button" onClick={onBack} className={btnGhost}>
+          Back to programs
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      <p className="text-sm leading-relaxed text-muted-foreground">
+        Registration: {feeText}. Your name and email come from your account. The FIN
+        team reviews each registration and lets you know the outcome.
+      </p>
+      <label className="grid gap-1.5 text-sm font-medium">
+        Phone number (WhatsApp if possible)
+        <input className={inputClass} type="tel" autoComplete="tel" required minLength={7} maxLength={32}
+          value={phone} onChange={(event) => setPhone(event.target.value)} />
+      </label>
+      <label className="grid gap-1.5 text-sm font-medium">
+        Institution
+        <input className={inputClass} autoComplete="organization" required minLength={2} maxLength={200}
+          value={institution} onChange={(event) => setInstitution(event.target.value)} />
+      </label>
+      <label className="grid gap-1.5 text-sm font-medium">
+        Chapter or city <span className="text-xs font-normal text-muted-foreground">Optional</span>
+        <input className={inputClass} maxLength={200}
+          value={chapterCity} onChange={(event) => setChapterCity(event.target.value)} />
+      </label>
+      <label className="grid gap-1.5 text-sm font-medium">
+        Anything the team should know <span className="text-xs font-normal text-muted-foreground">Optional</span>
+        <textarea className={`${inputClass} min-h-24`} maxLength={1000}
+          value={note} onChange={(event) => setNote(event.target.value)} />
+      </label>
+      {error && <p role="alert" className="text-sm font-semibold text-red-700">{error}</p>}
+      <div className="flex flex-wrap gap-3">
+        <button type="submit" disabled={submitting} className={`${btnGold} disabled:opacity-60`}>
+          <ClipboardCheck className="size-4" aria-hidden="true" />
+          {submitting ? "Sending…" : "Send registration"}
+        </button>
+        <button type="button" onClick={onBack} className={btnGhost}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  )
+}
+
+function FinDialog({
+  area,
+  onClose,
+  catalog,
+  catalogFailed,
+  registrations,
+  onRegistered,
+}: {
+  area: FinAreaId
+  onClose: () => void
+  catalog: FinCatalog | null
+  catalogFailed: boolean
+  registrations: FinConnectRegistration[]
+  onRegistered: (registration: FinConnectRegistration) => void
+}) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const suppressedCloseEventsRef = useRef(0)
   const [programId, setProgramId] = useState<string | null>(null)
-  const program = programId ? programs.find((item) => item.id === programId) ?? null : null
+  const [registering, setRegistering] = useState<RegistrationTarget | null>(null)
+  const program = (programId && catalog?.programs.find((item) => item.id === programId)) || null
+  const finState: FinState = {
+    catalog,
+    registrationFor: (id, eventId) => activeRegistration(registrations, id, eventId),
+    startRegistration: setRegistering,
+  }
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -667,34 +843,39 @@ function FinDialog({ area, onClose }: { area: FinAreaId; onClose: () => void }) 
 
   useEffect(() => {
     dialogRef.current?.scrollTo({ top: 0 })
-  }, [programId])
+  }, [programId, registering])
 
-  const heading = program
-    ? { kicker: "Program detail", title: program.title }
-    : areaTitles[area]
+  const heading = registering
+    ? { kicker: "Register", title: registering.event?.title ?? registering.program.title }
+    : program
+      ? { kicker: "Program detail", title: program.title }
+      : areaTitles[area]
+  const goBack = () => (registering ? setRegistering(null) : setProgramId(null))
 
   const iconButton =
     "flex size-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
 
   let body: ReactNode
   let footer: ReactNode = null
-  if (program) {
+  if (registering) {
+    body = <RegisterForm target={registering} onRegistered={onRegistered} onBack={() => setRegistering(null)} />
+  } else if (program) {
     body = <ProgramBody program={program} />
     footer = (
       <>
-        <a
-          href={registerLink(program)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={btnGold}
-        >
-          <MessageCircle className="size-4" aria-hidden="true" />
-          Register now · {feeText(program)}
-        </a>
+        <RegisterButton program={program} event={null} label={`Register now · ${feeText}`} className={btnGold} />
         <button type="button" onClick={() => setProgramId(null)} className={btnGhost}>
           Back to programs
         </button>
       </>
+    )
+  } else if (area === "programs" && !catalog) {
+    body = catalogFailed ? (
+      <p role="alert" className="text-sm text-red-700">
+        Programs and events could not be loaded. Close this window and open it again to retry.
+      </p>
+    ) : (
+      <p role="status" className="text-sm text-muted-foreground">Loading programs and events…</p>
     )
   } else if (area === "programs") {
     body = <ProgramsBody onPick={setProgramId} />
@@ -749,11 +930,11 @@ function FinDialog({ area, onClose }: { area: FinAreaId; onClose: () => void }) 
       className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-3xl overflow-y-auto rounded-2xl border-0 bg-white p-0 text-foreground shadow-lg backdrop:bg-black/60"
     >
       <div className="sticky top-0 z-10 flex items-center gap-3 bg-[#0A3161] px-5 py-4 text-white">
-        {program && (
+        {(program || registering) && (
           <button
             type="button"
-            onClick={() => setProgramId(null)}
-            aria-label="Back to programs"
+            onClick={goBack}
+            aria-label={registering ? "Back" : "Back to programs"}
             className={iconButton}
           >
             <ArrowLeft className="size-4" aria-hidden="true" />
@@ -775,12 +956,14 @@ function FinDialog({ area, onClose }: { area: FinAreaId; onClose: () => void }) 
           <X className="size-4" aria-hidden="true" />
         </button>
       </div>
-      <div className="p-5 sm:p-6">{body}</div>
-      {footer && (
-        <div className="sticky bottom-0 flex flex-wrap gap-3 border-t border-border bg-surface px-5 py-3">
-          {footer}
-        </div>
-      )}
+      <FinStateContext.Provider value={finState}>
+        <div className="p-5 sm:p-6">{body}</div>
+        {footer && (
+          <div className="sticky bottom-0 flex flex-wrap gap-3 border-t border-border bg-surface px-5 py-3">
+            {footer}
+          </div>
+        )}
+      </FinStateContext.Provider>
     </dialog>
   )
 }
@@ -813,10 +996,13 @@ const circles: [number, number, number, string, number][] = [
 
 function FinCarousel({
   photos,
+  programCount,
   modalOpen,
   onOpen,
 }: {
   photos: Partial<Record<SiteImageSlot, string>>
+  /** Number of switched-on programs; null until loaded. */
+  programCount: number | null
   modalOpen: boolean
   onOpen: (id: FinAreaId, trigger: HTMLElement) => void
 }) {
@@ -923,7 +1109,11 @@ function FinCarousel({
           className="flex transition-transform duration-700 ease-out motion-reduce:transition-none"
           style={{ transform: `translateX(-${current * 100}%)` }}
         >
-          {finDoorways.map((doorway, index) => {
+          {finDoorways.map((listed, index) => {
+            const doorway =
+              listed.id === "programs" && programCount !== null
+                ? { ...listed, ...programsDoorwayText(programCount) }
+                : listed
             const Icon = doorwayIcons[doorway.id]
             const tone = doorwayTones[doorway.id]
             const photo = photos[doorwaySlots[doorway.id]] ?? doorway.image
@@ -1094,6 +1284,10 @@ export default function FinConnectSection() {
   const triggerRef = useRef<HTMLElement | null>(null)
   const sectionRef = useRef<HTMLElement>(null)
   const [photos, setPhotos] = useState<Partial<Record<SiteImageSlot, string>>>({})
+  // The switched-on programs and events, written by admins. Null until loaded.
+  const [catalog, setCatalog] = useState<FinCatalog | null>(null)
+  const [catalogFailed, setCatalogFailed] = useState(false)
+  const [registrations, setRegistrations] = useState<FinConnectRegistration[]>([])
 
   // Slide photos set by admins. They are fetched only when the section is about
   // to scroll into view, and any failure simply leaves the colour slides as they are.
@@ -1105,6 +1299,13 @@ export default function FinConnectSection() {
           if (active) setPhotos(found)
         })
         .catch(() => undefined)
+      getFinCatalog()
+        .then((found) => {
+          if (active) setCatalog(found)
+        })
+        .catch(() => {
+          if (active) setCatalogFailed(true)
+        })
     }
     const node = sectionRef.current
     if (!node || !("IntersectionObserver" in window)) {
@@ -1129,6 +1330,21 @@ export default function FinConnectSection() {
     }
   }, [])
 
+  // The visitor's own registrations, so the buttons can show "Awaiting approval".
+  // Re-read each time a window opens, to pick up decisions made since.
+  useEffect(() => {
+    if (!area || !getAccessToken()) return
+    let active = true
+    listMyFinConnectRegistrations()
+      .then((found) => {
+        if (active) setRegistrations(found)
+      })
+      .catch(() => undefined)
+    return () => {
+      active = false
+    }
+  }, [area])
+
   const openArea = (id: FinAreaId, trigger: HTMLElement) => {
     // Visitors who are not logged in are sent to the login page instead.
     if (!getAccessToken()) {
@@ -1137,6 +1353,13 @@ export default function FinConnectSection() {
     }
     triggerRef.current = trigger
     setArea(id)
+    // Opening a window retries a catalog that failed to load.
+    if (catalogFailed) {
+      setCatalogFailed(false)
+      getFinCatalog()
+        .then(setCatalog)
+        .catch(() => setCatalogFailed(true))
+    }
   }
 
   return (
@@ -1172,7 +1395,7 @@ export default function FinConnectSection() {
           </div>
 
           <div className="mt-5">
-            <FinCarousel photos={photos} modalOpen={area !== null} onOpen={openArea} />
+            <FinCarousel photos={photos} programCount={catalog?.programs.length ?? null} modalOpen={area !== null} onOpen={openArea} />
           </div>
         </div>
       </section>
@@ -1184,6 +1407,10 @@ export default function FinConnectSection() {
             setArea(null)
             window.requestAnimationFrame(() => triggerRef.current?.focus())
           }}
+          catalog={catalog}
+          catalogFailed={catalogFailed}
+          registrations={registrations}
+          onRegistered={(registration) => setRegistrations((current) => [registration, ...current])}
         />
       )}
     </>
