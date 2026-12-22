@@ -23,7 +23,7 @@ class Settings:
     access_token_expire_minutes: int = 60
     refresh_token_expire_days: int = 30
     password_reset_token_expire_minutes: int = 30
-    frontend_url: str = os.getenv("FRONTEND_URL", "http://localhost:5500")
+    frontend_url: str = os.getenv("FRONTEND_URL", "https://fortune-intern-developers.vercel.app")
     site_images_base_url: str = os.getenv("SITE_IMAGES_BASE_URL", "")
     cors_origins: list[str] = [
         origin.strip()

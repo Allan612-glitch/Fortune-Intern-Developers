@@ -581,7 +581,7 @@ def approve_application_certificate(
 		row = None
 	if not row:
 		raise HTTPException(status_code=404, detail="Application not found")
-	if row.status != "accepted" or not row.documents_sent or not row.supervisor_assessment_path:
+	if row.status != "accepted" or not row.supervisor_assessment_path:
 		raise HTTPException(
 			status_code=409,
 			detail="An accepted application with a submitted supervisor assessment is required",
@@ -596,23 +596,6 @@ def approve_application_certificate(
 		raise HTTPException(status_code=404, detail="Applicant not found")
 	program_record = session.get(program, row.program_id) if row.program_id else None
 	program_name = program_record.name if program_record else "Personal internship"
-	try:
-		send_certificate_available_email(
-			to_email=applicant.email,
-			student_name=row.applicant_name or applicant.name,
-			program_name=program_name,
-			application_url=f"{settings.frontend_url.rstrip('/')}/app/applications",
-		)
-	except RuntimeError as error:
-		logging.getLogger(__name__).exception(
-			"Failed to notify applicant about certificate approval for application %s",
-			row.id,
-		)
-		raise HTTPException(
-			status_code=503,
-			detail="Certificate approval notification could not be sent",
-		) from error
-
 	row.certificate_approved = True
 	row.certificate_approved_at = datetime.now(timezone.utc)
 	row.internship_start_date = payload.internship_start_date
@@ -625,7 +608,7 @@ def approve_application_certificate(
 		target_id=str(row.id),
 		read=False,
 	))
-	record_audit_event(
+	approval_event = record_audit_event(
 		session, request, actor_id=admin.id, action="application.certificate.approve",
 		object_type="application", object_id=str(row.id), workflow_id=str(row.id),
 		changes={"certificate_approved": (False, True), "internship_start_date": (None, payload.internship_start_date.isoformat()),
@@ -633,6 +616,25 @@ def approve_application_certificate(
 	)
 	session.commit()
 	session.refresh(row)
+
+	try:
+		send_certificate_available_email(
+			to_email=applicant.email,
+			student_name=row.applicant_name or applicant.name,
+			program_name=program_name,
+			application_url=f"{settings.frontend_url.rstrip('/')}/app/applications",
+		)
+	except (BotoCoreError, ClientError, RuntimeError, ValueError) as error:
+		logging.getLogger(__name__).exception(
+			"Failed to notify applicant about certificate approval for application %s",
+			row.id,
+		)
+		record_audit_event(
+			session, request, actor_id=admin.id, action="application.certificate.notification",
+			object_type="application", object_id=str(row.id), result="failure", workflow_id=str(row.id),
+			parent_id=approval_event.id, context={"error_category": type(error).__name__},
+		)
+		session.commit()
 	return ApplicationResponse(
 		id=str(row.id), user_id=str(row.user_id), program_id=str(row.program_id) if row.program_id else None,
 		program_name=program_name, status=row.status, resume_filename=row.resume_filename,

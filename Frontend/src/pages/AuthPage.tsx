@@ -47,6 +47,7 @@ export default function AuthPage({
     password: "",
     confirmPassword: "",
     school: "",
+    otherSchool: "",
     major: "",
     industry: "",
     userType: "student" as const,
@@ -70,6 +71,7 @@ export default function AuthPage({
       password: "",
       confirmPassword: "",
       school: "",
+      otherSchool: "",
       major: "",
       industry: "",
       userType: "student",
@@ -113,6 +115,13 @@ export default function AuthPage({
       !form.school
     )
       errors.school = "Please select your university";
+    if (
+      (touched.otherSchool || submitError) &&
+      form.userType === "student" &&
+      form.school === "Other" &&
+      !form.otherSchool.trim()
+    )
+      errors.otherSchool = "Please enter your university or institution";
     if ((touched.confirmPassword || submitError) && !form.confirmPassword)
       errors.confirmPassword = "Please confirm your password";
     if (
@@ -196,8 +205,9 @@ export default function AuthPage({
       );
       const profile = await getProfile();
       if (mode === "register") {
-        await updateProfile({ university: form.school, major: form.major });
-        profile.university = form.school;
+        const resolvedSchool = form.school === "Other" ? form.otherSchool.trim() : form.school;
+        await updateProfile({ university: resolvedSchool, major: form.major });
+        profile.university = resolvedSchool;
         profile.major = form.major;
       }
       onLogin({
@@ -235,9 +245,14 @@ export default function AuthPage({
   });
 
   const handleGoogleClick = () => {
-    if (mode === "register" && !form.school) {
+    if (mode === "register" && (!form.school || (form.school === "Other" && !form.otherSchool.trim()))) {
       touch("school");
-      setSubmitError("Select your university before signing up with Google.");
+      if (form.school === "Other") touch("otherSchool");
+      setSubmitError(
+        form.school === "Other"
+          ? "Enter your university or institution before signing up with Google."
+          : "Select your university before signing up with Google.",
+      );
       return;
     }
     if (mode === "register" && !policiesAccepted) {
@@ -256,8 +271,10 @@ export default function AuthPage({
       password: true,
       confirmPassword: true,
       school: true,
+      otherSchool: true,
       industry: true,
     });
+    const resolvedSchool = form.school === "Other" ? form.otherSchool.trim() : form.school;
     if (
       !form.name ||
       !form.email ||
@@ -265,7 +282,7 @@ export default function AuthPage({
       !form.password ||
       !isValidPassword(form.password) ||
       form.confirmPassword !== form.password ||
-      !form.school
+      !resolvedSchool
     )
       return;
     if (!policiesAccepted) {
@@ -285,7 +302,7 @@ export default function AuthPage({
       onRegister({
       name: form.name,
       email: form.email,
-      school: form.school || "N/A",
+      school: resolvedSchool || "N/A",
       major: form.major || "General",
       avatar: form.name
         .split(" ")
@@ -325,6 +342,7 @@ export default function AuthPage({
       password: "",
       confirmPassword: "",
       school: "",
+      otherSchool: "",
       major: "",
       industry: "",
       userType: "student",
@@ -565,6 +583,27 @@ export default function AuthPage({
                       ))}
                     </select>
                     {errors.school && <ErrorMsg msg={errors.school} />}
+                    {form.school === "Other" && (
+                      <div className="mt-3">
+                        <label
+                          htmlFor="register-other-school"
+                          className="block text-xs font-semibold mb-1.5"
+                          style={{ color: "var(--foreground)" }}
+                        >
+                          Name of your university or institution
+                        </label>
+                        <input
+                          id="register-other-school"
+                          type="text"
+                          value={form.otherSchool}
+                          onChange={(e) => set("otherSchool", e.target.value)}
+                          onBlur={() => touch("otherSchool")}
+                          placeholder="Type your university or institution"
+                          className={`w-full px-4 py-3 rounded-xl border text-sm focus:outline-none focus:ring-2 bg-muted/30 transition-colors ${errors.otherSchool ? "border-red-400 bg-red-50" : "border-border"}`}
+                        />
+                        {errors.otherSchool && <ErrorMsg msg={errors.otherSchool} />}
+                      </div>
+                    )}
                   </div>
                 )}
 

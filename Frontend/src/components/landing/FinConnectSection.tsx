@@ -42,7 +42,6 @@ import {
   partnerSectors,
   partners,
   programs,
-  soonPrograms,
   type FinAreaId,
   type FinEvent,
   type FinEventIcon,
@@ -414,15 +413,6 @@ function ProgramsBody({ onPick }: { onPick: (id: string) => void }) {
             <p className="mt-1 text-xs text-muted-foreground">{program.tag}</p>
           </button>
         ))}
-        <div className="rounded-2xl border border-dashed border-border bg-surface p-4">
-          <span className="inline-block rounded-full border border-dashed border-border px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-            Coming soon
-          </span>
-          <h4 className="mt-2 text-sm font-bold text-primary">More programs & events</h4>
-          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-            Openings reserved for content yet to be posted: {soonPrograms.join(", ")}.
-          </p>
-        </div>
       </div>
     </>
   )
@@ -1117,12 +1107,9 @@ export default function FinConnectSection() {
         </svg>
         <div className="landing-container fin-connect-container">
           <div className="max-w-3xl">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent">
-              One network, many doorways
-            </p>
             <h2
               id="fin-connect-title"
-              className="mt-2 text-4xl font-extrabold tracking-tight text-white sm:text-5xl"
+              className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl"
             >
               FIN <span className="text-accent">CONNECT</span>
             </h2>

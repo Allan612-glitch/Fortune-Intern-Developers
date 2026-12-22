@@ -29,6 +29,11 @@ class TestRecommendationLetterVerification(unittest.TestCase):
             f"https://frontend.example.test/verify-letter?reference={reference}".encode(),
             letter_pdf,
         )
+        from pypdf import PdfReader
+        from io import BytesIO
+        extracted = "\n".join(page.extract_text() or "" for page in PdfReader(BytesIO(letter_pdf)).pages)
+        self.assertIn("+233537145461", extracted)
+        self.assertNotIn("+2332537145461", extracted)
 
 
 if __name__ == "__main__":

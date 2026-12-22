@@ -24,7 +24,7 @@ export default function ContactUs() {
                 consent: formData.get("consent") === "on",
             });
             form.reset();
-            setFeedback({ type: "success", message: "Your message has been sent. We’ll respond within one to two working days." });
+            setFeedback({ type: "success", message: "Your message has been sent. We’ll respond within 72 hours." });
         } catch (error) {
             setFeedback({
                 type: "error",
@@ -121,7 +121,7 @@ export default function ContactUs() {
                              {isSubmitting ? "Sending..." : "Send message"}
                         </button>
                     </div>
-                     <p className="text-gray-500 text-sm">We respond within one to two working days.</p>
+                     <p className="text-gray-500 text-sm">We respond within 72 hours.</p>
                      {feedback && (
                          <p role="status" aria-live="polite" className={`text-sm ${feedback.type === "success" ? "text-emerald-700" : "text-red-700"}`}>
                              {feedback.message}

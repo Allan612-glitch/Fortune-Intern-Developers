@@ -28,7 +28,7 @@ def _response(row: work_study_registration) -> WorkStudyResponse:
         weekly_hours=row.weekly_hours,
         consented_at=row.consented_at,
         created_at=row.created_at,
-        requires_minor_review=requires_minor_review(row.date_of_birth, row.created_at),
+        requires_minor_review=requires_minor_review(row.date_of_birth, row.created_at, threshold=18),
     )
 
 
