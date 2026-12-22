@@ -5,6 +5,7 @@ from Backend.core.mailer import (
     send_application_received_email,
     send_announcement_emails,
     send_certificate_available_email,
+    send_fin_connect_approved_email,
 )
 from resend.exceptions import RateLimitError
 
@@ -133,3 +134,68 @@ class TestCertificateAvailableEmail(unittest.TestCase):
         self.assertIn("certificate is now available", message["text"])
         self.assertIn("https://frontend.example.test/app/applications", message["html"])
         self.assertIn("Track Application", message["text"])
+
+
+class TestFinConnectApprovedEmail(unittest.TestCase):
+    def send(self, **changes):
+        values = {
+            "to_email": "student@example.test",
+            "student_name": "Ama <Student>",
+            "title": "Graphic Design Seminar",
+            "program_title": "Graphic Design Seminar",
+            "event_date": "17 January 2027",
+            "location": "KNUST Chapter, Kumasi",
+            "link": "https://example.test/#fin-connect",
+            "idempotency_key": "fin-connect-approved/1/2026",
+            **changes,
+        }
+        with (
+            patch("Backend.core.mailer.settings.resend_api_key", "test-api-key"),
+            patch("Backend.core.mailer.settings.resend_from_email", "no-reply@example.com"),
+            patch("Backend.core.mailer.resend.Emails.send") as send,
+        ):
+            send_fin_connect_approved_email(**values)
+        return send
+
+    def test_says_what_was_approved_with_its_date_and_place(self):
+        send = self.send()
+
+        message, options = send.call_args.args
+        self.assertEqual(message["to"], ["student@example.test"])
+        self.assertEqual(message["subject"], "You're approved: Graphic Design Seminar - Fortune Intern")
+        self.assertIn("your registration for Graphic Design Seminar has been approved", message["text"])
+        self.assertIn("Date: 17 January 2027", message["text"])
+        self.assertIn("Location: KNUST Chapter, Kumasi", message["text"])
+        self.assertIn("https://example.test/#fin-connect", message["text"])
+        self.assertIn("Ama &lt;Student&gt;", message["html"])
+        self.assertNotIn("Ama <Student>", message["html"])
+        self.assertEqual(options, {"idempotency_key": "fin-connect-approved/1/2026"})
+
+    def test_program_registration_leaves_out_event_details(self):
+        message = self.send(program_title=None, event_date=None, location=None).call_args.args[0]
+
+        self.assertNotIn("Date:", message["text"])
+        self.assertNotIn("<table", message["html"])
+
+    def test_skips_when_email_is_not_configured(self):
+        with (
+            patch("Backend.core.mailer.settings.resend_api_key", ""),
+            patch("Backend.core.mailer.resend.Emails.send") as send,
+        ):
+            send_fin_connect_approved_email(
+                to_email="a@example.test", student_name="A", title="T", program_title=None,
+                event_date=None, location=None, link="https://example.test", idempotency_key="k",
+            )
+        send.assert_not_called()
+
+    def test_provider_failure_is_logged_not_raised(self):
+        with (
+            patch("Backend.core.mailer.settings.resend_api_key", "test-api-key"),
+            patch("Backend.core.mailer.settings.resend_from_email", "no-reply@example.com"),
+            patch("Backend.core.mailer.resend.Emails.send", side_effect=RuntimeError("offline")),
+            self.assertLogs("Backend.core.mailer", level="ERROR"),
+        ):
+            send_fin_connect_approved_email(
+                to_email="a@example.test", student_name="A", title="T", program_title=None,
+                event_date=None, location=None, link="https://example.test", idempotency_key="k",
+            )
