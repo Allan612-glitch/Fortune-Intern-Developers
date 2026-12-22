@@ -265,8 +265,9 @@ const aboutUsSection = (
         <h2 className="section-title">Bridging Dreams and Careers</h2>
         <p className="section-copy">
           Fortune Intern Network is a Ghanaian student development
-          organisation headquartered in Accra, with an active campus
-          chapter at Kwame Nkrumah University of Science and Technology.
+          organisation headquartered in Accra, with about 15 campus chapters,
+          including an active chapter at Kwame Nkrumah University of Science
+          and Technology, Kumasi.
           We partner with leading banks, telecoms, insurers, hospitals
           and manufacturers to place tertiary students into internships
           aligned with their course of study.
@@ -274,7 +275,8 @@ const aboutUsSection = (
         <p className="section-copy">
           Beyond placement, we issue verified internship letters,
           supervisor assessment forms and certificates of completion, and
-          we run FIN Academy skills tracks and leadership programmes. Our
+          we run FIN Connect programs and events, the Career Guide and the
+          FIN Developer Lab. Our
           Super AI assistant supports students with applications, CVs and
           cover letters every day of the year.
         </p>

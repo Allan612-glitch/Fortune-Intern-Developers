@@ -1,7 +1,7 @@
 const WhatWeDo = [
   {title: "Internship placement", info: "We match students to roles aligned with their course of study across our partner network in banking, telecoms, energy, health, insurance, construction and consumer goods."},
   {title: "Official documentation", info: "We issue verified internship letters, supervisor assessment forms and certificates of completion, each carrying a unique reference for authentication."},
-  {title: "FIN Academy", info: "Skills tracks in software engineering, data analytics, marketing strategy and leadership development."},
+  {title: "FIN Connect", info: "Free programs and events, the Career Guide and the FIN Developer Lab."},
   {title: "Student support", info: "The Super AI assistant, application tracking and responsive customer service."}
 ]
 

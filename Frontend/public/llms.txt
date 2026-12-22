@@ -15,7 +15,7 @@ FIN partners with banks, telecoms, insurers, hospitals and manufacturers to plac
 - Internship listings from partner organisations, with details such as company, location, duration, skills and deadline.
 - Application tracking for signed-in students.
 - Internship letters, supervisor assessment forms and certificates of completion.
-- FIN Academy skills tracks and leadership programmes.
+- FIN Connect programs and events, the Career Guide and the FIN Developer Lab.
 - Super AI, an assistant that helps students with applications, CVs and cover letters.
 
 ## How it works

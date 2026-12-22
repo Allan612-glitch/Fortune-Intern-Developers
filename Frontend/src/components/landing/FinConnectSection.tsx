@@ -553,8 +553,8 @@ function LabBody() {
         </span>
       </div>
       <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-        The established software development and digital solutions chamber of the FIN Academy,
-        offering services across software engineering, data analytics, ML and AI and all IT solutions.
+        FIN&apos;s software development and digital solutions community, offering services across
+        software engineering, data analytics, ML and AI and all IT solutions.
       </p>
       <div className="mt-5">
         <UpcomingEvents area="lab" />

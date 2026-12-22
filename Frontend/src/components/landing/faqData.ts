@@ -112,7 +112,7 @@ export const faqs: FaqItem[] = [
     cat: "pay",
     q: "What happens after I submit my application?",
     a: [
-      "A person reads it, then blind screening scores it fairly. We promise an answer within 72 hours, even when the answer is no. Strong files move to a short paid work sample and a 30 minute conversation with the real team, then placement with mentorship attached.",
+      "A person reads it, then blind screening scores it fairly. We promise an answer within 72 hours, even when the answer is no. Any additional steps depend on the opportunity and are communicated through your student portal.",
     ],
   },
 
@@ -141,14 +141,14 @@ export const faqs: FaqItem[] = [
     cat: "doc",
     q: "What is the assessment form and who fills it?",
     a: [
-      "It is the supervisor side of your story. At the end of your placement your supervisor rates ten criteria from punctuality to overall performance, writes comments and picks a recommendation, then signs and stamps the form. FIN emails you the form during your placement so you can hand it to your supervisor.",
+      "It is the supervisor side of your story. At the end of your placement your supervisor rates ten criteria from punctuality to overall performance, writes comments and picks a recommendation, then signs and stamps the form. After your application is accepted, open My Applications → Track application to download the assessment form and give it to your supervisor.",
     ],
   },
   {
     cat: "doc",
     q: "When do I receive my certificate?",
     a: [
-      "After completing your internship, upload your supervisor’s completed, signed and stamped assessment form in My Applications → Track application. FIN must review the assessment and approve your certificate. FIN sends an email notification when it is ready, and the approved certificate appears in My Applications and your Profile Certificates tab even if that email does not reach you. Open the application’s Completion certificate section, select Print / Save certificate as PDF, then choose Save as PDF in your browser’s print options. The email links to the platform; the certificate is not an email attachment. Applying or being accepted alone does not make it available.",
+      "After completing your internship, upload your supervisor’s completed, signed and stamped assessment form in My Applications → Track application. FIN must review the assessment and approve your certificate. Once approved, it appears in My Applications and your Profile Certificates tab; you do not need to wait for an email. Open the application’s Completion certificate section, select Print / Save certificate as PDF, then choose Save as PDF in your browser’s print options. Applying or being accepted alone does not make it available.",
     ],
   },
   {
@@ -210,7 +210,7 @@ export const faqs: FaqItem[] = [
     a: [
       "It is FIN’s developer community, building productive, efficient and scalable digital solutions, including this very website ecosystem. Apply through ",
       { text: "FIN CONNECT", href: "#fin-connect" },
-      ", and if shortlisted you complete a paid work sample within seven days before onboarding to a squad with a mentor and a shipped project per cycle.",
+      ". Selection and next steps depend on the cohort.",
     ],
   },
 
@@ -260,7 +260,7 @@ export const faqs: FaqItem[] = [
     cat: "conn",
     q: "What is inside the Career Guide and can I download it?",
     a: [
-      "A seven module curriculum built on contemporary courses from Coursera, DataCamp, LinkedIn Learning and friends, with labs, graded assignments and reflection questions per module. Download it as a text file from the Guide window; chapters use it for teaching and students use it for self study.",
+      "A seven module curriculum built on contemporary courses from Coursera, DataCamp, LinkedIn Learning and friends, with labs, graded assignments and reflection questions per module. Download it as a PDF or PowerPoint from the Guide window; chapters use it for teaching and students use it for self study.",
     ],
   },
   {
