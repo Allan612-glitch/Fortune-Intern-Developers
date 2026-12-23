@@ -53,7 +53,7 @@ function Collapsible({ id, title, children }: { id: string; title: string; child
 
 const areaLabels: Record<FinEventArea, string> = {
   programs: "Programs & Events (has a Register button)",
-  lab: "Developer Lab (has an Apply button)",
+  lab: "Developer Lab cohort (has an Apply button)",
   partners: "Partners (Request an invite by email)",
 };
 const iconLabels: Record<FinEventIcon, string> = {
@@ -292,7 +292,7 @@ function EventForm({ event, programs, onSaved, onCancel }: {
         {programs.map(program => <option key={program.id} value={program.id}>{program.title}{program.is_active ? "" : " (switched off)"}</option>)}
       </select>
     </Field>}
-    {locked && <p className="text-xs text-muted-foreground">Students have registered for this event, so where it shows and its program cannot change.</p>}
+    {locked && <p className="text-xs text-muted-foreground">Students have registered or applied for this event, so where it shows and its program cannot change.</p>}
     <div className="grid gap-4 sm:grid-cols-2">
       <Field name="Date">
         <input type="date" className={field} required value={date} onChange={formEvent => setDate(formEvent.target.value)} />
@@ -320,7 +320,10 @@ function EventForm({ event, programs, onSaved, onCancel }: {
       <input type="checkbox" className="size-4" checked={show} onChange={formEvent => setShow(formEvent.target.checked)} />
       Show to visitors straight away
     </label>}
-    <p className="text-xs text-muted-foreground">Events are hidden from visitors automatically once their date has passed.</p>
+    <p className="text-xs text-muted-foreground">
+      Events are hidden from visitors automatically once their date has passed.
+      {area === "lab" && " For a Lab cohort, its Apply button goes with it, so use the last day to apply (or the start date)."}
+    </p>
     {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
     <FormButtons saving={saving} label={event ? "Save changes" : "Create event"} onCancel={onCancel} />
   </form>;
@@ -353,8 +356,8 @@ function EventsManager({ revision, onChanged }: { revision: number; onChanged: (
   return <>
     <div className="flex flex-wrap items-start justify-between gap-3 p-4">
       <p className="max-w-prose text-sm text-muted-foreground">
-        Dated event cards. Program events have a Register button for their program, Lab events open the Developer Lab
-        application, and partner events keep their email button. An event with registrations cannot be deleted; switch it off instead.
+        Dated event cards. Program events have a Register button for their program. Developer Lab cohorts have an Apply
+        button; their applications appear under FIN Developer Lab applications. Partner events keep their email button. An event with registrations cannot be deleted; switch it off instead.
       </p>
       <button type="button" className={primary} onClick={() => setEditing("new")}>
         <Plus aria-hidden="true" className="size-4" /> New event
@@ -370,7 +373,7 @@ function EventsManager({ revision, onChanged }: { revision: number; onChanged: (
               {new Date(`${event.date}T00:00:00`).toLocaleDateString(undefined, { dateStyle: "medium" })} · {event.location}
             </p>
             <p className="text-xs text-muted-foreground">
-              {event.program_id ? titles[event.program_id] ?? event.program_id : event.area === "lab" ? "Developer Lab" : "Partners"}
+              {event.program_id ? titles[event.program_id] ?? event.program_id : event.area === "lab" ? "Developer Lab cohort" : "Partners"}
             </p>
           </td>
           <td role="cell" data-label="Visitors">
@@ -479,14 +482,19 @@ function RegistrationQueue() {
   </>;
 }
 
-function LabApplicationQueue() {
+function LabApplicationQueue({ revision: eventsRevision }: { revision: number }) {
   const [filter, setFilter] = useState<FinConnectRegistrationStatus | "">("pending");
+  // "" = every application, "general" = sent without a cohort, otherwise a cohort's event ID.
+  const [cohort, setCohort] = useState("");
+  const events = useRequest<FinConnectAdminEvent[]>("/api/admin/fin-connect/events", eventsRevision);
+  const cohorts = (events?.data ?? []).filter(event => event.area === "lab");
   const [page, setPage] = useState(0);
   const [revision, setRevision] = useState(0);
   const [deciding, setDeciding] = useState("");
   const [error, setError] = useState("");
   const query = new URLSearchParams({ limit: String(pageSize + 1), offset: String(page * pageSize) });
   if (filter) query.set("status", filter);
+  if (cohort) query.set("cohort", cohort);
   const result = useRequest<FinLabApplication[]>(`/api/admin/fin-connect/lab-applications?${query}`, revision);
 
   const decide = (row: FinLabApplication, status: "approved" | "rejected") => {
@@ -506,18 +514,31 @@ function LabApplicationQueue() {
         {option.label}
       </button>)}
     </div>
-    <p className="px-4 pb-3 text-sm text-muted-foreground">The student gets a notification when you approve or decline an application, and an email when you approve it.</p>
+    <div className="px-4 pb-3">
+      <Field name="Cohort">
+        <select className={`${field} sm:max-w-sm`} value={cohort} onChange={event => { setCohort(event.target.value); setPage(0); }}>
+          <option value="">All cohorts</option>
+          <option value="general">General (no cohort)</option>
+          {cohorts.map(event => <option key={event.id} value={event.id}>{event.title}{event.is_active ? "" : " (switched off)"}</option>)}
+        </select>
+      </Field>
+    </div>
+    <p className="px-4 pb-3 text-sm text-muted-foreground">
+      To open a new cohort, add a Developer Lab cohort under FIN CONNECT events. The student gets a notification when you
+      approve or decline an application, and an email when you approve it.
+    </p>
     {error && <p role="alert" className="px-4 pb-3 text-sm text-red-800">{error}</p>}
     {!result ? <AsyncState kind="loading" message="Loading Lab applications…" /> : result.error ?
       <AsyncState kind="error" message={result.error} onRetry={() => setRevision(value => value + 1)} /> :
       result.data && <>
         {result.data.length === 0 ? <p className="px-4 pb-4 text-sm text-muted-foreground">No applications here.</p> :
-          <AdminTable name="FIN Developer Lab applications" columns={["Applicant", "Track", "Institution", "Submitted", "Status", "Decision"]}>
+          <AdminTable name="FIN Developer Lab applications" columns={["Applicant", "Cohort", "Track", "Institution", "Submitted", "Status", "Decision"]}>
             {result.data.slice(0, pageSize).map(row => <tr role="row" key={row.id}>
               <td role="cell" data-label="Applicant" className="break-words">
                 <p className="font-semibold">{row.applicant_name ?? "Deleted account"}</p>
                 <p className="text-xs text-muted-foreground">{row.applicant_email} · {row.phone}</p>
               </td>
+              <td role="cell" data-label="Cohort" className="break-words">{row.event_title ?? "General"}</td>
               <td role="cell" data-label="Track" className="break-words">
                 <p>{row.track}</p>
                 {row.portfolio_url && <a href={row.portfolio_url} target="_blank" rel="noopener noreferrer nofollow"
@@ -561,12 +582,12 @@ export default function FinConnectAdminPanel() {
       <RegistrationQueue />
     </Collapsible>
     <Collapsible id="fin-connect-admin-lab" title="FIN Developer Lab applications">
-      <LabApplicationQueue />
+      <LabApplicationQueue revision={revision} />
     </Collapsible>
     <Collapsible id="fin-connect-admin-programs" title="FIN CONNECT programs">
       <ProgramsManager revision={revision} onChanged={changed} />
     </Collapsible>
-    <Collapsible id="fin-connect-admin-events" title="FIN CONNECT events">
+    <Collapsible id="fin-connect-admin-events" title="FIN CONNECT events and Lab cohorts">
       <EventsManager revision={revision} onChanged={changed} />
     </Collapsible>
   </>;

@@ -85,6 +85,8 @@ class ProgramUpdate(_Fields):
 
 
 class EventCreate(_Fields):
+    # Lab and partner events have no program; the admin form sends null for them.
+    nullable_fields: ClassVar[frozenset[str]] = frozenset({"program_id"})
     area: EventArea
     program_id: str | None = Field(default=None, max_length=64)
     icon: EventIcon
@@ -318,6 +320,20 @@ def _has_registrations(session: Session, column, value: str) -> bool:
     return session.exec(select(fin_connect_registration.id).where(column == value)).first() is not None
 
 
+def _event_has_signups(session: Session, event_id: str) -> bool:
+    """True when students registered for the event, or applied to it as a Lab cohort."""
+    return _has_registrations(session, fin_connect_registration.event_id, event_id) or session.exec(
+        select(fin_connect_lab_application.id).where(fin_connect_lab_application.event_id == event_id)
+    ).first() is not None
+
+
+def _lab_counts(session: Session, *, pending_only: bool) -> dict[str, int]:
+    query = select(fin_connect_lab_application.event_id, func.count()).group_by(fin_connect_lab_application.event_id)
+    if pending_only:
+        query = query.where(fin_connect_lab_application.status == "pending")
+    return dict(session.exec(query).all())
+
+
 def _audit(session: Session, request: Request, staff: user, action: str, kind: str, item_id: str, changes: dict):
     record_audit_event(
         session,
@@ -537,13 +553,16 @@ def _admin_events(session: Session) -> list[AdminEvent]:
     programs = {row.id: row for row in _programs(session)}
     pending = _registration_counts(session, fin_connect_registration.event_id, pending_only=True)
     total = _registration_counts(session, fin_connect_registration.event_id, pending_only=False)
+    # Lab cohorts count their applications instead.
+    lab_pending = _lab_counts(session, pending_only=True)
+    lab_total = _lab_counts(session, pending_only=False)
     return [
         AdminEvent(
             **_public_event(row).model_dump(),
             is_active=row.is_active,
             visible=_event_visible(row, programs),
-            pending_count=pending.get(row.id, 0),
-            registration_count=total.get(row.id, 0),
+            pending_count=pending.get(row.id, 0) + lab_pending.get(row.id, 0),
+            registration_count=total.get(row.id, 0) + lab_total.get(row.id, 0),
             updated_at=_aware(row.updated_at),
         )
         for row in _events(session)
@@ -613,10 +632,10 @@ def admin_update_event(
         area = sent.get("area", row.area)
         sent["program_id"] = _event_program(session, area, sent.get("program_id", row.program_id))
         moved = (area, sent["program_id"]) != (row.area, row.program_id)
-        if moved and _has_registrations(session, fin_connect_registration.event_id, event_id):
+        if moved and _event_has_signups(session, event_id):
             raise HTTPException(
                 status_code=409,
-                detail="Students have registered for this event, so its program cannot change. Create a new event instead.",
+                detail="Students have registered or applied for this event, so where it shows cannot change. Create a new event instead.",
             )
     changes = _apply(row, sent)
     if changes:
@@ -638,8 +657,8 @@ def admin_delete_event(
     row = session.get(fin_connect_event, event_id)
     if row is None:
         raise HTTPException(status_code=404, detail="Event not found")
-    if _has_registrations(session, fin_connect_registration.event_id, event_id):
-        raise HTTPException(status_code=409, detail="Students have registered for this event, so it cannot be deleted. Switch it off instead.")
+    if _event_has_signups(session, event_id):
+        raise HTTPException(status_code=409, detail="Students have registered or applied for this event, so it cannot be deleted. Switch it off instead.")
     _audit(session, request, staff, "fin_connect.event.delete", "event", row.id, {"title": (row.title, None)})
     session.delete(row)
     session.commit()
@@ -773,8 +792,16 @@ LAB_DUPLICATE_FOR_STUDENT = "This student already has another pending or approve
 
 
 class LabApplicationCreate(_ContactFields):
+    # The Lab cohort (a "lab" event card) applied from; empty for a general Lab application.
+    event_id: str | None = Field(default=None, max_length=64)
     track: LabTrack
     portfolio_url: str | None = Field(default=None, max_length=500)
+
+    @field_validator("event_id")
+    @classmethod
+    def optional_event(cls, value: str | None) -> str | None:
+        value = (value or "").strip()
+        return value or None
 
     @field_validator("portfolio_url")
     @classmethod
@@ -792,6 +819,8 @@ class LabApplicationCreate(_ContactFields):
 
 class LabApplicationResponse(BaseModel):
     id: str
+    event_id: str | None
+    event_title: str | None
     track: str
     phone: str
     institution: str
@@ -805,13 +834,23 @@ class LabApplicationResponse(BaseModel):
     decided_by_name: str | None = None
 
 
+def _cohort_titles(session: Session, rows: list[fin_connect_lab_application]) -> dict[str, str]:
+    ids = {row.event_id for row in rows if row.event_id}
+    return dict(session.exec(
+        select(fin_connect_event.id, fin_connect_event.title).where(fin_connect_event.id.in_(ids))
+    ).all()) if ids else {}
+
+
 def _lab_response(
     row: fin_connect_lab_application,
+    cohorts: dict[str, str],
     applicant: user | None = None,
     decider: user | None = None,
 ) -> LabApplicationResponse:
     return LabApplicationResponse(
         id=str(row.id),
+        event_id=row.event_id or None,
+        event_title=cohorts.get(row.event_id, row.event_id) if row.event_id else None,
         track=row.track,
         phone=row.phone,
         institution=row.institution,
@@ -836,15 +875,23 @@ def create_lab_application(
     session: Session = Depends(get_session),
     account: user = Depends(get_current_user),
 ):
+    if payload.event_id is not None:
+        cohort = session.get(fin_connect_event, payload.event_id)
+        if cohort is None or cohort.area != "lab":
+            raise HTTPException(status_code=404, detail="Lab cohort not found")
+        if not cohort.is_active:
+            raise HTTPException(status_code=409, detail="Applications for this cohort are closed")
+    event_id = payload.event_id or ""
     existing = session.exec(
         select(fin_connect_lab_application.id).where(
             fin_connect_lab_application.user_id == account.id,
+            fin_connect_lab_application.event_id == event_id,
             fin_connect_lab_application.status.in_(ACTIVE_STATUSES),
         )
     ).first()
     if existing is not None:
         raise HTTPException(status_code=409, detail=LAB_DUPLICATE_DETAIL)
-    row = fin_connect_lab_application(user_id=account.id, **payload.model_dump())
+    row = fin_connect_lab_application(user_id=account.id, **{**payload.model_dump(), "event_id": event_id})
     session.add(row)
     try:
         session.commit()
@@ -852,7 +899,7 @@ def create_lab_application(
         session.rollback()
         raise HTTPException(status_code=409, detail=LAB_DUPLICATE_DETAIL) from error
     session.refresh(row)
-    return _lab_response(row)
+    return _lab_response(row, _cohort_titles(session, [row]))
 
 
 @router.get("/api/fin-connect/lab-applications/mine", response_model=list[LabApplicationResponse])
@@ -860,17 +907,20 @@ def list_my_lab_applications(
     session: Session = Depends(get_session),
     account: user = Depends(get_current_user),
 ):
-    rows = session.exec(
+    rows = list(session.exec(
         select(fin_connect_lab_application)
         .where(fin_connect_lab_application.user_id == account.id)
         .order_by(fin_connect_lab_application.created_at.desc())
-    ).all()
-    return [_lab_response(row) for row in rows]
+    ).all())
+    cohorts = _cohort_titles(session, rows)
+    return [_lab_response(row, cohorts) for row in rows]
 
 
 @router.get("/api/admin/fin-connect/lab-applications", response_model=list[LabApplicationResponse])
 def admin_list_lab_applications(
     status_filter: RegistrationStatus | None = Query(default=None, alias="status"),
+    # A cohort's event ID, or "general" for applications sent without a cohort.
+    cohort: str | None = Query(default=None, max_length=64),
     limit: int = Query(default=50, ge=1, le=101),
     offset: int = Query(default=0, ge=0),
     session: Session = Depends(get_session),
@@ -879,6 +929,8 @@ def admin_list_lab_applications(
     query = select(fin_connect_lab_application)
     if status_filter:
         query = query.where(fin_connect_lab_application.status == status_filter)
+    if cohort:
+        query = query.where(fin_connect_lab_application.event_id == ("" if cohort == "general" else cohort))
     rows = list(session.exec(
         query.order_by(fin_connect_lab_application.created_at.desc()).offset(offset).limit(limit)
     ).all())
@@ -887,8 +939,9 @@ def admin_list_lab_applications(
         person.id: person
         for person in session.exec(select(user).where(user.id.in_(people_ids))).all()
     } if people_ids else {}
+    cohorts = _cohort_titles(session, rows)
     return [
-        _lab_response(row, people.get(row.user_id), people.get(row.decided_by) if row.decided_by else None)
+        _lab_response(row, cohorts, people.get(row.user_id), people.get(row.decided_by) if row.decided_by else None)
         for row in rows
     ]
 
@@ -906,15 +959,17 @@ def admin_decide_lab_application(
     if row is None:
         raise HTTPException(status_code=404, detail="Application not found")
     applicant = session.get(user, row.user_id)
+    cohorts = _cohort_titles(session, [row])
     if row.status == payload.status:
         decider = session.get(user, row.decided_by) if row.decided_by else None
-        return _lab_response(row, applicant, decider)
+        return _lab_response(row, cohorts, applicant, decider)
 
     if payload.status in ACTIVE_STATUSES and row.status not in ACTIVE_STATUSES:
         other = session.exec(
             select(fin_connect_lab_application.id).where(
                 fin_connect_lab_application.id != row.id,
                 fin_connect_lab_application.user_id == row.user_id,
+                fin_connect_lab_application.event_id == row.event_id,
                 fin_connect_lab_application.status.in_(ACTIVE_STATUSES),
             )
         ).first()
@@ -928,10 +983,12 @@ def admin_decide_lab_application(
     row.decided_at = now
     row.updated_at = now
     session.add(row)
+    cohort_title = cohorts.get(row.event_id, row.event_id) if row.event_id else None
+    joining = f"the {LAB_TITLE} ({cohort_title})" if cohort_title else f"the {LAB_TITLE}"
     message = (
-        f"Your application to join the {LAB_TITLE} has been approved."
+        f"Your application to join {joining} has been approved."
         if payload.status == "approved"
-        else f"Your application to join the {LAB_TITLE} was not approved."
+        else f"Your application to join {joining} was not approved."
     )
     session.add(notification(
         user_id=row.user_id,
@@ -947,7 +1004,7 @@ def admin_decide_lab_application(
         object_type="fin_connect_lab_application",
         object_id=str(row.id),
         changes={"status": (before, payload.status)},
-        context={"track": row.track},
+        context={"track": row.track, "event_id": row.event_id or None},
     )
     try:
         session.commit()
@@ -956,17 +1013,18 @@ def admin_decide_lab_application(
         raise HTTPException(status_code=409, detail=LAB_DUPLICATE_FOR_STUDENT) from error
     session.refresh(row)
     if payload.status == "approved" and applicant is not None and applicant.email:
+        cohort = session.get(fin_connect_event, row.event_id) if row.event_id else None
         # Sent after the response, so a slow or failed email never blocks or undoes the approval.
         background_tasks.add_task(
             send_fin_connect_approved_email,
             to_email=applicant.email,
             student_name=applicant.name,
-            title=LAB_TITLE,
-            program_title=None,
-            event_date=None,
-            location=None,
+            title=cohort.title if cohort else LAB_TITLE,
+            program_title=LAB_TITLE if cohort else None,
+            event_date=f"{cohort.event_date.day} {cohort.event_date:%B %Y}" if cohort else None,
+            location=cohort.location if cohort else None,
             link=f"{settings.frontend_url.rstrip('/')}/#fin-connect",
             idempotency_key=f"fin-connect-lab-approved/{row.id}/{_aware(row.decided_at).isoformat()}",
             kind="application",
         )
-    return _lab_response(row, applicant, staff)
+    return _lab_response(row, cohorts, applicant, staff)
