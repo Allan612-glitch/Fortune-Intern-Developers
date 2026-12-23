@@ -30,6 +30,7 @@ src/assets/landing-students.jpg -filter -diff -merge -text
 # Other pictures the site imports: they must also stay regular Git blobs, or Vercel builds them as LFS pointer text.
 src/assets/about-testimonials.png -filter -diff -merge -text
 src/assets/application-student.jpg -filter -diff -merge -text
+src/assets/blueprint-logo.jpg -filter -diff -merge -text
 src/assets/blueprint-logo-transparent.png -filter -diff -merge -text
 src/assets/blueprint-member.jpg -filter -diff -merge -text
 src/assets/blueprint-shirt.jpg -filter -diff -merge -text
