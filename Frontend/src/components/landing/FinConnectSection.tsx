@@ -28,6 +28,7 @@ import "./FinConnectSection.css"
 
 import { getAccessToken } from "../../services/api"
 import {
+  activeLabApplication,
   activeRegistration,
   createFinConnectRegistration,
   createFinLabApplication,
@@ -188,16 +189,17 @@ interface FinState {
   catalog: FinCatalog | null
   registrationFor: (programId: string, eventId: string | null) => FinConnectRegistration | undefined
   startRegistration: (target: RegistrationTarget) => void
-  /** The visitor's pending or approved Developer Lab application, if any. */
-  labApplication: FinLabApplication | undefined
-  startLabApplication: () => void
+  /** The visitor's pending or approved Lab application for a cohort (or the general one), if any. */
+  labApplicationFor: (eventId: string | null) => FinLabApplication | undefined
+  /** Opens the Lab application form, for a cohort card or (null) the Lab in general. */
+  startLabApplication: (cohort: FinEvent | null) => void
 }
 
 const FinStateContext = createContext<FinState>({
   catalog: null,
   registrationFor: () => undefined,
   startRegistration: () => undefined,
-  labApplication: undefined,
+  labApplicationFor: () => undefined,
   startLabApplication: () => undefined,
 })
 
@@ -234,8 +236,19 @@ function RegisterButton({
 }
 
 /** Opens the Developer Lab application form, or shows the status of the visitor's application. */
-function LabApplyButton({ label, className, style }: { label: string; className: string; style?: CSSProperties }) {
-  const { labApplication, startLabApplication } = useContext(FinStateContext)
+function LabApplyButton({
+  cohort,
+  label,
+  className,
+  style,
+}: {
+  cohort: FinEvent | null
+  label: string
+  className: string
+  style?: CSSProperties
+}) {
+  const { labApplicationFor, startLabApplication } = useContext(FinStateContext)
+  const labApplication = labApplicationFor(cohort?.id ?? null)
   if (labApplication) {
     return (
       <span className={`${className} cursor-default`} style={style}>
@@ -245,7 +258,7 @@ function LabApplyButton({ label, className, style }: { label: string; className:
     )
   }
   return (
-    <button type="button" onClick={startLabApplication} className={className} style={style}>
+    <button type="button" onClick={() => startLabApplication(cohort)} className={className} style={style}>
       <ClipboardCheck className="size-4" aria-hidden="true" />
       {label}
     </button>
@@ -434,7 +447,7 @@ function EventCard({ event }: { event: FinEvent }) {
       />
     )
   } else if (event.area === "lab") {
-    action = <LabApplyButton label="Apply to join" className={`${btnTone} self-start`} style={toneButton} />
+    action = <LabApplyButton cohort={event} label="Apply to join" className={`${btnTone} self-start`} style={toneButton} />
   } else if (event.area === "partners") {
     action = (
       <a href={inviteLink} className={`${btnTone} self-start`} style={toneButton}>
@@ -811,9 +824,11 @@ function RegisterForm({
 }
 
 function LabApplyForm({
+  cohort,
   onApplied,
   onBack,
 }: {
+  cohort: FinEvent | null
   onApplied: (application: FinLabApplication) => void
   onBack: () => void
 }) {
@@ -830,7 +845,7 @@ function LabApplyForm({
     formEvent.preventDefault()
     setSubmitting(true)
     setError("")
-    createFinLabApplication({ track, phone, institution, portfolio_url: portfolio, note })
+    createFinLabApplication({ event_id: cohort?.id ?? null, track, phone, institution, portfolio_url: portfolio, note })
       .then((application) => {
         setSent(true)
         onApplied(application)
@@ -849,8 +864,9 @@ function LabApplyForm({
           Application sent
         </p>
         <p className="text-sm leading-relaxed text-muted-foreground">
-          The FIN team will review your application to join the FIN Developer Lab. You will get a
-          notification when it is approved or declined, and an email if it is approved.
+          The FIN team will review your application to join the FIN Developer Lab
+          {cohort ? ` (${cohort.title})` : ""}. You will get a notification when it is approved or
+          declined, and an email if it is approved.
         </p>
         <button type="button" onClick={onBack} className={btnGhost}>
           Back to the Lab
@@ -862,6 +878,7 @@ function LabApplyForm({
   return (
     <form onSubmit={submit} className="space-y-4">
       <p className="text-sm leading-relaxed text-muted-foreground">
+        {cohort && <>Cohort: <b className="text-primary">{cohort.title}</b> · {cohort.location}. </>}
         Your name and email come from your account. The FIN team reviews each application and lets
         you know the outcome.
       </p>
@@ -933,14 +950,15 @@ function FinDialog({
   const suppressedCloseEventsRef = useRef(0)
   const [programId, setProgramId] = useState<string | null>(null)
   const [registering, setRegistering] = useState<RegistrationTarget | null>(null)
-  const [applyingToLab, setApplyingToLab] = useState(false)
+  // The Lab application form is open: for a cohort card, or null for the Lab in general.
+  const [applyingToLab, setApplyingToLab] = useState<{ cohort: FinEvent | null } | null>(null)
   const program = (programId && catalog?.programs.find((item) => item.id === programId)) || null
   const finState: FinState = {
     catalog,
     registrationFor: (id, eventId) => activeRegistration(registrations, id, eventId),
     startRegistration: setRegistering,
-    labApplication: labApplications.find((row) => row.status !== "rejected"),
-    startLabApplication: () => setApplyingToLab(true),
+    labApplicationFor: (eventId) => activeLabApplication(labApplications, eventId),
+    startLabApplication: (cohort) => setApplyingToLab({ cohort }),
   }
 
   useEffect(() => {
@@ -961,14 +979,14 @@ function FinDialog({
   }, [programId, registering, applyingToLab])
 
   const heading = applyingToLab
-    ? { kicker: "Apply", title: "Join the FIN Developer Lab" }
+    ? { kicker: "Apply · FIN Developer Lab", title: applyingToLab.cohort?.title ?? "Join the FIN Developer Lab" }
     : registering
       ? { kicker: "Register", title: registering.event?.title ?? registering.program.title }
       : program
         ? { kicker: "Program detail", title: program.title }
         : areaTitles[area]
   const goBack = () =>
-    applyingToLab ? setApplyingToLab(false) : registering ? setRegistering(null) : setProgramId(null)
+    applyingToLab ? setApplyingToLab(null) : registering ? setRegistering(null) : setProgramId(null)
 
   const iconButton =
     "flex size-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
@@ -976,7 +994,9 @@ function FinDialog({
   let body: ReactNode
   let footer: ReactNode = null
   if (applyingToLab) {
-    body = <LabApplyForm onApplied={onLabApplied} onBack={() => setApplyingToLab(false)} />
+    body = (
+      <LabApplyForm cohort={applyingToLab.cohort} onApplied={onLabApplied} onBack={() => setApplyingToLab(null)} />
+    )
   } else if (registering) {
     body = <RegisterForm target={registering} onRegistered={onRegistered} onBack={() => setRegistering(null)} />
   } else if (program) {
@@ -1006,7 +1026,7 @@ function FinDialog({
     )
   } else if (area === "lab") {
     body = <LabBody />
-    footer = <LabApplyButton label="Apply to join the Lab" className={btnGold} />
+    footer = <LabApplyButton cohort={null} label="Apply to join the Lab" className={btnGold} />
   } else {
     body = <PartnersBody />
     footer = (

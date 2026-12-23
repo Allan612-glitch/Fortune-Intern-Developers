@@ -167,9 +167,15 @@ export const registrationStatusLabel: Record<FinConnectRegistrationStatus, strin
   rejected: "Not approved",
 };
 
-/** An application to join the FIN Developer Lab. A student holds at most one that is not rejected. */
+/**
+ * An application to join the FIN Developer Lab, either for a cohort (a "lab" event card) or general.
+ * A student holds at most one that is not rejected per cohort, and one general one.
+ */
 export interface FinLabApplication {
   id: string;
+  /** The cohort's event ID; null for a general application. */
+  event_id: string | null;
+  event_title: string | null;
   track: string;
   phone: string;
   institution: string;
@@ -185,6 +191,7 @@ export interface FinLabApplication {
 }
 
 export interface FinLabApplicationInput {
+  event_id: string | null;
   track: string;
   phone: string;
   institution: string;
@@ -198,6 +205,11 @@ export function listMyFinLabApplications() {
 
 export function createFinLabApplication(input: FinLabApplicationInput) {
   return apiRequest<FinLabApplication>("/api/fin-connect/lab-applications", json("POST", input));
+}
+
+/** The application a student currently holds for a cohort (or the general one), if any. */
+export function activeLabApplication(applications: FinLabApplication[], eventId: string | null) {
+  return applications.find(row => row.event_id === eventId && row.status !== "rejected");
 }
 
 export function decideFinLabApplication(id: string, status: "approved" | "rejected") {
