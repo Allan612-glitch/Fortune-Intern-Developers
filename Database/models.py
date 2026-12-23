@@ -437,6 +437,8 @@ class fin_connect_lab_application(SQLModel, table=True):
     __tablename__ = "fin_connect_lab_applications"
     id: UUID = Field(default_factory=uuid4, primary_key=True)
     user_id: UUID = Field(sa_column=Column("user_id", Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True))
+    # The Lab cohort (a "lab" event card) the student applied from; "" for a general Lab application.
+    event_id: str = Field(default="", sa_column=Column("event_id", String(64), nullable=False, default="", server_default=""))
     # One of LAB_TRACKS in Backend/core/fin_connect.py.
     track: str = Field(sa_column=Column("track", String(64), nullable=False))
     phone: str = Field(sa_column=Column("phone", String(32), nullable=False))
@@ -449,10 +451,11 @@ class fin_connect_lab_application(SQLModel, table=True):
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), sa_column=Column("created_at", DateTime(timezone=True), nullable=False))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), sa_column=Column("updated_at", DateTime(timezone=True), nullable=False))
     __table_args__ = (
-        # A student holds at most one pending or approved Lab application.
+        # A student holds at most one pending or approved application per cohort (and one general one).
         Index(
             "uq_fin_connect_lab_applications_active",
             "user_id",
+            "event_id",
             unique=True,
             postgresql_where=text("status IN ('pending', 'approved')"),
             sqlite_where=text("status IN ('pending', 'approved')"),
