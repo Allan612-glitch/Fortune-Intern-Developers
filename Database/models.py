@@ -431,3 +431,30 @@ class fin_connect_registration(SQLModel, table=True):
             sqlite_where=text("status IN ('pending', 'approved')"),
         ),
     )
+
+class fin_connect_lab_application(SQLModel, table=True):
+    """A student's application to join the FIN Developer Lab, waiting for staff to approve or reject it."""
+    __tablename__ = "fin_connect_lab_applications"
+    id: UUID = Field(default_factory=uuid4, primary_key=True)
+    user_id: UUID = Field(sa_column=Column("user_id", Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True))
+    # One of LAB_TRACKS in Backend/core/fin_connect.py.
+    track: str = Field(sa_column=Column("track", String(64), nullable=False))
+    phone: str = Field(sa_column=Column("phone", String(32), nullable=False))
+    institution: str = Field(sa_column=Column("institution", String(200), nullable=False))
+    portfolio_url: str | None = Field(default=None, sa_column=Column("portfolio_url", String(500), nullable=True))
+    note: str | None = Field(default=None, sa_column=Column("note", Text, nullable=True))
+    status: str = Field(default="pending", sa_column=Column("status", String(16), nullable=False, default="pending", index=True))
+    decided_by: UUID | None = Field(default=None, sa_column=Column("decided_by", Uuid, ForeignKey("users.id", ondelete="SET NULL"), nullable=True))
+    decided_at: datetime | None = Field(default=None, sa_column=Column("decided_at", DateTime(timezone=True), nullable=True))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), sa_column=Column("created_at", DateTime(timezone=True), nullable=False))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), sa_column=Column("updated_at", DateTime(timezone=True), nullable=False))
+    __table_args__ = (
+        # A student holds at most one pending or approved Lab application.
+        Index(
+            "uq_fin_connect_lab_applications_active",
+            "user_id",
+            unique=True,
+            postgresql_where=text("status IN ('pending', 'approved')"),
+            sqlite_where=text("status IN ('pending', 'approved')"),
+        ),
+    )

@@ -1,12 +1,13 @@
-"""FIN Connect programs, events and registrations.
+"""FIN Connect programs, events, registrations and Developer Lab applications.
 
 Admins create, edit, delete and switch programs and events on or off. Signed-in
-visitors register for a switched-on program; each registration waits for an admin
-to approve or reject it.
+visitors register for a switched-on program, or apply to join the Developer Lab;
+each registration or application waits for an admin to approve or reject it.
 """
 
 from datetime import date as Day, datetime, timezone
 from typing import Annotated, ClassVar, Literal
+from urllib.parse import urlsplit
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, Response, status
@@ -17,11 +18,12 @@ from sqlmodel import Session, func, select
 from Backend.api.deps import get_current_user, workspace_programs
 from Backend.core.audit import record_audit_event
 from Backend.core.config import settings
-from Backend.core.fin_connect import EventArea, EventIcon, EventTone, slug_for
+from Backend.core.fin_connect import EventArea, EventIcon, EventTone, LabTrack, slug_for
 from Backend.core.mailer import send_fin_connect_approved_email
 from Backend.database import get_session
 from Database.models import (
     fin_connect_event,
+    fin_connect_lab_application,
     fin_connect_program,
     fin_connect_registration,
     notification,
@@ -160,12 +162,10 @@ class AdminEvent(PublicEvent):
 # Registrations
 # ---------------------------------------------------------------------------
 
-class RegistrationCreate(BaseModel):
-    program_id: str = Field(min_length=1, max_length=64)
-    event_id: str | None = Field(default=None, max_length=64)
+class _ContactFields(BaseModel):
+    """Phone and institution, asked by both the registration and the Lab application forms."""
     phone: str = Field(min_length=7, max_length=32)
     institution: str = Field(min_length=2, max_length=200)
-    chapter_city: str | None = Field(default=None, max_length=200)
     note: str | None = Field(default=None, max_length=1000)
 
     @field_validator("phone", "institution")
@@ -183,7 +183,19 @@ class RegistrationCreate(BaseModel):
             raise ValueError("Enter a valid phone number")
         return value
 
-    @field_validator("chapter_city", "note", "event_id")
+    @field_validator("note")
+    @classmethod
+    def optional_note(cls, value: str | None) -> str | None:
+        value = (value or "").strip()
+        return value or None
+
+
+class RegistrationCreate(_ContactFields):
+    program_id: str = Field(min_length=1, max_length=64)
+    event_id: str | None = Field(default=None, max_length=64)
+    chapter_city: str | None = Field(default=None, max_length=200)
+
+    @field_validator("chapter_city", "event_id")
     @classmethod
     def optional_text(cls, value: str | None) -> str | None:
         value = (value or "").strip()
@@ -749,3 +761,212 @@ def admin_decide_registration(
             idempotency_key=f"fin-connect-approved/{row.id}/{_aware(row.decided_at).isoformat()}",
         )
     return _response(row, titles, applicant, staff)
+
+
+# ---------------------------------------------------------------------------
+# Developer Lab applications
+# ---------------------------------------------------------------------------
+
+LAB_TITLE = "FIN Developer Lab"
+LAB_DUPLICATE_DETAIL = "You already have a Developer Lab application that is pending or approved"
+LAB_DUPLICATE_FOR_STUDENT = "This student already has another pending or approved Developer Lab application"
+
+
+class LabApplicationCreate(_ContactFields):
+    track: LabTrack
+    portfolio_url: str | None = Field(default=None, max_length=500)
+
+    @field_validator("portfolio_url")
+    @classmethod
+    def web_link(cls, value: str | None) -> str | None:
+        value = (value or "").strip()
+        if not value:
+            return None
+        if "://" not in value:
+            value = f"https://{value}"
+        parts = urlsplit(value)
+        if parts.scheme not in ("http", "https") or "." not in parts.netloc or " " in value:
+            raise ValueError("Enter a web link, such as github.com/your-name")
+        return value
+
+
+class LabApplicationResponse(BaseModel):
+    id: str
+    track: str
+    phone: str
+    institution: str
+    portfolio_url: str | None
+    note: str | None
+    status: RegistrationStatus
+    created_at: datetime
+    decided_at: datetime | None
+    applicant_name: str | None = None
+    applicant_email: str | None = None
+    decided_by_name: str | None = None
+
+
+def _lab_response(
+    row: fin_connect_lab_application,
+    applicant: user | None = None,
+    decider: user | None = None,
+) -> LabApplicationResponse:
+    return LabApplicationResponse(
+        id=str(row.id),
+        track=row.track,
+        phone=row.phone,
+        institution=row.institution,
+        portfolio_url=row.portfolio_url,
+        note=row.note,
+        status=row.status,
+        created_at=_aware(row.created_at),
+        decided_at=_aware(row.decided_at),
+        applicant_name=applicant.name if applicant else None,
+        applicant_email=applicant.email if applicant else None,
+        decided_by_name=decider.name if decider else None,
+    )
+
+
+@router.post(
+    "/api/fin-connect/lab-applications",
+    response_model=LabApplicationResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_lab_application(
+    payload: LabApplicationCreate,
+    session: Session = Depends(get_session),
+    account: user = Depends(get_current_user),
+):
+    existing = session.exec(
+        select(fin_connect_lab_application.id).where(
+            fin_connect_lab_application.user_id == account.id,
+            fin_connect_lab_application.status.in_(ACTIVE_STATUSES),
+        )
+    ).first()
+    if existing is not None:
+        raise HTTPException(status_code=409, detail=LAB_DUPLICATE_DETAIL)
+    row = fin_connect_lab_application(user_id=account.id, **payload.model_dump())
+    session.add(row)
+    try:
+        session.commit()
+    except IntegrityError as error:
+        session.rollback()
+        raise HTTPException(status_code=409, detail=LAB_DUPLICATE_DETAIL) from error
+    session.refresh(row)
+    return _lab_response(row)
+
+
+@router.get("/api/fin-connect/lab-applications/mine", response_model=list[LabApplicationResponse])
+def list_my_lab_applications(
+    session: Session = Depends(get_session),
+    account: user = Depends(get_current_user),
+):
+    rows = session.exec(
+        select(fin_connect_lab_application)
+        .where(fin_connect_lab_application.user_id == account.id)
+        .order_by(fin_connect_lab_application.created_at.desc())
+    ).all()
+    return [_lab_response(row) for row in rows]
+
+
+@router.get("/api/admin/fin-connect/lab-applications", response_model=list[LabApplicationResponse])
+def admin_list_lab_applications(
+    status_filter: RegistrationStatus | None = Query(default=None, alias="status"),
+    limit: int = Query(default=50, ge=1, le=101),
+    offset: int = Query(default=0, ge=0),
+    session: Session = Depends(get_session),
+    _: user = Depends(workspace_programs),
+):
+    query = select(fin_connect_lab_application)
+    if status_filter:
+        query = query.where(fin_connect_lab_application.status == status_filter)
+    rows = list(session.exec(
+        query.order_by(fin_connect_lab_application.created_at.desc()).offset(offset).limit(limit)
+    ).all())
+    people_ids = {row.user_id for row in rows} | {row.decided_by for row in rows if row.decided_by}
+    people = {
+        person.id: person
+        for person in session.exec(select(user).where(user.id.in_(people_ids))).all()
+    } if people_ids else {}
+    return [
+        _lab_response(row, people.get(row.user_id), people.get(row.decided_by) if row.decided_by else None)
+        for row in rows
+    ]
+
+
+@router.patch("/api/admin/fin-connect/lab-applications/{application_id}", response_model=LabApplicationResponse)
+def admin_decide_lab_application(
+    application_id: UUID,
+    payload: RegistrationDecision,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    session: Session = Depends(get_session),
+    staff: user = Depends(workspace_programs),
+):
+    row = session.get(fin_connect_lab_application, application_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="Application not found")
+    applicant = session.get(user, row.user_id)
+    if row.status == payload.status:
+        decider = session.get(user, row.decided_by) if row.decided_by else None
+        return _lab_response(row, applicant, decider)
+
+    if payload.status in ACTIVE_STATUSES and row.status not in ACTIVE_STATUSES:
+        other = session.exec(
+            select(fin_connect_lab_application.id).where(
+                fin_connect_lab_application.id != row.id,
+                fin_connect_lab_application.user_id == row.user_id,
+                fin_connect_lab_application.status.in_(ACTIVE_STATUSES),
+            )
+        ).first()
+        if other is not None:
+            raise HTTPException(status_code=409, detail=LAB_DUPLICATE_FOR_STUDENT)
+
+    before = row.status
+    now = datetime.now(timezone.utc)
+    row.status = payload.status
+    row.decided_by = staff.id
+    row.decided_at = now
+    row.updated_at = now
+    session.add(row)
+    message = (
+        f"Your application to join the {LAB_TITLE} has been approved."
+        if payload.status == "approved"
+        else f"Your application to join the {LAB_TITLE} was not approved."
+    )
+    session.add(notification(
+        user_id=row.user_id,
+        message=message,
+        target_type="fin_connect",
+        target_id=str(row.id),
+    ))
+    record_audit_event(
+        session,
+        request,
+        actor_id=staff.id,
+        action="fin_connect.lab_application.decide",
+        object_type="fin_connect_lab_application",
+        object_id=str(row.id),
+        changes={"status": (before, payload.status)},
+        context={"track": row.track},
+    )
+    try:
+        session.commit()
+    except IntegrityError as error:
+        session.rollback()
+        raise HTTPException(status_code=409, detail=LAB_DUPLICATE_FOR_STUDENT) from error
+    session.refresh(row)
+    if payload.status == "approved" and applicant is not None and applicant.email:
+        # Sent after the response, so a slow or failed email never blocks or undoes the approval.
+        background_tasks.add_task(
+            send_fin_connect_approved_email,
+            to_email=applicant.email,
+            student_name=applicant.name,
+            title=LAB_TITLE,
+            program_title=None,
+            event_date=None,
+            location=None,
+            link=f"{settings.frontend_url.rstrip('/')}/#fin-connect",
+            idempotency_key=f"fin-connect-lab-approved/{row.id}/{_aware(row.decided_at).isoformat()}",
+            kind="application",
+        )
+    return _lab_response(row, applicant, staff)

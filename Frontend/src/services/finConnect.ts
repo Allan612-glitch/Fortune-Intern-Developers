@@ -1,7 +1,7 @@
 import { apiRequest } from "./api";
 
 /**
- * FIN Connect programs and events, and registrations for them.
+ * FIN Connect programs and events, registrations for them, and Developer Lab applications.
  * Backend: Backend/api/routes/fin_connect.py
  *
  *   GET    /api/fin-connect/catalog                     public       -> FinCatalog (switched-on items)
@@ -17,10 +17,14 @@ import { apiRequest } from "./api";
  *   DELETE /api/admin/fin-connect/events/{id}           programs
  *   GET    /api/admin/fin-connect/registrations         programs     -> FinConnectRegistration[]
  *   PATCH  /api/admin/fin-connect/registrations/{id}    programs     -> FinConnectRegistration
+ *   POST   /api/fin-connect/lab-applications            signed in    -> FinLabApplication
+ *   GET    /api/fin-connect/lab-applications/mine       signed in    -> FinLabApplication[]
+ *   GET    /api/admin/fin-connect/lab-applications      programs     -> FinLabApplication[]
+ *   PATCH  /api/admin/fin-connect/lab-applications/{id} programs     -> FinLabApplication
  */
 
 export type FinConnectRegistrationStatus = "pending" | "approved" | "rejected";
-/** The FIN Connect window that shows an event. Only "programs" events have a Register button. */
+/** The FIN Connect window that shows an event. "programs" events have a Register button; "lab" events an Apply button. */
 export type FinEventArea = "programs" | "lab" | "partners";
 export type FinEventIcon = "cast" | "chart" | "pen" | "cap" | "net" | "book" | "code";
 export type FinEventTone = "green" | "navy" | "blue" | "orange" | "wine" | "gold";
@@ -162,3 +166,40 @@ export const registrationStatusLabel: Record<FinConnectRegistrationStatus, strin
   approved: "Approved",
   rejected: "Not approved",
 };
+
+/** An application to join the FIN Developer Lab. A student holds at most one that is not rejected. */
+export interface FinLabApplication {
+  id: string;
+  track: string;
+  phone: string;
+  institution: string;
+  /** Always starts with http:// or https://. */
+  portfolio_url: string | null;
+  note: string | null;
+  status: FinConnectRegistrationStatus;
+  created_at: string;
+  decided_at: string | null;
+  applicant_name: string | null;
+  applicant_email: string | null;
+  decided_by_name: string | null;
+}
+
+export interface FinLabApplicationInput {
+  track: string;
+  phone: string;
+  institution: string;
+  portfolio_url: string;
+  note: string;
+}
+
+export function listMyFinLabApplications() {
+  return apiRequest<FinLabApplication[]>("/api/fin-connect/lab-applications/mine");
+}
+
+export function createFinLabApplication(input: FinLabApplicationInput) {
+  return apiRequest<FinLabApplication>("/api/fin-connect/lab-applications", json("POST", input));
+}
+
+export function decideFinLabApplication(id: string, status: "approved" | "rejected") {
+  return apiRequest<FinLabApplication>(`/api/admin/fin-connect/lab-applications/${id}`, json("PATCH", { status }));
+}

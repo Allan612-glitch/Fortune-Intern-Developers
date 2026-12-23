@@ -177,6 +177,15 @@ class TestFinConnectApprovedEmail(unittest.TestCase):
         self.assertNotIn("Date:", message["text"])
         self.assertNotIn("<table", message["html"])
 
+    def test_lab_application_says_application(self):
+        message = self.send(
+            title="FIN Developer Lab", program_title=None, event_date=None, location=None, kind="application",
+        ).call_args.args[0]
+
+        self.assertIn("your application for FIN Developer Lab has been approved", message["text"])
+        self.assertIn("See your application in FIN CONNECT", message["html"])
+        self.assertNotIn("registration", message["text"])
+
     def test_skips_when_email_is_not_configured(self):
         with (
             patch("Backend.core.mailer.settings.resend_api_key", ""),
