@@ -87,7 +87,7 @@ export const finDoorways: FinDoorway[] = [
     title: "FIN Developer Lab",
     image: developerLabImage,
     description:
-      "Software, data, ML and AI chamber of the FIN Academy. We build productive, efficient and scalable digital solutions.",
+      "FIN's developer community for software, data, ML and AI. We build productive, efficient and scalable digital solutions.",
     meta: "5 tracks · Semester cohorts · Apply now",
     cta: "Join the Lab",
   },
@@ -198,7 +198,7 @@ export interface FinModule {
 }
 
 export const curriculumIntro =
-  "The FIN Career Guide is a seven module curriculum adopted by every campus chapter. It is built the way modern online certificates are built. Each module opens with measurable outcomes, assigns current lessons from Coursera, DataCamp, LinkedIn Learning, Microsoft Learn, HubSpot Academy, freeCodeCamp, Google and Y Combinator, then moves into a practical lab where students produce evidence, a graded assignment assessed by chapter executives, and one reflection question that keeps the learning honest. Modules run along the blueprint cadence: onboarding in the first month, speaking drills every three weeks, skills projects in one month blocks and placement drives before every vacation. Chapter executives teach with this guide, students graduate with a portfolio of verified artefacts, and the FIN Academy certifies completion."
+  "The FIN Career Guide is a seven module curriculum adopted by every campus chapter. It is built the way modern online certificates are built. Each module opens with measurable outcomes, assigns current lessons from Coursera, DataCamp, LinkedIn Learning, Microsoft Learn, HubSpot Academy, freeCodeCamp, Google and Y Combinator, then moves into a practical lab where students produce evidence, a graded assignment assessed by chapter executives, and one reflection question that keeps the learning honest. Modules run along the blueprint cadence: onboarding in the first month, speaking drills every three weeks, skills projects in one month blocks and placement drives before every vacation. Chapter executives teach with this guide, and students graduate with a portfolio of verified artefacts."
 
 export const modules: FinModule[] = [
   {
@@ -213,7 +213,7 @@ export const modules: FinModule[] = [
     lessons: [
       "Coursera: Achieving Personal and Professional Success by the Wharton School, for goal setting, values and follow through.",
       "LinkedIn Learning: career management and personal branding foundations.",
-      "FIN desk orientation: how the four FIN programs map to your charter.",
+      "FIN desk orientation: how the two FIN programs, Internship and Work and Study, map to your charter.",
     ],
     lab: "Complete the values and strengths worksheet, then hold ten informational conversations across at least three industries. Log every conversation with one insight and one follow up action, and store the log in your chapter portfolio folder.",
     assignment:
