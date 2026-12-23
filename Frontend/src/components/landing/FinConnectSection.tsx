@@ -30,14 +30,17 @@ import { getAccessToken } from "../../services/api"
 import {
   activeRegistration,
   createFinConnectRegistration,
+  createFinLabApplication,
   getFinCatalog,
   listMyFinConnectRegistrations,
+  listMyFinLabApplications,
   registrationStatusLabel,
   type FinCatalog,
   type FinConnectRegistration,
   type FinEvent,
   type FinEventIcon,
   type FinEventTone,
+  type FinLabApplication,
   type FinProgram,
 } from "../../services/finConnect"
 import { listSiteImages, type SiteImageSlot } from "../../services/siteImages"
@@ -185,12 +188,17 @@ interface FinState {
   catalog: FinCatalog | null
   registrationFor: (programId: string, eventId: string | null) => FinConnectRegistration | undefined
   startRegistration: (target: RegistrationTarget) => void
+  /** The visitor's pending or approved Developer Lab application, if any. */
+  labApplication: FinLabApplication | undefined
+  startLabApplication: () => void
 }
 
 const FinStateContext = createContext<FinState>({
   catalog: null,
   registrationFor: () => undefined,
   startRegistration: () => undefined,
+  labApplication: undefined,
+  startLabApplication: () => undefined,
 })
 
 /** Opens the registration form, or shows the status of the visitor's registration. */
@@ -225,9 +233,24 @@ function RegisterButton({
   )
 }
 
-const labLink = deskLink(
-  "Hello FIN desk, I would like to apply to the FIN Developer Lab.\nName:\nTrack:\nPortfolio / GitHub link (optional):",
-)
+/** Opens the Developer Lab application form, or shows the status of the visitor's application. */
+function LabApplyButton({ label, className, style }: { label: string; className: string; style?: CSSProperties }) {
+  const { labApplication, startLabApplication } = useContext(FinStateContext)
+  if (labApplication) {
+    return (
+      <span className={`${className} cursor-default`} style={style}>
+        <Check className="size-4" aria-hidden="true" />
+        {registrationStatusLabel[labApplication.status]}
+      </span>
+    )
+  }
+  return (
+    <button type="button" onClick={startLabApplication} className={className} style={style}>
+      <ClipboardCheck className="size-4" aria-hidden="true" />
+      {label}
+    </button>
+  )
+}
 
 const inviteLink =
   "mailto:fortuneintern.gh@gmail.com?subject=Partnership%20Enquiry"
@@ -411,18 +434,7 @@ function EventCard({ event }: { event: FinEvent }) {
       />
     )
   } else if (event.area === "lab") {
-    action = (
-      <a
-        href={labLink}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={`${btnTone} self-start`}
-        style={toneButton}
-      >
-        <MessageCircle className="size-4" aria-hidden="true" />
-        Apply to join
-      </a>
-    )
+    action = <LabApplyButton label="Apply to join" className={`${btnTone} self-start`} style={toneButton} />
   } else if (event.area === "partners") {
     action = (
       <a href={inviteLink} className={`${btnTone} self-start`} style={toneButton}>
@@ -798,6 +810,105 @@ function RegisterForm({
   )
 }
 
+function LabApplyForm({
+  onApplied,
+  onBack,
+}: {
+  onApplied: (application: FinLabApplication) => void
+  onBack: () => void
+}) {
+  const [track, setTrack] = useState("")
+  const [phone, setPhone] = useState("")
+  const [institution, setInstitution] = useState("")
+  const [portfolio, setPortfolio] = useState("")
+  const [note, setNote] = useState("")
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState("")
+  const [sent, setSent] = useState(false)
+
+  const submit = (formEvent: FormEvent<HTMLFormElement>) => {
+    formEvent.preventDefault()
+    setSubmitting(true)
+    setError("")
+    createFinLabApplication({ track, phone, institution, portfolio_url: portfolio, note })
+      .then((application) => {
+        setSent(true)
+        onApplied(application)
+      })
+      .catch((failure: unknown) => {
+        setError(failure instanceof Error ? failure.message : "Your application could not be sent. Try again.")
+      })
+      .finally(() => setSubmitting(false))
+  }
+
+  if (sent) {
+    return (
+      <div role="status" className="space-y-4">
+        <p className="flex items-center gap-2 text-base font-bold text-primary">
+          <Check className="size-5" aria-hidden="true" />
+          Application sent
+        </p>
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          The FIN team will review your application to join the FIN Developer Lab. You will get a
+          notification when it is approved or declined, and an email if it is approved.
+        </p>
+        <button type="button" onClick={onBack} className={btnGhost}>
+          Back to the Lab
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      <p className="text-sm leading-relaxed text-muted-foreground">
+        Your name and email come from your account. The FIN team reviews each application and lets
+        you know the outcome.
+      </p>
+      <label className="grid gap-1.5 text-sm font-medium">
+        Track
+        <select className={inputClass} required value={track} onChange={(event) => setTrack(event.target.value)}>
+          <option value="">Choose a track</option>
+          {labTracks.map((option) => (
+            <option key={option} value={option}>{option}</option>
+          ))}
+        </select>
+      </label>
+      <label className="grid gap-1.5 text-sm font-medium">
+        Phone number (WhatsApp if possible)
+        <input className={inputClass} type="tel" autoComplete="tel" required minLength={7} maxLength={32}
+          value={phone} onChange={(event) => setPhone(event.target.value)} />
+      </label>
+      <label className="grid gap-1.5 text-sm font-medium">
+        Institution
+        <input className={inputClass} autoComplete="organization" required minLength={2} maxLength={200}
+          value={institution} onChange={(event) => setInstitution(event.target.value)} />
+      </label>
+      <label className="grid gap-1.5 text-sm font-medium">
+        Portfolio or GitHub link <span className="text-xs font-normal text-muted-foreground">Optional</span>
+        <input className={inputClass} type="text" inputMode="url" autoComplete="url" maxLength={500}
+          placeholder="github.com/your-name"
+          value={portfolio} onChange={(event) => setPortfolio(event.target.value)} />
+      </label>
+      <label className="grid gap-1.5 text-sm font-medium">
+        Anything the team should know <span className="text-xs font-normal text-muted-foreground">Optional</span>
+        <textarea className={`${inputClass} min-h-24`} maxLength={1000}
+          value={note} onChange={(event) => setNote(event.target.value)} />
+      </label>
+      {error && <p role="alert" className="text-sm font-semibold text-red-700">{error}</p>}
+      <div className="flex flex-wrap gap-3">
+        <button type="submit" disabled={submitting} className={`${btnGold} disabled:opacity-60`}>
+          <ClipboardCheck className="size-4" aria-hidden="true" />
+          {submitting ? "Sending…" : "Send application"}
+        </button>
+        <button type="button" onClick={onBack} className={btnGhost}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  )
+}
+
 function FinDialog({
   area,
   onClose,
@@ -805,6 +916,8 @@ function FinDialog({
   catalogFailed,
   registrations,
   onRegistered,
+  labApplications,
+  onLabApplied,
 }: {
   area: FinAreaId
   onClose: () => void
@@ -812,17 +925,22 @@ function FinDialog({
   catalogFailed: boolean
   registrations: FinConnectRegistration[]
   onRegistered: (registration: FinConnectRegistration) => void
+  labApplications: FinLabApplication[]
+  onLabApplied: (application: FinLabApplication) => void
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const suppressedCloseEventsRef = useRef(0)
   const [programId, setProgramId] = useState<string | null>(null)
   const [registering, setRegistering] = useState<RegistrationTarget | null>(null)
+  const [applyingToLab, setApplyingToLab] = useState(false)
   const program = (programId && catalog?.programs.find((item) => item.id === programId)) || null
   const finState: FinState = {
     catalog,
     registrationFor: (id, eventId) => activeRegistration(registrations, id, eventId),
     startRegistration: setRegistering,
+    labApplication: labApplications.find((row) => row.status !== "rejected"),
+    startLabApplication: () => setApplyingToLab(true),
   }
 
   useEffect(() => {
@@ -840,21 +958,26 @@ function FinDialog({
 
   useEffect(() => {
     dialogRef.current?.scrollTo({ top: 0 })
-  }, [programId, registering])
+  }, [programId, registering, applyingToLab])
 
-  const heading = registering
-    ? { kicker: "Register", title: registering.event?.title ?? registering.program.title }
-    : program
-      ? { kicker: "Program detail", title: program.title }
-      : areaTitles[area]
-  const goBack = () => (registering ? setRegistering(null) : setProgramId(null))
+  const heading = applyingToLab
+    ? { kicker: "Apply", title: "Join the FIN Developer Lab" }
+    : registering
+      ? { kicker: "Register", title: registering.event?.title ?? registering.program.title }
+      : program
+        ? { kicker: "Program detail", title: program.title }
+        : areaTitles[area]
+  const goBack = () =>
+    applyingToLab ? setApplyingToLab(false) : registering ? setRegistering(null) : setProgramId(null)
 
   const iconButton =
     "flex size-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
 
   let body: ReactNode
   let footer: ReactNode = null
-  if (registering) {
+  if (applyingToLab) {
+    body = <LabApplyForm onApplied={onLabApplied} onBack={() => setApplyingToLab(false)} />
+  } else if (registering) {
     body = <RegisterForm target={registering} onRegistered={onRegistered} onBack={() => setRegistering(null)} />
   } else if (program) {
     body = <ProgramBody program={program} />
@@ -883,12 +1006,7 @@ function FinDialog({
     )
   } else if (area === "lab") {
     body = <LabBody />
-    footer = (
-      <a href={labLink} target="_blank" rel="noopener noreferrer" className={btnGold}>
-        <MessageCircle className="size-4" aria-hidden="true" />
-        Apply to join the Lab
-      </a>
-    )
+    footer = <LabApplyButton label="Apply to join the Lab" className={btnGold} />
   } else {
     body = <PartnersBody />
     footer = (
@@ -927,11 +1045,11 @@ function FinDialog({
       className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-3xl overflow-y-auto rounded-2xl border-0 bg-white p-0 text-foreground shadow-lg backdrop:bg-black/60"
     >
       <div className="sticky top-0 z-10 flex items-center gap-3 bg-[#0A3161] px-5 py-4 text-white">
-        {(program || registering) && (
+        {(program || registering || applyingToLab) && (
           <button
             type="button"
             onClick={goBack}
-            aria-label={registering ? "Back" : "Back to programs"}
+            aria-label={registering || applyingToLab ? "Back" : "Back to programs"}
             className={iconButton}
           >
             <ArrowLeft className="size-4" aria-hidden="true" />
@@ -1285,6 +1403,7 @@ export default function FinConnectSection() {
   const [catalog, setCatalog] = useState<FinCatalog | null>(null)
   const [catalogFailed, setCatalogFailed] = useState(false)
   const [registrations, setRegistrations] = useState<FinConnectRegistration[]>([])
+  const [labApplications, setLabApplications] = useState<FinLabApplication[]>([])
 
   // Slide photos set by admins. They are fetched only when the section is about
   // to scroll into view, and any failure simply leaves the colour slides as they are.
@@ -1327,14 +1446,19 @@ export default function FinConnectSection() {
     }
   }, [])
 
-  // The visitor's own registrations, so the buttons can show "Awaiting approval".
-  // Re-read each time a window opens, to pick up decisions made since.
+  // The visitor's own registrations and Lab applications, so the buttons can show
+  // "Awaiting approval". Re-read each time a window opens, to pick up decisions made since.
   useEffect(() => {
     if (!area || !getAccessToken()) return
     let active = true
     listMyFinConnectRegistrations()
       .then((found) => {
         if (active) setRegistrations(found)
+      })
+      .catch(() => undefined)
+    listMyFinLabApplications()
+      .then((found) => {
+        if (active) setLabApplications(found)
       })
       .catch(() => undefined)
     return () => {
@@ -1408,6 +1532,8 @@ export default function FinConnectSection() {
           catalogFailed={catalogFailed}
           registrations={registrations}
           onRegistered={(registration) => setRegistrations((current) => [registration, ...current])}
+          labApplications={labApplications}
+          onLabApplied={(application) => setLabApplications((current) => [application, ...current])}
         />
       )}
     </>

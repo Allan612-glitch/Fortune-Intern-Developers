@@ -4,6 +4,7 @@ import {
   createFinEvent,
   createFinProgram,
   decideFinConnectRegistration,
+  decideFinLabApplication,
   deleteFinEvent,
   deleteFinProgram,
   registrationStatusLabel,
@@ -17,6 +18,7 @@ import {
   type FinEventIcon,
   type FinEventInput,
   type FinEventTone,
+  type FinLabApplication,
   type FinProgramInput,
 } from "../services/finConnect";
 import { Field, PanelDialog, button, dateTime, failureMessage, field, primary, useRequest } from "../pages/AdminWorkflowUI";
@@ -51,7 +53,7 @@ function Collapsible({ id, title, children }: { id: string; title: string; child
 
 const areaLabels: Record<FinEventArea, string> = {
   programs: "Programs & Events (has a Register button)",
-  lab: "Developer Lab (Apply on WhatsApp)",
+  lab: "Developer Lab (has an Apply button)",
   partners: "Partners (Request an invite by email)",
 };
 const iconLabels: Record<FinEventIcon, string> = {
@@ -351,8 +353,8 @@ function EventsManager({ revision, onChanged }: { revision: number; onChanged: (
   return <>
     <div className="flex flex-wrap items-start justify-between gap-3 p-4">
       <p className="max-w-prose text-sm text-muted-foreground">
-        Dated event cards. Program events have a Register button for their program; Lab and partner events keep their WhatsApp
-        and email buttons. An event with registrations cannot be deleted; switch it off instead.
+        Dated event cards. Program events have a Register button for their program, Lab events open the Developer Lab
+        application, and partner events keep their email button. An event with registrations cannot be deleted; switch it off instead.
       </p>
       <button type="button" className={primary} onClick={() => setEditing("new")}>
         <Plus aria-hidden="true" className="size-4" /> New event
@@ -477,7 +479,79 @@ function RegistrationQueue() {
   </>;
 }
 
-/** FIN CONNECT registration approvals, and the programs and events admins write, on the admin Programs tab. */
+function LabApplicationQueue() {
+  const [filter, setFilter] = useState<FinConnectRegistrationStatus | "">("pending");
+  const [page, setPage] = useState(0);
+  const [revision, setRevision] = useState(0);
+  const [deciding, setDeciding] = useState("");
+  const [error, setError] = useState("");
+  const query = new URLSearchParams({ limit: String(pageSize + 1), offset: String(page * pageSize) });
+  if (filter) query.set("status", filter);
+  const result = useRequest<FinLabApplication[]>(`/api/admin/fin-connect/lab-applications?${query}`, revision);
+
+  const decide = (row: FinLabApplication, status: "approved" | "rejected") => {
+    setDeciding(row.id);
+    setError("");
+    decideFinLabApplication(row.id, status)
+      .then(() => setRevision(value => value + 1))
+      .catch(failure => setError(failureMessage(failure)))
+      .finally(() => setDeciding(""));
+  };
+
+  return <>
+    <div className="flex flex-wrap gap-2 p-4" role="group" aria-label="Show Lab applications">
+      {statusFilters.map(option => <button key={option.label} type="button" aria-pressed={filter === option.value}
+        className={`${button} ${filter === option.value ? "border-primary bg-secondary" : ""}`}
+        onClick={() => { setFilter(option.value); setPage(0); }}>
+        {option.label}
+      </button>)}
+    </div>
+    <p className="px-4 pb-3 text-sm text-muted-foreground">The student gets a notification when you approve or decline an application, and an email when you approve it.</p>
+    {error && <p role="alert" className="px-4 pb-3 text-sm text-red-800">{error}</p>}
+    {!result ? <AsyncState kind="loading" message="Loading Lab applications…" /> : result.error ?
+      <AsyncState kind="error" message={result.error} onRetry={() => setRevision(value => value + 1)} /> :
+      result.data && <>
+        {result.data.length === 0 ? <p className="px-4 pb-4 text-sm text-muted-foreground">No applications here.</p> :
+          <AdminTable name="FIN Developer Lab applications" columns={["Applicant", "Track", "Institution", "Submitted", "Status", "Decision"]}>
+            {result.data.slice(0, pageSize).map(row => <tr role="row" key={row.id}>
+              <td role="cell" data-label="Applicant" className="break-words">
+                <p className="font-semibold">{row.applicant_name ?? "Deleted account"}</p>
+                <p className="text-xs text-muted-foreground">{row.applicant_email} · {row.phone}</p>
+              </td>
+              <td role="cell" data-label="Track" className="break-words">
+                <p>{row.track}</p>
+                {row.portfolio_url && <a href={row.portfolio_url} target="_blank" rel="noopener noreferrer nofollow"
+                  className="text-xs text-primary underline underline-offset-2 [overflow-wrap:anywhere]">{row.portfolio_url}</a>}
+              </td>
+              <td role="cell" data-label="Institution" className="break-words">
+                <p>{row.institution}</p>
+                {row.note && <p className="mt-1 text-xs text-muted-foreground">“{row.note}”</p>}
+              </td>
+              <td role="cell" data-label="Submitted">{dateTime(row.created_at)}</td>
+              <td role="cell" data-label="Status">
+                <span className={`inline-flex rounded-md px-2 py-1 text-xs font-medium ${statusBadge[row.status]}`}>{registrationStatusLabel[row.status]}</span>
+                {row.decided_at && <p className="mt-1 text-xs text-muted-foreground">{row.decided_by_name ?? "Staff"} · {dateTime(row.decided_at)}</p>}
+              </td>
+              <td role="cell" data-label="Decision">
+                <div className="flex flex-wrap gap-2">
+                  {row.status !== "approved" && <button type="button" className={button} disabled={deciding === row.id}
+                    onClick={() => decide(row, "approved")}>Approve</button>}
+                  {row.status !== "rejected" && <button type="button" className={`${button} text-red-800`} disabled={deciding === row.id}
+                    onClick={() => decide(row, "rejected")}>Reject</button>}
+                </div>
+              </td>
+            </tr>)}
+          </AdminTable>}
+        {(page > 0 || result.data.length > pageSize) && <div className="flex items-center justify-end gap-3 border-t border-border p-4 text-sm">
+          <button type="button" className={button} disabled={page === 0} onClick={() => setPage(value => value - 1)}>Previous</button>
+          <span>Page {page + 1}</span>
+          <button type="button" className={button} disabled={result.data.length <= pageSize} onClick={() => setPage(value => value + 1)}>Next</button>
+        </div>}
+      </>}
+  </>;
+}
+
+/** FIN CONNECT registration and Developer Lab approvals, and the programs and events admins write, on the admin Programs tab. */
 export default function FinConnectAdminPanel() {
   // Shared, so switching a program off also refreshes whether its events are shown.
   const [revision, setRevision] = useState(0);
@@ -485,6 +559,9 @@ export default function FinConnectAdminPanel() {
   return <>
     <Collapsible id="fin-connect-admin-registrations" title="FIN CONNECT registrations">
       <RegistrationQueue />
+    </Collapsible>
+    <Collapsible id="fin-connect-admin-lab" title="FIN Developer Lab applications">
+      <LabApplicationQueue />
     </Collapsible>
     <Collapsible id="fin-connect-admin-programs" title="FIN CONNECT programs">
       <ProgramsManager revision={revision} onChanged={changed} />

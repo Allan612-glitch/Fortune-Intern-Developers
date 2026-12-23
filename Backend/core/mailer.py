@@ -298,8 +298,9 @@ def send_fin_connect_approved_email(
     location: str | None,
     link: str,
     idempotency_key: str,
+    kind: str = "registration",
 ) -> None:
-    """Tells a student their FIN CONNECT registration was approved. Failures are only logged."""
+    """Tells a student their FIN CONNECT registration (or Lab application) was approved. Failures are only logged."""
     if not all((settings.resend_api_key, settings.resend_from_email)):
         logger.warning("Skipping FIN CONNECT approval email: RESEND_API_KEY/RESEND_FROM_EMAIL not configured")
         return
@@ -311,10 +312,10 @@ def send_fin_connect_approved_email(
     ]
     text = (
         f"Dear {student_name},\n\n"
-        f"Good news: your registration for {title} has been approved by the Fortune Intern Network team.\n\n"
+        f"Good news: your {kind} for {title} has been approved by the Fortune Intern Network team.\n\n"
         + "".join(f"{label}: {value}\n" for label, value in details)
         + (f"\n" if details else "")
-        + f"See your registration in FIN CONNECT: {link}\n\n"
+        + f"See your {kind} in FIN CONNECT: {link}\n\n"
         "Questions? Contact fortuneintern.gh@gmail.com or 0257038948.\n\n"
         "Best regards,\nThe Fortune Intern Team"
     )
@@ -329,9 +330,9 @@ def send_fin_connect_approved_email(
         <main style="max-width:600px;margin:0 auto;padding:32px;background:#fff;border:1px solid #e1e4eb;border-radius:12px">
             <h1 style="margin:0 0 24px;color:#2d3561;font-size:24px">Fortune Intern</h1>
             <p>Dear {escape(student_name)},</p>
-            <p>Good news: your registration for <strong>{escape(title)}</strong> has been approved by the Fortune Intern Network team.</p>
+            <p>Good news: your {escape(kind)} for <strong>{escape(title)}</strong> has been approved by the Fortune Intern Network team.</p>
             {f'<table style="width:100%;border-collapse:collapse">{rows}</table>' if rows else ""}
-            <p style="margin-top:28px"><a href="{escape(link, quote=True)}">See your registration in FIN CONNECT</a></p>
+            <p style="margin-top:28px"><a href="{escape(link, quote=True)}">See your {escape(kind)} in FIN CONNECT</a></p>
             <p>Questions? Contact fortuneintern.gh@gmail.com or 0257038948.</p>
             <p>Best regards,<br>The Fortune Intern Team</p>
         </main>
