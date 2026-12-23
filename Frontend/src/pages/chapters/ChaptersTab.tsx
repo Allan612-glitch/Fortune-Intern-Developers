@@ -34,7 +34,7 @@ export default function ChaptersTab(props: {
   const { chapters, executives, loadState, isAdmin } = props
   const [query, setQuery] = useState("")
   const [type, setType] = useState("All")
-  const [sort, setSort] = useState("az")
+  const [sort, setSort] = useState("filled")
 
   const stats = useMemo(() => {
     const map = new Map<string, Stat>()
@@ -173,7 +173,6 @@ export default function ChaptersTab(props: {
                   </span>
                   <span className="mt-3 flex justify-between text-xs font-semibold text-muted-foreground">
                     <span>{s.f}/{s.t} filled</span>
-                    <span>{s.p} photos</span>
                   </span>
                   <span className="mt-4 flex min-h-11 w-full items-center justify-center rounded-full bg-[#2563eb] px-4 py-2.5 text-sm font-bold text-white transition-colors group-hover:bg-[#1d4ed8]">
                     View board
