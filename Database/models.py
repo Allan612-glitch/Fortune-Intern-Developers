@@ -90,7 +90,7 @@ class application(SQLModel, table=True):
     __tablename__ = "applications"
     id: UUID = Field(default_factory=uuid4, primary_key=True, index=True)
     user_id: UUID = Field(sa_column=Column("user_id", Uuid, ForeignKey("users.id"), nullable=False, index=True))
-    program_id: UUID | None = Field(default=None, sa_column=Column("program_id", Uuid, ForeignKey("programs.id"), nullable=True))
+    program_id: UUID | None = Field(default=None, sa_column=Column("program_id", Uuid, ForeignKey("programs.id"), nullable=True, index=True))
     status: str = Field(sa_column=Column("status", String, nullable=False))
     resume_filename: str | None = Field(default=None, sa_column=Column("resume_filename", String))
     resume_path: str | None = Field(default=None, sa_column=Column("resume_path", String))
@@ -279,6 +279,22 @@ class announcement(SQLModel, table=True):
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), sa_column=Column("created_at", DateTime(timezone=True), nullable=False))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), sa_column=Column("updated_at", DateTime(timezone=True), nullable=False))
 
+class announcement_email_batch(SQLModel, table=True):
+    """Up to 100 announcement emails waiting to be sent in one Resend request."""
+    __tablename__ = "announcement_email_batches"
+    id: UUID = Field(default_factory=uuid4, primary_key=True)
+    announcement_id: UUID = Field(sa_column=Column("announcement_id", Uuid, ForeignKey("announcements.id", ondelete="CASCADE"), nullable=False, index=True))
+    # [{"id": user id, "email": address}]; emptied once sent or given up on.
+    recipients: list[dict[str, str]] = Field(sa_column=Column("recipients", JSON, nullable=False))
+    size: int = Field(sa_column=Column("size", Integer, nullable=False))
+    rejected: int = Field(default=0, sa_column=Column("rejected", Integer, nullable=False, default=0))
+    status: str = Field(default="pending", sa_column=Column("status", String(16), nullable=False, default="pending"))
+    attempts: int = Field(default=0, sa_column=Column("attempts", Integer, nullable=False, default=0))
+    # When the batch may be sent next. Moved forward while a sender holds it, so a crashed sender's batch is picked up again.
+    available_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), sa_column=Column("available_at", DateTime(timezone=True), nullable=False))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), sa_column=Column("created_at", DateTime(timezone=True), nullable=False))
+    __table_args__ = (Index("ix_announcement_email_batches_due", "status", "available_at"),)
+
 class notification(SQLModel, table=True):
     __tablename__ = "notifications"
     id: UUID = Field(default_factory=uuid4, primary_key=True, index=True)
@@ -315,7 +331,7 @@ class registration_verification(SQLModel, table=True):
 class password_reset(SQLModel, table=True):
     __tablename__ = "password_resets"
     id: UUID = Field(default_factory=uuid4, primary_key=True, index=True)
-    user_id: UUID = Field(sa_column=Column("user_id", Uuid, ForeignKey("users.id"), nullable=False))
+    user_id: UUID = Field(sa_column=Column("user_id", Uuid, ForeignKey("users.id"), nullable=False, index=True))
     token_hash: str = Field(sa_column=Column("token_hash", String, nullable=False))
     expires_at: datetime = Field(sa_column=Column("expires_at", DateTime(timezone=True), nullable=False))
     used: bool = Field(default=False, sa_column=Column("used", Boolean, nullable=False, default=False))

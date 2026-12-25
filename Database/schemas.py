@@ -441,6 +441,7 @@ class AnnouncementResponse(BaseModel):
     target_university: str | None = None
     category: str = "general"
     audience_label: str | None = None
+    emails_pending: int = 0
 
 
 class DashboardApplication(BaseModel):
