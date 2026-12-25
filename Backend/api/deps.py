@@ -2,7 +2,7 @@ from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlmodel import Session
 
-from Backend.core.rate_limit import enforce_rate_limit
+from Backend.core.rate_limit import enforce_local_rate_limit
 from Backend.core.security import get_user_id_from_token, verify_staff_session
 from Backend.database import get_session
 from Database.models import user
@@ -36,15 +36,8 @@ def get_current_user(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Session has expired",
         )
-    enforce_rate_limit(
-        session,
-        request,
-        "authenticated-api",
-        str(account.id),
-        ip_limit=500,
-        identity_limit=40,
-        window_seconds=60,
-    )
+    # Per account only: students on one campus network share an IP address.
+    enforce_local_rate_limit("authenticated-api", str(account.id), limit=120, window_seconds=60)
     if staff_session_required(request.method, request.url.path) and not verify_staff_session(
         request.headers.get("X-Staff-Session", ""), account.id, account.token_version
     ):

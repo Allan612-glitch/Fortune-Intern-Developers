@@ -10,6 +10,7 @@ from sqlmodel import Session
 from Backend.api.routes.auth import login
 from Backend.core.login_risk import (
     LoginRisk,
+    account_risk_key,
     get_login_risk,
     record_login_outcome,
     request_client_fingerprint,
@@ -392,7 +393,7 @@ class TestLoginRiskGates(unittest.TestCase):
         )
         record_outcome.assert_called_once_with(
             session,
-            ("client:client", "network:network"),
+            ("client:client", "network:network", account_risk_key(account.email)),
             failed=False,
         )
 

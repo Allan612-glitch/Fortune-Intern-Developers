@@ -85,6 +85,11 @@ def request_risk_keys(
     return tuple(keys)
 
 
+def account_risk_key(email: str) -> str:
+    digest = hmac.new(settings.jwt_secret.encode(), f"login-account\0{email}".encode(), sha256).hexdigest()
+    return f"account:{digest}"
+
+
 def _bucket_key(fingerprint: str) -> str:
     return f"login-risk:{fingerprint}"
 

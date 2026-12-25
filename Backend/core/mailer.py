@@ -1,93 +1,121 @@
-"""Email delivery for application receipts, announcements, and internship documents."""
+"""Email delivery through Resend."""
+from collections.abc import Callable
 from html import escape
 import logging
 import time
+from uuid import uuid4
 
 import resend
-from resend.exceptions import RateLimitError
+from resend.exceptions import ResendError
 
 from Backend.core.config import settings
 
 logger = logging.getLogger(__name__)
 
 ANNOUNCEMENT_EMAIL_BATCH_SIZE = 100
-ANNOUNCEMENT_EMAIL_BATCH_INTERVAL_SECONDS = 0.12
-ANNOUNCEMENT_EMAIL_MAX_RATE_LIMIT_RETRIES = 3
+SEND_ATTEMPTS = 3
+MAX_RETRY_WAIT_SECONDS = 5.0
+QUOTA_ERROR_TYPES = {"daily_quota_exceeded", "monthly_quota_exceeded"}
+
+# The SDK waits 30 seconds by default, longer than a visitor will.
+resend.default_http_client = resend.RequestsClient(timeout=10)
 
 
-def _send_announcement_batch(emails: list[resend.Emails.SendParams]) -> None:
-    for attempt in range(ANNOUNCEMENT_EMAIL_MAX_RATE_LIMIT_RETRIES + 1):
+def email_configured() -> bool:
+    return bool(settings.resend_api_key and settings.resend_from_email)
+
+
+def _status_code(error: ResendError) -> int:
+    try:
+        return int(error.code)
+    except (TypeError, ValueError):
+        return 0
+
+
+def is_quota_error(error: Exception) -> bool:
+    """True when the Resend plan's daily or monthly allowance is used up."""
+    return isinstance(error, ResendError) and error.error_type in QUOTA_ERROR_TYPES
+
+
+def is_temporary_error(error: Exception) -> bool:
+    """True for rate limits, Resend outages and connection problems, which are worth retrying."""
+    return isinstance(error, ResendError) and not is_quota_error(error) and (
+        _status_code(error) == 429 or _status_code(error) >= 500
+        or error.error_type == "concurrent_idempotent_requests"
+    )
+
+
+def retry_wait_seconds(error: Exception, attempt: int) -> float:
+    headers = getattr(error, "headers", None) or {}
+    requested = next((value for name, value in headers.items() if name.lower() == "retry-after"), None)
+    try:
+        delay = float(requested) if requested is not None else 0.0
+    except ValueError:
+        delay = 0.0
+    return min(MAX_RETRY_WAIT_SECONDS, max(delay, 0.5 * (2**attempt)))
+
+
+def _with_retries(send: Callable):
+    for attempt in range(SEND_ATTEMPTS):
         try:
-            resend.Batch.send(emails)
-            return
-        except RateLimitError as error:
-            if attempt == ANNOUNCEMENT_EMAIL_MAX_RATE_LIMIT_RETRIES:
+            return send()
+        except ResendError as error:
+            if attempt == SEND_ATTEMPTS - 1 or not is_temporary_error(error):
                 raise
-
-            retry_after = next(
-                (
-                    value
-                    for name, value in error.headers.items()
-                    if name.lower() == "retry-after"
-                ),
-                None,
-            )
-            try:
-                delay = float(retry_after) if retry_after is not None else 0
-            except ValueError:
-                delay = 0
-            time.sleep(max(delay, 0.5 * (2**attempt)))
+            time.sleep(retry_wait_seconds(error, attempt))
 
 
-def send_announcement_emails(
-    *,
-    to_emails: list[str],
-    title: str,
-    content: str,
-) -> tuple[int, int, int]:
-    if not to_emails:
-        return 0, 0, 0
-    if not all((settings.resend_api_key, settings.resend_from_email)):
-        logger.warning(
-            "Skipping announcement email: RESEND_API_KEY/RESEND_FROM_EMAIL not configured"
-        )
-        return 0, 0, len(to_emails)
+def send_email(message: resend.Emails.SendParams, *, idempotency_key: str | None = None):
+    """Send one email, retrying temporary failures.
 
-    safe_title = escape(title)
-    safe_content = escape(content).replace("\n", "<br>")
+    Every attempt carries the same idempotency key, so a retry after a lost reply
+    cannot deliver the message twice.
+    """
     resend.api_key = settings.resend_api_key
-    emails: list[resend.Emails.SendParams] = [
-        {
-            "from": settings.resend_from_email,
-            "to": [to_email],
-            "subject": "New announcement from Fortune Intern Network",
-            "text": f"{title}\n\n{content}\n\nFortune Intern Network",
-            "html": (
-                "<h1>New announcement</h1>"
-                f"<h2>{safe_title}</h2>"
-                f"<p>{safe_content}</p>"
-                "<p>Fortune Intern Network</p>"
-            ),
-        }
-        for to_email in to_emails
-    ]
+    options = {"idempotency_key": idempotency_key or str(uuid4())}
+    return _with_retries(lambda: resend.Emails.send(message, options))
 
-    sent = failed = 0
-    for offset in range(0, len(emails), ANNOUNCEMENT_EMAIL_BATCH_SIZE):
-        if offset:
-            time.sleep(ANNOUNCEMENT_EMAIL_BATCH_INTERVAL_SECONDS)
-        batch = emails[offset : offset + ANNOUNCEMENT_EMAIL_BATCH_SIZE]
-        try:
-            _send_announcement_batch(batch)
-            sent += len(batch)
-        except Exception:
-            failed += len(batch)
-            logger.exception(
-                "Failed to send announcement email batch for recipients %d-%d",
-                offset + 1,
-                offset + len(batch),
-            )
-    return sent, failed, 0
+
+def build_announcement_email(
+    *, to_email: str, title: str, content: str, preferences_url: str, unsubscribe_url: str | None = None,
+) -> resend.Emails.SendParams:
+    message: resend.Emails.SendParams = {
+        "from": settings.resend_from_email,
+        "to": [to_email],
+        "subject": "New announcement from Fortune Intern Network",
+        "text": (
+            f"{title}\n\n{content}\n\nFortune Intern Network\n\n"
+            f"To stop these emails, turn off Email updates in your profile: {preferences_url}"
+        ),
+        "html": (
+            "<h1>New announcement</h1>"
+            f"<h2>{escape(title)}</h2>"
+            f"<p>{escape(content).replace(chr(10), '<br>')}</p>"
+            "<p>Fortune Intern Network</p>"
+            f'<p style="font-size:12px">To stop these emails, turn off <a href="{escape(preferences_url, quote=True)}">'
+            "Email updates in your profile</a>.</p>"
+        ),
+    }
+    if unsubscribe_url:
+        # Gmail and Yahoo require one-click unsubscribe from anyone sending in bulk.
+        message["headers"] = {
+            "List-Unsubscribe": f"<{unsubscribe_url}>",
+            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+        }
+    return message
+
+
+def send_email_batch(messages: list[resend.Emails.SendParams], *, idempotency_key: str) -> int:
+    """Send up to 100 emails in one request and return how many Resend rejected.
+
+    Makes one attempt: the announcement queue decides when to retry. "permissive" stops
+    one bad address from blocking the other 99.
+    """
+    resend.api_key = settings.resend_api_key
+    result = resend.Batch.send(messages, {
+        "idempotency_key": idempotency_key, "batch_validation": "permissive",
+    })
+    return len(result.get("errors") or []) if isinstance(result, dict) else 0
 
 
 def send_application_received_email(
@@ -153,15 +181,14 @@ def send_application_received_email(
     </body>
 </html>"""
 
-        resend.api_key = settings.resend_api_key
         try:
-                resend.Emails.send({
+                send_email({
                         "from": settings.resend_from_email,
                         "to": [to_email],
                         "subject": "Application Received - Fortune Intern",
                         "text": text,
                         "html": html,
-                })
+                }, idempotency_key=f"application-received/{reference}")
         except Exception:
                 logger.exception("Failed to send application receipt email to %s", to_email)
 
@@ -180,9 +207,8 @@ def send_application_documents_email(
             "RESEND_API_KEY and RESEND_FROM_EMAIL must be configured to send application documents"
         )
 
-    resend.api_key = settings.resend_api_key
     try:
-        resend.Emails.send({
+        send_email({
             "from": settings.resend_from_email,
             "to": [to_email],
             "subject": f"Your Fortune Intern Network application documents — {program_name}",
@@ -206,8 +232,12 @@ def send_application_documents_email(
                     "content_type": "application/pdf",
                 },
             ],
-        }, {"idempotency_key": f"application-documents/{delivery_id}"})
+        }, idempotency_key=f"application-documents/{delivery_id}")
     except Exception as error:
+        if isinstance(error, ResendError) and error.error_type == "invalid_idempotent_request":
+            # Resend already accepted this delivery. A retry rebuilds the PDFs with a new
+            # timestamp, which Resend reports as a changed request instead of sending twice.
+            return
         logger.exception("Failed to send application documents email to %s", to_email)
         raise RuntimeError("Unable to send application documents email") from error
 
@@ -227,9 +257,8 @@ def send_certificate_available_email(
     safe_name = escape(student_name)
     safe_program = escape(program_name)
     safe_url = escape(application_url, quote=True)
-    resend.api_key = settings.resend_api_key
     try:
-        resend.Emails.send({
+        send_email({
             "from": settings.resend_from_email,
             "to": [to_email],
             "subject": "Your Fortune Intern Network certificate is ready",
@@ -268,9 +297,8 @@ def send_contact_message(
             "RESEND_API_KEY and RESEND_FROM_EMAIL must be configured to deliver contact messages"
         )
 
-    resend.api_key = settings.resend_api_key
     try:
-        resend.Emails.send({
+        send_email({
             "from": settings.resend_from_email,
             "to": [to_email],
             "reply_to": email,
@@ -339,14 +367,13 @@ def send_fin_connect_approved_email(
     </body>
 </html>"""
 
-    resend.api_key = settings.resend_api_key
     try:
-        resend.Emails.send({
+        send_email({
             "from": settings.resend_from_email,
             "to": [to_email],
             "subject": f"You're approved: {title} - Fortune Intern",
             "text": text,
             "html": html,
-        }, {"idempotency_key": idempotency_key})
+        }, idempotency_key=idempotency_key)
     except Exception:
         logger.exception("Failed to send FIN CONNECT approval email")

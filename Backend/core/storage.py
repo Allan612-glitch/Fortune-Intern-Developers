@@ -1,4 +1,4 @@
-"""Cloudflare R2 (S3-compatible) storage for resume uploads."""
+"""Cloudflare R2 (S3-compatible) storage for resumes, documents and profile photos."""
 import os
 from pathlib import Path
 from urllib.parse import quote
@@ -19,14 +19,18 @@ def get_client():
     if _client is None:
         if not (R2_ACCOUNT_ID and R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY and R2_BUCKET_NAME):
             raise RuntimeError(
-                "R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_BUCKET_NAME must be set to upload resumes"
+                "R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_BUCKET_NAME must be set to store files"
             )
         _client = boto3.client(
             "s3",
             endpoint_url=f"https://{R2_ACCOUNT_ID}.r2.cloudflarestorage.com",
             aws_access_key_id=R2_ACCESS_KEY_ID,
             aws_secret_access_key=R2_SECRET_ACCESS_KEY,
-            config=Config(signature_version="s3v4"),
+            # Give up fairly soon, so a slow storage service cannot tie up the whole website.
+            config=Config(
+                signature_version="s3v4", connect_timeout=5, read_timeout=20,
+                retries={"max_attempts": 2}, max_pool_connections=40,
+            ),
             region_name="auto",
         )
     return _client

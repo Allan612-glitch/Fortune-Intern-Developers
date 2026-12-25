@@ -6,13 +6,13 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import OperationalError, SQLAlchemyError, TimeoutError as PoolTimeoutError
 
 from Backend.api.routes.applications import router as application_router
 from Backend.api.routes.auth import router as auth_router
 from Backend.api.routes.student_opportunities import router as student_opportunity_router
 from Backend.api.routes.dashboard import router as dashboard_router
-from Backend.api.routes.profiles import router as profile_router
+from Backend.api.routes.profiles import photo_router, router as profile_router
 from Backend.api.routes.programs import router as program_router
 from Backend.api.routes.notifications import router as notification_router
 from Backend.api.routes.admin import router as admin_router
@@ -34,8 +34,10 @@ from Backend.api.routes.maintenance import router as maintenance_router
 from Backend.api.routes.site_images import router as site_images_router
 from Backend.api.routes.work_study import router as work_study_router
 from Backend.api.routes.fin_connect import router as fin_connect_router
+from Backend.core.admission import AdmissionMiddleware
+from Backend.core.client_ip import forwarded_client_ip
 from Backend.core.config import settings
-from Backend.database import engine
+from Backend.database import DB_MAX_OVERFLOW, DB_POOL_SIZE, engine
 
 logger = logging.getLogger(__name__)
 
@@ -53,6 +55,9 @@ def create_app() -> FastAPI:
     async def add_request_id_and_log(request: Request, call_next):
         request_id = str(uuid4())
         request.state.request_id = request_id
+        client_ip = forwarded_client_ip(request.headers)
+        if client_ip:
+            request.scope["client"] = (client_ip, 0)
         started_at = perf_counter()
         try:
             response = await call_next(request)
@@ -74,8 +79,11 @@ def create_app() -> FastAPI:
             )
 
         response.headers["X-Request-ID"] = request_id
-        response.headers["Cache-Control"] = "no-store"
+        response.headers.setdefault("Cache-Control", "no-store")
         response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        # Links such as unsubscribe carry a token that other sites must not see.
+        response.headers["Referrer-Policy"] = "no-referrer"
         logger.info(
             "request completed",
             extra={
@@ -88,15 +96,19 @@ def create_app() -> FastAPI:
         )
         return response
 
+    application.add_middleware(AdmissionMiddleware, limit=DB_POOL_SIZE + DB_MAX_OVERFLOW, wait_seconds=25)
+    # Outermost, so the browser can also read the "busy" answers.
     application.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+        expose_headers=["Retry-After", "X-Request-ID"],
     )
     application.include_router(auth_router)
     application.include_router(profile_router)
+    application.include_router(photo_router)
     application.include_router(application_router)
     application.include_router(program_router)
     application.include_router(dashboard_router)
@@ -121,6 +133,24 @@ def create_app() -> FastAPI:
     application.include_router(site_images_router)
     application.include_router(work_study_router)
     application.include_router(fin_connect_router)
+
+    @application.exception_handler(PoolTimeoutError)
+    @application.exception_handler(OperationalError)
+    async def handle_busy_database(request: Request, error: Exception):
+        request_id = getattr(request.state, "request_id", "unavailable")
+        logger.error(
+            "database busy or unavailable",
+            exc_info=error,
+            extra={"request_id": request_id, "method": request.method, "path": request.url.path},
+        )
+        return JSONResponse(
+            status_code=503,
+            content={
+                "detail": "The service is very busy right now. Please try again in a few seconds.",
+                "request_id": request_id,
+            },
+            headers={"Retry-After": "3"},
+        )
 
     @application.exception_handler(Exception)
     async def handle_unexpected_error(request: Request, _: Exception):

@@ -8,11 +8,12 @@ import {
   useNavigate,
 } from "react-router-dom"
 
+import AsyncState from "./components/AsyncState"
 import CookieConsent from "./components/CookieConsent"
 import InstallBanner from "./components/InstallBanner"
 import LandingPage from "./pages/LandingPage"
 import Footer from "./components/layout/Footer"
-import { getCurrentUser, getProfile, logout, profilePhotoUpdatedEvent, staffInviteStorageKey } from "./services/auth"
+import { getCurrentUser, getProfileAfterSignIn, logout, profilePhotoUpdatedEvent, staffInviteStorageKey } from "./services/auth"
 import { ApiError, getAccessToken, setAccessToken } from "./services/api"
 
 // Performance: these pages load only when a visitor opens them, so the
@@ -71,6 +72,7 @@ export default function App() {
   const location = useLocation()
   const [user, setUser] = useState<AppUser | null>(null)
   const [authLoading, setAuthLoading] = useState(Boolean(getAccessToken()))
+  const [sessionUnavailable, setSessionUnavailable] = useState(false)
   const [showOTP, setShowOTP] = useState(false)
   const [pendingUser, setPendingUser] = useState<AppUser | null>(null)
   const [pendingProgramId, setPendingProgramId] = useState<string | null>(null)
@@ -134,7 +136,7 @@ export default function App() {
     if (getAccessToken()) {
       let active = true
 
-      Promise.all([getCurrentUser(), getProfile()])
+      Promise.all([getCurrentUser(), getProfileAfterSignIn()])
 
         .then(([account, profile]) => {
           if (!active) return
@@ -172,6 +174,9 @@ export default function App() {
         .catch((error: unknown) => {
           if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
             setAccessToken(null)
+          } else if (active && getAccessToken()) {
+            // The session is still good; the server just could not be reached.
+            setSessionUnavailable(true)
           }
         })
         .finally(() => {
@@ -242,7 +247,8 @@ export default function App() {
       />
     ) : (
       // Google's sign-in script now loads only on the login/register pages
-      <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
+      // Without an ID Google's script crashes the page; AuthPage hides the Google button in that case.
+      <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim() || "not-configured"}>
         <AuthPage
           initialMode={mode}
           onBack={() => {
@@ -269,6 +275,18 @@ export default function App() {
         aria-live="polite"
       >
         Checking your session...
+      </div>
+    )
+  }
+
+  if (sessionUnavailable && !user && /^\/(?:app|chapters)(?:\/|$)/.test(location.pathname)) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-cream p-4">
+        <AsyncState
+          kind="error"
+          message="You are still signed in, but we could not load your account. Check your connection and try again."
+          onRetry={() => window.location.reload()}
+        />
       </div>
     )
   }

@@ -13,6 +13,7 @@ from Database.models import (
     notification,
     program,
     rate_limit_bucket,
+    registration_verification,
 )
 
 APPLICATION_RETENTION_YEARS = 3
@@ -20,7 +21,9 @@ CONSENT_RETENTION_YEARS = 3
 RETENTION_BATCH_SIZE = 100
 PROGRAM_CLOSURE_BATCH_SIZE = 500
 RATE_LIMIT_BUCKET_RETENTION = timedelta(days=1)
-RATE_LIMIT_BUCKET_PURGE_BATCH_SIZE = 1000
+RATE_LIMIT_BUCKET_PURGE_BATCH_SIZE = 5000
+RATE_LIMIT_BUCKET_PURGE_MAX_BATCHES = 200
+ABANDONED_REGISTRATION_RETENTION = timedelta(days=1)
 
 
 def add_calendar_years(value: datetime, years: int) -> datetime:
@@ -70,20 +73,32 @@ def purge_expired_rate_limit_buckets(
     limit: int = RATE_LIMIT_BUCKET_PURGE_BATCH_SIZE,
 ) -> int:
     cutoff = (now or datetime.now(timezone.utc)) - RATE_LIMIT_BUCKET_RETENTION
-    expired_keys = session.exec(
-        select(rate_limit_bucket.key)
-        .where(rate_limit_bucket.window_started_at <= cutoff)
-        .order_by(rate_limit_bucket.window_started_at)
-        .limit(limit)
-    ).all()
-    if not expired_keys:
-        return 0
+    purged = 0
+    # Every student who signs in leaves several rows a day, so one batch is not enough.
+    for _ in range(RATE_LIMIT_BUCKET_PURGE_MAX_BATCHES):
+        expired_keys = session.exec(
+            select(rate_limit_bucket.key)
+            .where(rate_limit_bucket.window_started_at <= cutoff)
+            .limit(limit)
+        ).all()
+        if not expired_keys:
+            break
+        session.execute(
+            delete(rate_limit_bucket).where(rate_limit_bucket.key.in_(expired_keys))
+        )
+        session.commit()
+        purged += len(expired_keys)
+    return purged
 
-    session.execute(
-        delete(rate_limit_bucket).where(rate_limit_bucket.key.in_(expired_keys))
+
+def purge_abandoned_registrations(session: Session, *, now: datetime | None = None) -> int:
+    """Remove sign-ups whose email was never verified."""
+    cutoff = (now or datetime.now(timezone.utc)) - ABANDONED_REGISTRATION_RETENTION
+    result = session.execute(
+        delete(registration_verification).where(registration_verification.expires_at <= cutoff)
     )
     session.commit()
-    return len(expired_keys)
+    return result.rowcount or 0
 
 
 def purge_expired_retained_data(

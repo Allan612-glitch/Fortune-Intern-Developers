@@ -557,14 +557,7 @@ def get_application_status_history(
     ]
 
 
-@router.post("/{application_id}/assessment", response_model=ApplicationResponse)
-async def upload_supervisor_assessment(
-    application_id: str,
-    request: Request,
-    file: UploadFile = File(...),
-    account: user = Depends(get_current_user),
-    session: Session = Depends(get_session),
-):
+def _assessment_application(session: Session, account: user, application_id: str) -> application:
     try:
         row = session.get(application, UUID(application_id))
     except ValueError:
@@ -578,10 +571,17 @@ async def upload_supervisor_assessment(
         )
     if row.supervisor_assessment_path:
         raise HTTPException(status_code=409, detail="A supervisor assessment has already been submitted")
-    content, filename, content_type = await read_validated_document(
-        file,
-        "Supervisor assessment",
-    )
+    return row
+
+
+def _save_supervisor_assessment(
+    session: Session,
+    request: Request,
+    account: user,
+    row: application,
+    document: tuple[bytes, str, str],
+) -> ApplicationResponse:
+    content, filename, content_type = document
     extension = Path(filename).suffix.lower()
     storage_path = f"assessments/{account.id}/{row.id}/{uuid4()}{extension}"
     try:
@@ -614,6 +614,20 @@ async def upload_supervisor_assessment(
     session.refresh(row)
     program_record = session.get(program, row.program_id) if row.program_id else None
     return serialize_application(row, program_record.name if program_record else "Personal internship", program_record.opportunity if program_record else None)
+
+
+@router.post("/{application_id}/assessment", response_model=ApplicationResponse)
+async def upload_supervisor_assessment(
+    application_id: str,
+    request: Request,
+    file: UploadFile = File(...),
+    account: user = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    # Database and storage calls run on worker threads so one upload cannot stall every other request.
+    row = await run_in_threadpool(_assessment_application, session, account, application_id)
+    document = await read_validated_document(file, "Supervisor assessment")
+    return await run_in_threadpool(_save_supervisor_assessment, session, request, account, row, document)
 
 
 @router.get("/{application_id}/placement-document/{kind}")
@@ -769,7 +783,7 @@ async def create_application(
     await run_in_threadpool(
         enforce_rate_limit,
         session, request, "application-create", str(account.id),
-        ip_limit=500,
+        ip_limit=settings.auth_ip_limit,
         identity_limit=10,
         window_seconds=60,
         identity_window_seconds=3600,

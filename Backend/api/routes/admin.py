@@ -2,7 +2,7 @@ from Backend.api.routes.programs import serialize_program
 from datetime import datetime, timezone
 from io import BytesIO
 from typing import Literal
-from uuid import UUID
+from uuid import UUID, uuid4
 import logging
 
 from botocore.exceptions import BotoCoreError, ClientError
@@ -10,7 +10,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, sta
 from fastapi.responses import Response
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill
-from sqlalchemy import String, and_, case, cast, func, or_
+from sqlalchemy import String, and_, case, cast, func, insert, literal, or_
 from sqlmodel import Session, select
 
 from Backend.api.deps import (can_manage_staff, get_current_admin, workspace_announcements,
@@ -20,9 +20,11 @@ from Backend.core.audit import record_audit_event
 from Backend.core.config import settings
 from Backend.core.staff_access import role_definitions
 from Backend.core.universities import canonical_university, university_match_values
+from Backend.core.announcement_mail import announcement_totals, deliver_queued_emails, queue_announcement_emails
+from Backend.core.photos import photo_url
 from Backend.core.mailer import (
+	email_configured,
 	send_application_documents_email,
-	send_announcement_emails,
 	send_certificate_available_email,
 )
 from Backend.database import get_session
@@ -920,6 +922,39 @@ def announcement_response(row: announcement) -> AnnouncementResponse:
 	)
 
 
+PUBLISH_EMAIL_SECONDS = 4
+DELIVER_EMAIL_SECONDS = 8
+
+
+def notify_recipients(session: Session, recipient_query, recipient_ids: list[UUID], row: announcement) -> None:
+	now = datetime.now(timezone.utc)
+	values = {"message": f"New announcement: {row.title}", "target_type": "announcement",
+		"target_id": str(row.id), "read": False, "created_at": now, "updated_at": now}
+	if not recipient_ids:
+		return
+	if session.get_bind().dialect.name == "postgresql":
+		# One statement inside the database, however many students there are.
+		columns = notification.__table__.c
+		session.execute(insert(notification).from_select(
+			["id", "user_id", *values],
+			recipient_query.with_only_columns(func.gen_random_uuid(), user.id,
+				*(literal(value, columns[name].type) for name, value in values.items())),
+			include_defaults=False,
+		))
+	else:
+		session.execute(insert(notification), [{"id": uuid4(), "user_id": key, **values} for key in recipient_ids])
+
+
+def record_email_dispatch(session: Session, request: Request, actor_id: UUID):
+	def record(announcement_id: UUID, totals: dict[str, int]) -> None:
+		sent, failed = totals["sent"], totals["failed"]
+		record_audit_event(session, request, actor_id=actor_id, action="announcement.email.dispatch",
+			object_type="announcement", object_id=str(announcement_id),
+			result="partial" if failed and sent else "failure" if failed else "success",
+			context={"processed": sent, "failed": failed, "skipped": 0, "targeted": sent + failed})
+	return record
+
+
 @router.post("/announcements", response_model=AnnouncementResponse, status_code=status.HTTP_201_CREATED)
 def create_announcement(payload: AnnouncementCreateRequest, request: Request, admin: user = Depends(workspace_announcements), session: Session = Depends(get_session)):
 	target_university = canonical_university(payload.target_university)
@@ -967,26 +1002,35 @@ def create_announcement(payload: AnnouncementCreateRequest, request: Request, ad
 		target_university=target_university if audience == "university" else None,
 	)
 	session.add(row)
-	for recipient_id, _, _ in recipients:
-		session.add(notification(user_id=recipient_id, message=f"New announcement: {row.title}",
-			target_type="announcement", target_id=str(row.id), read=False))
+	notify_recipients(session, recipient_query, [recipient_id for recipient_id, _, _ in recipients], row)
+	emails = [(recipient_id, email) for recipient_id, email, opted_in in recipients if email and opted_in is not False]
+	if email_configured():
+		queue_announcement_emails(session, row.id, emails)
+	elif emails:
+		logging.getLogger(__name__).warning("Skipping announcement email: RESEND_API_KEY/RESEND_FROM_EMAIL not configured")
 	published_event = record_audit_event(session, request, actor_id=admin.id, action="announcement.create",
 		object_type="announcement", object_id=str(row.id), changes={"category": (None, row.category), "audience": (None, audience)},
 		context={"recipient_count": len(recipients)})
+	if emails and not email_configured():
+		record_audit_event(session, request, actor_id=admin.id, action="announcement.email.dispatch",
+			object_type="announcement", object_id=str(row.id), parent_id=published_event.id, result="skipped",
+			context={"processed": 0, "failed": 0, "skipped": len(emails), "targeted": len(emails)})
 	result = announcement_response(row)
-	parent_id = published_event.id
+	announcement_id = row.id
 	session.commit()
-	dispatch = send_announcement_emails(to_emails=[email for _, email, opted_in in recipients if email and opted_in is not False],
-		title=result.title, content=result.content)
-	if isinstance(dispatch, tuple):
-		sent, failed, skipped = dispatch
-		if sent or failed or skipped:
-			outcome = "partial" if failed and sent else "failure" if failed else "skipped" if skipped else "success"
-			record_audit_event(session, request, actor_id=admin.id, action="announcement.email.dispatch",
-				object_type="announcement", object_id=result.id, parent_id=parent_id, result=outcome,
-				context={"processed": sent, "failed": failed, "skipped": skipped, "targeted": sent + failed + skipped})
-			session.commit()
+	if emails and email_configured():
+		# Small audiences finish here. For large ones the admin page keeps calling deliver-emails.
+		deliver_queued_emails(session, budget_seconds=PUBLISH_EMAIL_SECONDS,
+			on_complete=record_email_dispatch(session, request, admin.id))
+		result.emails_pending = announcement_totals(session, announcement_id)["pending"]
 	return result
+
+
+@router.post("/announcements/deliver-emails")
+def deliver_announcement_emails(request: Request, admin: user = Depends(workspace_announcements), session: Session = Depends(get_session)):
+	"""Send the next few seconds' worth of queued announcement emails."""
+	return deliver_queued_emails(session, budget_seconds=DELIVER_EMAIL_SECONDS,
+		on_complete=record_email_dispatch(session, request, admin.id))
 
 
 @router.get("/announcements", response_model=list[AnnouncementResponse])
@@ -1060,7 +1104,7 @@ def get_admin_user_photo(user_id: UUID, admin: user = Depends(workspace_users), 
 	account = session.get(user, user_id)
 	if account is None or (not can_manage_staff(admin) and (can_manage_staff(account) or account.staff_status in {"active", "suspended"})):
 		raise HTTPException(status_code=404, detail="Account not found")
-	return {"photo": session.exec(select(user_profile.profile_picture).where(user_profile.user_id == user_id)).first()}
+	return {"photo": photo_url(session.exec(select(user_profile.profile_picture).where(user_profile.user_id == user_id)).first())}
 
 
 @router.get("/applications/{application_id}/photo")
@@ -1068,7 +1112,7 @@ def get_admin_application_photo(application_id: UUID, admin: user = Depends(work
 	row = session.get(application, application_id)
 	if row is None:
 		raise HTTPException(status_code=404, detail="Application not found")
-	return {"photo": session.exec(select(user_profile.profile_picture).where(user_profile.user_id == row.user_id)).first()}
+	return {"photo": photo_url(session.exec(select(user_profile.profile_picture).where(user_profile.user_id == row.user_id)).first())}
 
 
 @router.get("/programs", response_model=list[ProgramResponse])

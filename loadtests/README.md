@@ -28,3 +28,14 @@ k6 run .\loadtests\login-bots.js
 ```
 
 Each simulated client uses a unique, non-deliverable `example.invalid` email and an incorrect password; no real account is needed. The test sends at most 1,000 login requests total, not repeated password attempts per client. It is a local control exercise, not a production-capacity benchmark. Allow the login-risk window to expire before relying on subsequent local login tests.
+
+# Student rush test
+
+`student-rush.js` signs in many different students at the same moment from one IP address, as on a campus network, and then opens seven dashboard requests for each. Use a local, disposable database: `seed_students.py` refuses any other host.
+
+```powershell
+.\.venv\Scripts\python.exe loadtests\seed_students.py 1000
+k6 run -e STUDENTS=300 .\loadtests\student-rush.js
+```
+
+Password checks are deliberately slow, so one computer signs in only about ten students per second. Look for zero `status_500` and `status_429`; a few `status_503` answers mean the computer reached its limit.

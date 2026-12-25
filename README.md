@@ -155,6 +155,29 @@ Verify the sender domain in Resend before registering accounts. Registration ema
 
 Contact form submissions are sent to `CONTACT_EMAIL` (defaulting to `fortuneintern.gh@gmail.com`) through Resend. Configure `RESEND_API_KEY` and `RESEND_FROM_EMAIL` for delivery; if email delivery is not configured or fails, the form reports the error and asks the sender to contact us directly.
 
+### Announcement emails and large audiences
+
+Publishing an announcement saves its emails in the `announcement_email_batches` table, 100 per batch, and sends them in short bursts. Small audiences finish at once. For large ones the admin Announcements page keeps sending while it is open and shows how many are left. The daily maintenance job also continues the queue. After upgrading to Vercel Pro, add `{ "path": "/api/maintenance/send-queued-emails", "schedule": "0 * * * *" }` to `crons` in `vercel.json` to continue sending every hour without the page open (up to about 18,000 emails per run). It needs `CRON_SECRET` on the backend project. Do not add it on the Hobby plan: Vercel refuses the whole deployment. Do not schedule it every few minutes while Neon is on the free plan: that keeps the database awake all day and can use up its monthly compute hours, which suspends the database.
+
+Students who opted out, were suspended or asked for deletion after publishing are left out when their batch is sent. Batches are retried under a fixed idempotency key. When the Resend plan limit is reached, unsent emails stay queued. Bulk emails carry a one-click unsubscribe link when `SITE_IMAGES_BASE_URL` is set to the public backend address.
+
+### Busy periods
+
+Each server handles at most `DB_POOL_SIZE + DB_MAX_OVERFLOW` requests at once. Others wait up to 25 seconds and then get a `503` with `Retry-After`, which the frontend retries for safe requests. Signed-in requests are limited per account (120 per minute per server), not per IP address, because a campus shares one address. Above 500 logins or sign-ups per minute from one address, students get a Turnstile check instead of being blocked; above `AUTH_IP_LIMIT` (3000) the address is blocked for the rest of the minute. After repeated wrong passwords for one account, from any address, that account also needs the Turnstile check, so `TURNSTILE_SECRET_KEY` and `VITE_TURNSTILE_SITE_KEY` must be set. See [loadtests/README.md](loadtests/README.md) for the student rush test.
+
+### Profile photos
+
+New profile photos are stored in the Cloudflare R2 bucket under `profile-photos/`; the database keeps only the short file name. The website loads them through `GET /api/profile-photos/{id}`. The API gives signed-in users a signed link that works for one to two days, because image tags cannot send a sign-in token. Anyone who is given a link can open that photo until the link expires. The bucket itself stays private.
+
+Older photos saved inside the database keep working. Move them once, only after this version of the backend and frontend is live, because the previous version cannot show moved photos:
+
+```powershell
+.\.venv\Scripts\python.exe -m Backend.move_photos
+.\.venv\Scripts\python.exe -m Backend.move_photos --apply
+```
+
+The first command only counts them. The second moves them and can be stopped and run again. PostgreSQL reuses the freed space by itself; to make the database size on Neon go down, run `VACUUM FULL user_profiles;` in the Neon SQL editor at a quiet time, because profiles are locked while it runs.
+
 ## Database Setup
 
 Create the PostgreSQL database and user referenced by `DATABASE_URL`, then run migrations from the repository root:
@@ -269,5 +292,5 @@ node -e "const fs=require('fs'); const html=fs.readFileSync('Frontend/index.html
 - Mentor approval is required before a mentor appears in the public mentor directory.
 - Application status changes are controlled by admins.
 - Profile experience, skills, CGPA, documents, and the application applicant/academic details are persisted by the backend. Profile name/username editing is not supported.
-- Profile and resume documents use the configured Cloudflare R2 bucket. Document uploads require the R2 settings in `.env`.
+- Profile photos, profile documents and resumes use the configured Cloudflare R2 bucket. Uploads require the R2 settings in `.env`.
 - Email verification codes can be resent for pending registrations, with a 60-second cooldown.

@@ -2,76 +2,69 @@ import unittest
 from unittest.mock import patch
 
 from Backend.core.mailer import (
+    build_announcement_email,
+    send_application_documents_email,
     send_application_received_email,
-    send_announcement_emails,
+    send_email,
+    send_email_batch,
     send_certificate_available_email,
     send_fin_connect_approved_email,
 )
-from resend.exceptions import RateLimitError
+from resend.exceptions import RateLimitError, ResendError
+
+
+def configured():
+    return patch.multiple("Backend.core.mailer.settings", resend_api_key="test-api-key", resend_from_email="no-reply@example.com")
 
 
 class TestAnnouncementEmail(unittest.TestCase):
-    def test_batches_announcement_content_as_text_and_safe_html(self):
-        with (
-            patch("Backend.core.mailer.settings.resend_api_key", "test-api-key"),
-            patch("Backend.core.mailer.settings.resend_from_email", "no-reply@example.com"),
-            patch("Backend.core.mailer.resend.Batch.send") as send,
-        ):
-            send_announcement_emails(
-                to_emails=["student@example.com"],
-                title="Important <update>",
-                content="First line\nSecond line",
+    def test_content_is_plain_text_and_safe_html_with_unsubscribe(self):
+        with configured():
+            message = build_announcement_email(
+                to_email="student@example.com", title="Important <update>", content="First line\nSecond line",
+                preferences_url="https://site.test/app/profile", unsubscribe_url="https://api.test/unsubscribe?x=1",
             )
-
-        message = send.call_args.args[0][0]
         self.assertEqual(message["to"], ["student@example.com"])
         self.assertIn("Important <update>", message["text"])
         self.assertIn("First line\nSecond line", message["text"])
         self.assertIn("Important &lt;update&gt;", message["html"])
         self.assertIn("First line<br>Second line", message["html"])
+        self.assertEqual(message["headers"]["List-Unsubscribe"], "<https://api.test/unsubscribe?x=1>")
+        self.assertEqual(message["headers"]["List-Unsubscribe-Post"], "List-Unsubscribe=One-Click")
 
-    def test_splits_large_audiences_into_resend_batch_limit(self):
-        recipients = [f"student-{index}@example.test" for index in range(201)]
-        with (
-            patch("Backend.core.mailer.settings.resend_api_key", "test-api-key"),
-            patch("Backend.core.mailer.settings.resend_from_email", "no-reply@example.com"),
-            patch("Backend.core.mailer.resend.Batch.send") as send,
-            patch("Backend.core.mailer.time.sleep"),
-        ):
-            send_announcement_emails(
-                to_emails=recipients,
-                title="Update",
-                content="Details",
-            )
+    def test_batch_is_permissive_and_counts_rejected_addresses(self):
+        with configured(), patch("Backend.core.mailer.resend.Batch.send",
+                                 return_value={"data": [], "errors": [{"index": 0, "message": "bad"}]}) as send:
+            self.assertEqual(send_email_batch([{}, {}], idempotency_key="batch-1"), 1)
+        self.assertEqual(send.call_args.args[1], {"idempotency_key": "batch-1", "batch_validation": "permissive"})
 
-        self.assertEqual([len(call.args[0]) for call in send.call_args_list], [100, 100, 1])
-        self.assertEqual(send.call_args_list[0].args[0][0]["to"], [recipients[0]])
-        self.assertEqual(send.call_args_list[-1].args[0][0]["to"], [recipients[-1]])
 
-    def test_retries_resend_rate_limit_errors(self):
-        rate_limit_error = RateLimitError(
-            message="Too many requests",
-            error_type="rate_limit_exceeded",
-            code=429,
-            headers={"retry-after": "2"},
-        )
-        with (
-            patch("Backend.core.mailer.settings.resend_api_key", "test-api-key"),
-            patch("Backend.core.mailer.settings.resend_from_email", "no-reply@example.com"),
-            patch(
-                "Backend.core.mailer.resend.Batch.send",
-                side_effect=[rate_limit_error, None],
-            ) as send,
-            patch("Backend.core.mailer.time.sleep") as sleep,
-        ):
-            send_announcement_emails(
-                to_emails=["student@example.com"],
-                title="Update",
-                content="Details",
-            )
+class TestSendRetries(unittest.TestCase):
+    def failure(self, code, error_type, headers=None):
+        return ResendError(code=code, error_type=error_type, message="x", suggested_action="", headers=headers)
 
-        self.assertEqual(send.call_count, 2)
-        sleep.assert_called_once_with(2.0)
+    def test_temporary_failures_are_retried_with_the_same_idempotency_key(self):
+        limited = RateLimitError(message="slow down", error_type="rate_limit_exceeded", code=429, headers={"retry-after": "2"})
+        outage = self.failure(500, "HttpClientError")
+        with configured(), patch("Backend.core.mailer.time.sleep") as sleep, \
+                patch("Backend.core.mailer.resend.Emails.send", side_effect=[limited, outage, {"id": "sent"}]) as send:
+            self.assertEqual(send_email({}), {"id": "sent"})
+        self.assertEqual([call.args[0] for call in sleep.call_args_list], [2.0, 1.0])
+        self.assertEqual(len({call.args[1]["idempotency_key"] for call in send.call_args_list}), 1)
+
+    def test_quota_and_invalid_requests_are_not_retried(self):
+        quota = RateLimitError(message="quota", error_type="daily_quota_exceeded", code=429)
+        for error in (quota, self.failure(422, "validation_error")):
+            with configured(), patch("Backend.core.mailer.resend.Emails.send", side_effect=error) as send:
+                with self.assertRaises(ResendError):
+                    send_email({})
+            send.assert_called_once()
+
+    def test_documents_already_accepted_by_resend_count_as_sent(self):
+        with configured(), patch("Backend.core.mailer.resend.Emails.send",
+                                 side_effect=self.failure(409, "invalid_idempotent_request")):
+            send_application_documents_email(to_email="a@example.test", student_name="A", program_name="P",
+                                             letter_pdf=b"1", assessment_pdf=b"2", delivery_id="d")
 
 
 class TestApplicationReceivedEmail(unittest.TestCase):

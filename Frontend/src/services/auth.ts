@@ -1,5 +1,5 @@
 import type { CareerPreferences } from "./opportunities";
-import { apiBlob, apiRequest, setAccessToken } from "./api";
+import { ApiError, apiBlob, apiRequest, photoSource, setAccessToken } from "./api";
 
 export interface ApiUser {
   id: string;
@@ -153,12 +153,28 @@ export function deleteAccount(confirmation: string) {
   });
 }
 
+async function profileRequest(path: string, init?: RequestInit) {
+  const profile = await apiRequest<ProfileData>(path, init);
+  return { ...profile, profile_picture: photoSource(profile.profile_picture) };
+}
+
 export function getProfile() {
-  return apiRequest<ProfileData>("/api/profile");
+  return profileRequest("/api/profile");
+}
+
+/** The profile right after signing in. The account works without it, so a busy server must not undo the sign-in. */
+export async function getProfileAfterSignIn(): Promise<Partial<ProfileData>> {
+  try {
+    return await getProfile();
+  } catch (error) {
+    if (error instanceof ApiError && (error.status === 401 || error.status === 403)) throw error;
+    console.error("Unable to load the profile after sign-in.", error);
+    return {};
+  }
 }
 
 export function updateProfile(profile: Partial<ProfileData>) {
-  return apiRequest<ProfileData>("/api/profile", {
+  return profileRequest("/api/profile", {
     method: "PUT",
     body: JSON.stringify(profile),
   });
@@ -191,7 +207,7 @@ export const profilePhotoUpdatedEvent = "fin:profile-photo-updated";
 export async function uploadProfilePhoto(file: File) {
   const body = new FormData();
   body.append("file", file);
-  const profile = await apiRequest<ProfileData>("/api/profile/photo", { method: "PUT", body });
+  const profile = await profileRequest("/api/profile/photo", { method: "PUT", body });
   window.dispatchEvent(new CustomEvent(profilePhotoUpdatedEvent, { detail: profile.profile_picture }));
   return profile;
 }

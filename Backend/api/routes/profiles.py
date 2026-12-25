@@ -3,15 +3,16 @@ from pathlib import Path
 from uuid import UUID, uuid4
 
 from botocore.exceptions import BotoCoreError, ClientError
-from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile, status
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
 from Backend.api.deps import get_current_user
-from Backend.core import storage
+from Backend.core import photos, storage
 from Backend.core.audit import record_audit_event
+from Backend.core.config import settings
 from Backend.database import get_session
 from Backend.core.rate_limit import enforce_rate_limit
 from Backend.core.uploads import read_validated_document
@@ -26,6 +27,7 @@ from Database.schemas import (
 )
 
 router = APIRouter(prefix="/api/profile", tags=["profile"])
+photo_router = APIRouter(tags=["profile"])
 
 
 def serialize_profile(profile: user_profile) -> ProfileResponse:
@@ -34,7 +36,7 @@ def serialize_profile(profile: user_profile) -> ProfileResponse:
         id=str(profile.id),
         user_id=str(profile.user_id),
         bio=profile.bio,
-        profile_picture=profile.profile_picture,
+        profile_picture=photos.photo_url(profile.profile_picture),
         student_index_number=profile.student_index_number,
         qualification_type=profile.qualification_type,
         major=profile.major,
@@ -291,7 +293,7 @@ async def upload_profile_document(
     await run_in_threadpool(
         enforce_rate_limit,
         session, request, "profile-document-upload", str(account.id),
-        ip_limit=500,
+        ip_limit=settings.auth_ip_limit,
         identity_limit=20,
         window_seconds=60,
         identity_window_seconds=3600,
@@ -369,33 +371,68 @@ def delete_profile_document(
 
 @router.put("/photo", response_model=ProfileResponse)
 async def upload_profile_photo(
+    request: Request,
     file: UploadFile = File(...),
     account: user = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    from base64 import b64encode
-    from io import BytesIO
-    from PIL import Image, ImageOps, UnidentifiedImageError
+    from PIL import Image, UnidentifiedImageError
 
+    await run_in_threadpool(
+        enforce_rate_limit,
+        session, request, "profile-photo-upload", str(account.id),
+        ip_limit=settings.auth_ip_limit,
+        identity_limit=20,
+        window_seconds=60,
+        identity_window_seconds=3600,
+    )
     max_bytes = 5 * 1024 * 1024
     raw = await file.read(max_bytes + 1)
     await file.close()
     if len(raw) > max_bytes:
         raise HTTPException(status_code=413, detail="Choose a photo under 5 MB")
 
-    def normalize() -> str:
-        with Image.open(BytesIO(raw), formats=["JPEG", "PNG", "WEBP"]) as source:
-            if source.width * source.height > 20_000_000:
-                raise ValueError("Photo dimensions are too large")
-            photo = ImageOps.exif_transpose(source)
-            photo.thumbnail((512, 512))
-            output = BytesIO()
-            photo.convert("RGB").save(output, format="JPEG", quality=82, optimize=True)
-        return "data:image/jpeg;base64," + b64encode(output.getvalue()).decode("ascii")
-
     try:
-        photo = await run_in_threadpool(normalize)
+        content = await run_in_threadpool(photos.normalize_photo, raw)
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as error:
         raise HTTPException(status_code=422, detail="Choose a valid JPG, PNG or WebP photo") from error
 
-    return save_profile(ProfileUpdateRequest(profile_picture=photo), account, session)
+    return await run_in_threadpool(replace_photo, content, account, session)
+
+
+def replace_photo(content: bytes, account: user, session: Session) -> ProfileResponse:
+    try:
+        key = photos.store_photo(content)
+    except photos.STORAGE_ERRORS as error:
+        raise HTTPException(status_code=503, detail="Photo storage is unavailable. Please try again shortly.") from error
+    try:
+        # The lock makes two uploads at once take turns, so each one deletes the photo it replaced.
+        previous = session.exec(
+            select(user_profile.profile_picture).where(user_profile.user_id == account.id).with_for_update()
+        ).first()
+        saved = save_profile(ProfileUpdateRequest(profile_picture=key), account, session)
+    except Exception:
+        session.rollback()
+        photos.discard_photo(key)
+        raise
+    photos.discard_photo(previous)
+    return saved
+
+
+@photo_router.get("/api/profile-photos/{photo_id}")
+def get_profile_photo(photo_id: UUID, expires: int = 0, signature: str = Query(default="", max_length=128)):
+    """Image tags cannot send a sign-in token, so the API hands signed-in people a signed link that expires."""
+    seconds_left = photos.link_seconds_left(photo_id, expires, signature)
+    if not seconds_left:
+        raise HTTPException(status_code=404, detail="Photo not found")
+    try:
+        content = photos.load_photo(photo_id)
+    except photos.STORAGE_ERRORS as error:
+        raise HTTPException(status_code=503, detail="Photo storage is unavailable") from error
+    if content is None:
+        raise HTTPException(status_code=404, detail="Photo not found")
+    # Only the viewer's own browser keeps a copy, so a deleted photo is not left on shared servers.
+    return Response(content=content, media_type="image/jpeg", headers={
+        "Cache-Control": f"private, max-age={seconds_left}, immutable",
+        "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+    })

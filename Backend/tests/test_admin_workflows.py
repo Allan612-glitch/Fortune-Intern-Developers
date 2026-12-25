@@ -260,7 +260,7 @@ class AdminWorkflowTests(unittest.TestCase):
         message_id = str(uuid4())
         body = {"id": message_id, "template": "document_reminder"}
         with patch.object(settings, "resend_api_key", "qa-key"), patch.object(settings, "resend_from_email", "qa@example.test"), patch(
-                "Backend.api.routes.followups.resend.Emails.send", side_effect=[RuntimeError("provider offline"), {"id": "qa-provider-id"}]) as send:
+                "Backend.core.mailer.resend.Emails.send", side_effect=[RuntimeError("provider offline"), {"id": "qa-provider-id"}]) as send:
             first = self.client.post(path, json=body)
             self.assertEqual(first.status_code, 200, first.text)
             self.assertEqual(first.json()["status"], "failed")
@@ -343,7 +343,7 @@ class AdminWorkflowTests(unittest.TestCase):
     def test_document_resend_targets_the_associated_account_and_audits_failures(self):
         record = self.finance_record("invoice")
         path = f"/api/admin/finance/{record['id']}/send"
-        with patch.object(settings, "resend_api_key", "qa-placeholder"), patch.object(settings, "resend_from_email", "finance@example.test"), patch("Backend.api.routes.finance.resend.Emails.send") as send:
+        with patch.object(settings, "resend_api_key", "qa-placeholder"), patch.object(settings, "resend_from_email", "finance@example.test"), patch("Backend.core.mailer.resend.Emails.send") as send:
             reply = self.client.post(path)
             self.assertEqual(reply.status_code, 200, reply.text)
             self.assertEqual(send.call_args.args[0]["to"], [self.student.email])

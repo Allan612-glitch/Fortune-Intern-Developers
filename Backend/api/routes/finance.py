@@ -7,7 +7,6 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request as ProviderRequest, urlopen
 from uuid import UUID
 
-import resend
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import extract, func, or_, update
@@ -18,6 +17,7 @@ from Backend.api.deps import can_manage_staff, get_current_user, workspace_permi
 from Backend.core.admin_reports import table_report
 from Backend.core.audit import record_audit_event
 from Backend.core.config import settings
+from Backend.core.mailer import send_email
 from Backend.core.finance_documents import ISSUER, branded_finance_pdf
 from Backend.database import get_session
 from Database.admin_records import FinanceCategory, FinanceRecord
@@ -505,17 +505,16 @@ def send_document(record_id: UUID, request: Request,
     if not settings.resend_api_key or not settings.resend_from_email:
         raise HTTPException(503, "Document email is not configured")
     pdf = render_document(record, session)
-    resend.api_key = settings.resend_api_key
     send_request = audit(session, request, account, "finance.document.email.requested", record_id, result="pending")
     session.commit()
     try:
-        resend.Emails.send({
+        send_email({
             "from": settings.resend_from_email, "to": [email],
             "subject": f"Fortune Intern Network | {document_title(record)}",
             "text": f"Your {document_title(record).lower()} from Fortune Intern Network is attached, together with the payment terms and links to the full Terms and Conditions.",
             "attachments": [{"filename": f"{record.kind}-{record.id}.pdf",
                              "content": base64.b64encode(pdf.body).decode("ascii")}],
-        })
+        }, idempotency_key=f"finance-document/{send_request.id}")
     except Exception as error:
         audit(session, request, account, "finance.document.email.failed", record_id, result="failure", parent_id=send_request.id)
         session.commit()

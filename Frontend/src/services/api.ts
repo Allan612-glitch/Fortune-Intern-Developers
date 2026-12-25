@@ -1,3 +1,5 @@
+import { fetchWithRetry } from "./retry";
+
 const apiBase =
   import.meta.env.VITE_API_URL ||
   (import.meta.env.PROD
@@ -12,6 +14,11 @@ export function setStaffSession(token: string) {
 
 function apiUrl(path: string) {
   return `${apiBase}/${path.replace(/^\/+/, "")}`;
+}
+
+/** Photos in storage come as a path on the API; older ones are complete images already. */
+export function photoSource(photo: string | null) {
+  return photo?.startsWith("/api/") ? apiUrl(photo) : photo;
 }
 
 export function getAccessToken() {
@@ -78,10 +85,10 @@ export function refreshAccessToken(): Promise<string | null> {
   if (!refreshPromise) {
     refreshPromise = (async () => {
       try {
-        const response = await fetch(apiUrl("/api/auth/refresh"), {
+        const response = await fetchWithRetry(() => fetch(apiUrl("/api/auth/refresh"), {
           method: "POST",
           credentials: "include",
-        });
+        }));
         if (response.status === 401 || response.status === 403) {
           setAccessToken(null);
           window.dispatchEvent(new Event("auth:session-expired"));
@@ -100,7 +107,9 @@ export function refreshAccessToken(): Promise<string | null> {
 }
 
 async function authorizedFetch(path: string, init: RequestInit) {
-  const send = () => {
+  // Only requests that change nothing when repeated.
+  const repeatable = !init.method || init.method === "GET" || path === "/api/auth/login";
+  const sendOnce = () => {
     const headers = new Headers(init.headers);
     const token = getAccessToken();
     if (token) headers.set("Authorization", `Bearer ${token}`);
@@ -116,6 +125,7 @@ async function authorizedFetch(path: string, init: RequestInit) {
       credentials: "include",
     });
   };
+  const send = () => (repeatable ? fetchWithRetry(sendOnce) : sendOnce());
 
   const response = await send();
   if (

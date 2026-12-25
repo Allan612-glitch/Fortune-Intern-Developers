@@ -1,5 +1,6 @@
 from io import BytesIO
 import unittest
+from unittest.mock import patch
 from uuid import uuid4
 
 from fastapi import FastAPI
@@ -111,10 +112,11 @@ class WorkspaceFeaturesTests(unittest.TestCase):
         self.assertEqual(invalid.status_code, 422)
         photo = BytesIO()
         Image.new("RGB", (800, 600), color="#F5B731").save(photo, format="PNG")
-        response = self.client.put("/api/profile/photo", files={"file": ("photo.png", photo.getvalue(), "image/png")})
+        with patch("Backend.core.photos.storage.upload_file"):
+            response = self.client.put("/api/profile/photo", files={"file": ("photo.png", photo.getvalue(), "image/png")})
         self.assertEqual(response.status_code, 200, response.text[:200])
         image = response.json()["profile_picture"]
-        self.assertTrue(image.startswith("data:image/jpeg;base64,"))
+        self.assertTrue(image.startswith("/api/profile-photos/"))
         self.assertEqual(self.client.get(f"/api/admin/applications/{self.application}/photo").status_code, 403)
         self.actor = self.owner
         self.assertEqual(self.client.get(f"/api/admin/applications/{self.application}/photo").json()["photo"], image)

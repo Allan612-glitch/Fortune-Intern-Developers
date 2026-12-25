@@ -2,7 +2,6 @@ from datetime import datetime, timedelta, timezone
 from typing import Literal
 from uuid import UUID
 
-import resend
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy.exc import IntegrityError
@@ -11,6 +10,7 @@ from sqlmodel import Session, select
 from Backend.api.deps import workspace_applications
 from Backend.core.audit import record_audit_event
 from Backend.core.config import settings
+from Backend.core.mailer import send_email
 from Backend.database import get_session
 from Database.followup_records import ApplicationMessage
 from Database.models import application, user
@@ -57,12 +57,11 @@ def dispatch(session, request, actor, row, owner):
     if not settings.resend_api_key or not settings.resend_from_email:
         raise HTTPException(503, "Email is not configured")
     subject, text = TEMPLATES[row.template]
-    resend.api_key = settings.resend_api_key
     try:
-        result = resend.Emails.send({
+        result = send_email({
             "from": settings.resend_from_email, "to": [row.recipient_email],
             "subject": subject, "text": f"{text}\n\n{settings.frontend_url.rstrip('/')}/app/applications",
-        }, {"idempotency_key": f"application-message/{row.id}"})
+        }, idempotency_key=f"application-message/{row.id}")
         row.status = "accepted"
         row.provider_id = result["id"]
     except Exception:  # The provider outcome is uncertain. A retry uses the same idempotency key.

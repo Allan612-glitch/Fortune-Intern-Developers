@@ -1,5 +1,5 @@
 import type { OpportunityDetails, StudentUpdate } from "./opportunities";
-import { apiBlob, apiRequest } from "./api";
+import { apiBlob, apiRequest, photoSource } from "./api";
 
 export interface Program {
   id: string;
@@ -427,6 +427,18 @@ export function publishAnnouncement(payload: AnnouncementInput) {
   });
 }
 
+export interface EmailDelivery {
+  pending: number;
+  sent: number;
+  failed: number;
+  paused: "quota" | "not_configured" | null;
+}
+
+/** Sends the next few seconds of queued announcement emails. */
+export function deliverAnnouncementEmails() {
+  return apiRequest<EmailDelivery>("/api/admin/announcements/deliver-emails", { method: "POST" });
+}
+
 export function searchAnnouncementRecipients(q: string) {
   return apiRequest<{ id: string; name: string; email: string }[]>(
     `/api/admin/announcements/recipients?${new URLSearchParams({ q })}`,
@@ -452,8 +464,9 @@ export function bulkUnpublishPrograms(ids: string[]) {
   });
 }
 
-export function getAdminPhoto(table: "users" | "applications", id: string) {
-  return apiRequest<{ photo: string | null }>(`/api/admin/${table}/${id}/photo`);
+export async function getAdminPhoto(table: "users" | "applications", id: string) {
+  const { photo } = await apiRequest<{ photo: string | null }>(`/api/admin/${table}/${id}/photo`);
+  return { photo: photoSource(photo) };
 }
 
 export interface StaffAccount {

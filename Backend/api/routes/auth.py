@@ -5,18 +5,21 @@ from urllib.parse import urlencode
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from google.auth.exceptions import GoogleAuthError, TransportError
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token
-import resend
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
 from Backend.api.deps import can_manage_staff, get_current_user
 from Backend.core.captcha import verify_turnstile
 from Backend.core.config import settings
 from Backend.core.audit import record_audit_event
+from Backend.core.mailer import email_configured, send_email
 from Backend.core.staff_access import staff_permissions
 from Backend.core.login_risk import (
     LoginRisk,
+    account_risk_key,
     get_login_risk,
     record_login_outcome,
     request_client_fingerprint,
@@ -32,6 +35,7 @@ from Backend.core.security import (
     hash_one_time_secret,
     hash_password,
     verify_one_time_secret,
+    unknown_account_hash,
     verify_password,
     verify_trusted_device_token,
 )
@@ -57,6 +61,7 @@ from pydantic import BaseModel, Field
 router = APIRouter(prefix="/api/auth", tags=["authentication"])
 logger = logging.getLogger(__name__)
 REFRESH_COOKIE_NAME = "fortune-intern-refresh-token"
+RESEND_COOLDOWN = timedelta(seconds=60)
 
 
 class StaffSessionRequest(BaseModel):
@@ -101,12 +106,11 @@ def _as_utc(value: datetime) -> datetime:
 
 
 def send_verification_email(email: str, code: str) -> None:
-    if not all((settings.resend_api_key, settings.resend_from_email)):
+    if not email_configured():
         raise HTTPException(status_code=503, detail="Email verification is not configured")
 
-    resend.api_key = settings.resend_api_key
     try:
-        resend.Emails.send({
+        send_email({
             "from": settings.resend_from_email,
             "to": [email],
             "subject": "Verify your Fortune Intern Network account",
@@ -116,18 +120,32 @@ def send_verification_email(email: str, code: str) -> None:
             ),
         })
     except Exception as error:
-        raise HTTPException(status_code=503, detail="Unable to send verification email") from error
+        logger.exception("Failed to send verification email")
+        raise HTTPException(
+            status_code=503,
+            detail="We could not send your verification code. Please try again in a moment.",
+        ) from error
+
+
+def _send_code(session: Session, pending: registration_verification, code: str) -> None:
+    try:
+        send_verification_email(pending.email, code)
+    except HTTPException:
+        # No code went out, so do not make the student sit through the resend cooldown.
+        pending.created_at = datetime.now(timezone.utc) - RESEND_COOLDOWN
+        session.add(pending)
+        session.commit()
+        raise
 
 
 def send_password_reset_email(email: str, token: str) -> None:
-    if not all((settings.resend_api_key, settings.resend_from_email)):
+    if not email_configured():
         raise HTTPException(status_code=503, detail="Email delivery is not configured")
 
     query = urlencode({"email": email, "token": token})
     reset_link = f"{settings.frontend_url}/reset-password.html?{query}"
-    resend.api_key = settings.resend_api_key
     try:
-        resend.Emails.send({
+        send_email({
             "from": settings.resend_from_email,
             "to": [email],
             "subject": "Reset your Fortune Intern Network password",
@@ -139,6 +157,7 @@ def send_password_reset_email(email: str, token: str) -> None:
             ),
         })
     except Exception as error:
+        logger.exception("Failed to send password reset email")
         raise HTTPException(status_code=503, detail="Unable to send password reset email") from error
 
 
@@ -241,26 +260,44 @@ def login(
 ):
     email = validate_email(credentials.email)
     client_ip = request.client.host if request.client else "unknown"
+    fingerprint = request_client_fingerprint(request)
+    trusted_device = verify_trusted_device_token(
+        credentials.trusted_device_token,
+        email,
+        fingerprint,
+    )
+    challenged = False
+
+    def challenge() -> None:
+        # A token works once, so a login is challenged at most once.
+        nonlocal challenged
+        if not trusted_device and not challenged:
+            verify_turnstile(credentials.captcha_token, client_ip)
+            challenged = True
+
     enforce_rate_limit(
         session, request, "login", f"{email}:{client_ip}",
         ip_limit=500,
         identity_limit=10,
         window_seconds=60,
         identity_window_seconds=900,
+        # A busy campus network gets a security check instead of being locked out.
+        on_ip_limit=challenge,
     )
-    fingerprint = request_client_fingerprint(request)
-    risk_keys = request_risk_keys(request, fingerprint)
+    # The account itself is watched too, so guesses spread over many addresses are noticed.
+    risk_keys = (*request_risk_keys(request, fingerprint), account_risk_key(email))
     risk = get_login_risk(session, risk_keys)
-    trusted_device = verify_trusted_device_token(
-        credentials.trusted_device_token,
-        email,
-        fingerprint,
-    )
-    if (risk.medium or risk.high) and not trusted_device:
-        verify_turnstile(credentials.captcha_token, client_ip)
+    # Give the database connection back during slow work (security check, password check).
+    session.commit()
+    if risk.medium or risk.high:
+        challenge()
 
     account = session.exec(select(user).where(user.email == email)).first()
-    if not account or not account.password_hash or not verify_password(credentials.password, account.password_hash):
+    session.commit()
+    # Do the same slow check for unknown emails, so the reply time does not reveal who has an account.
+    stored_hash = account.password_hash if account and account.password_hash else None
+    password_matches = verify_password(credentials.password, stored_hash or unknown_account_hash())
+    if not account or not stored_hash or not password_matches:
         record_login_outcome(session, risk_keys, failed=True)
         next_risk = LoginRisk(
             attempts=risk.attempts + 1,
@@ -356,7 +393,7 @@ def refresh_access_token(
         request,
         "token-refresh",
         str(account.id),
-        ip_limit=500,
+        ip_limit=settings.auth_ip_limit,
         identity_limit=60,
         window_seconds=60,
     )
@@ -417,8 +454,8 @@ def google_login(
     client_ip = request.client.host if request.client else "unknown"
     enforce_rate_limit(
         session, request, "google-login", client_ip,
-        ip_limit=500,
-        identity_limit=500,
+        ip_limit=settings.auth_ip_limit,
+        identity_limit=settings.auth_ip_limit,
         window_seconds=60,
     )
     if not settings.google_client_id:
@@ -433,7 +470,9 @@ def google_login(
                 google_requests.Request(),
                 settings.google_client_id,
             )
-        except ValueError as error:
+        except TransportError as error:
+            raise HTTPException(status_code=503, detail="Google sign-in is temporarily unavailable") from error
+        except (ValueError, GoogleAuthError) as error:
             raise HTTPException(status_code=401, detail="Invalid Google credential") from error
 
     subject = claims.get("sub")
@@ -448,7 +487,7 @@ def google_login(
     email = validate_email(email_claim)
     enforce_rate_limit(
         session, request, "google-login-email", email,
-        ip_limit=500,
+        ip_limit=settings.auth_ip_limit,
         identity_limit=10,
         window_seconds=60,
         identity_window_seconds=900,
@@ -485,7 +524,8 @@ def google_login(
                 terms_accepted_at=accepted_at,
                 privacy_accepted_at=accepted_at,
             )
-    elif account.deletion_requested_at is not None:
+    if account.deletion_requested_at is not None:
+        session.rollback()
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="This account is scheduled for deletion",
@@ -495,7 +535,14 @@ def google_login(
     record_audit_event(session, request, actor_id=account.id, action="auth.google.login",
                        object_type="security", object_id=str(account.id),
                        result="rejected" if account.is_suspended else "success")
-    session.commit()
+    try:
+        session.commit()
+    except IntegrityError:
+        # A double click created or linked the same account a moment earlier: use that one.
+        session.rollback()
+        account = session.exec(select(user).where(user.google_sub == subject)).first()
+        if account is None:
+            raise HTTPException(status_code=409, detail="Please try signing in again") from None
     session.refresh(account)
     if account.is_suspended:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account suspended")
@@ -538,7 +585,7 @@ def register(
         )
     if session.exec(select(user).where(user.email == email)).first():
         return VerificationStartResponse(
-            message="If this address can be registered, a verification code will be sent",
+            message="Verification code sent",
             email=email,
         )
 
@@ -569,8 +616,13 @@ def register(
         pending_registration.created_at = datetime.now(timezone.utc)
 
     session.add(pending_registration)
-    session.commit()
-    send_verification_email(email, code)
+    try:
+        session.commit()
+    except IntegrityError:
+        # A double click already started this registration and sent its code.
+        session.rollback()
+    else:
+        _send_code(session, pending_registration, code)
     return VerificationStartResponse(
         message="Verification code sent",
         email=email,
@@ -587,7 +639,7 @@ def resend_verification(
     enforce_rate_limit(
         session, request, "resend-verification", email,
         ip_limit=500,
-        identity_limit=3,
+        identity_limit=5,
         window_seconds=60,
         identity_window_seconds=3600,
     )
@@ -599,7 +651,7 @@ def resend_verification(
         return response
 
     now = datetime.now(timezone.utc)
-    cooldown_ends = _as_utc(pending_registration.created_at) + timedelta(seconds=60)
+    cooldown_ends = _as_utc(pending_registration.created_at) + RESEND_COOLDOWN
     if cooldown_ends > now:
         return response
 
@@ -610,7 +662,7 @@ def resend_verification(
     pending_registration.created_at = now
     session.add(pending_registration)
     session.commit()
-    send_verification_email(email, code)
+    _send_code(session, pending_registration, code)
     return response
 
 
@@ -624,7 +676,7 @@ def verify_email(
     email = validate_email(payload.email)
     enforce_rate_limit(
         session, request, "verify-email", email,
-        ip_limit=500,
+        ip_limit=1000,
         identity_limit=10,
         window_seconds=60,
         identity_window_seconds=900,
@@ -636,9 +688,8 @@ def verify_email(
         raise HTTPException(status_code=400, detail="No pending registration was found for this email")
 
     if _as_utc(pending_registration.expires_at) <= datetime.now(timezone.utc):
-        session.delete(pending_registration)
-        session.commit()
-        raise HTTPException(status_code=400, detail="Verification code has expired")
+        # Keep the registration: "Resend code" needs it. Daily maintenance removes abandoned ones.
+        raise HTTPException(status_code=400, detail="This code has expired. Choose Resend code to get a new one.")
 
     if pending_registration.failed_attempts >= settings.verification_code_max_attempts:
         raise HTTPException(
@@ -692,7 +743,14 @@ def verify_email(
         privacy_accepted_at=pending_registration.privacy_accepted_at,
     )
     session.delete(pending_registration)
-    session.commit()
+    try:
+        session.commit()
+    except IntegrityError as error:
+        session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="An account with this email already exists",
+        ) from error
     session.refresh(account)
     return create_auth_response(account, request_client_fingerprint(request), response)
 

@@ -6,7 +6,8 @@ from sqlmodel import SQLModel, Session, select
 from Backend.core import storage
 from Backend.core.audit import permit_retention_delete
 from Backend.core.data_retention import CONSENT_RETENTION_YEARS, add_calendar_years
-from Database.models import application, audit_event, consent_log, profile_document, user
+from Backend.core.photos import storage_key
+from Database.models import application, audit_event, consent_log, profile_document, user, user_profile
 
 ACCOUNT_DELETION_RETENTION = timedelta(days=30)
 ACCOUNT_DELETION_BATCH_SIZE = 10
@@ -20,7 +21,11 @@ def purge_account(session: Session, account: user) -> None:
     documents = session.exec(
         select(profile_document).where(profile_document.user_id == account.id)
     ).all()
+    photo = session.exec(
+        select(user_profile.profile_picture).where(user_profile.user_id == account.id)
+    ).first()
     storage_paths = {
+        *([photo] if storage_key(photo) else []),
         *(row.resume_path for row in applications if row.resume_path),
         *(row.storage_path for row in documents),
     }

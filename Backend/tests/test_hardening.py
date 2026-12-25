@@ -418,7 +418,7 @@ class TestResetEmailEncoding(unittest.TestCase):
             patch("Backend.api.routes.auth.settings.resend_api_key", "test-key"),
             patch("Backend.api.routes.auth.settings.resend_from_email", "from@example.test"),
             patch("Backend.api.routes.auth.settings.frontend_url", "https://example.test"),
-            patch("Backend.api.routes.auth.resend.Emails.send") as send_email,
+            patch("Backend.core.mailer.resend.Emails.send") as send_email,
         ):
             send_password_reset_email("first+tag@example.test", "reset-token")
 
@@ -704,7 +704,8 @@ class TestAdminAnnouncementEmail(unittest.TestCase):
 
             with (
                 patch("Backend.api.routes.admin.record_audit_event"),
-                patch("Backend.api.routes.admin.send_announcement_emails") as send_email,
+                patch.multiple("Backend.core.config.settings", resend_api_key="test", resend_from_email="from@example.test"),
+                patch("Backend.core.mailer.resend.Batch.send") as send_email,
             ):
                 response = create_announcement(
                     AnnouncementCreateRequest(title=" Service update ", content=" Details "),
@@ -725,10 +726,10 @@ class TestAdminAnnouncementEmail(unittest.TestCase):
         )
         send_email.assert_called_once()
         self.assertEqual(
-            set(send_email.call_args.kwargs["to_emails"]),
+            {message["to"][0] for message in send_email.call_args.args[0]},
             {"enabled@example.test", "default@example.test", "admin@example.test"},
         )
-        self.assertEqual(send_email.call_args.kwargs["title"], "Service update")
+        self.assertIn("Service update", send_email.call_args.args[0][0]["text"])
 
     def test_targeted_announcement_only_notifies_and_emails_matching_students(self):
         engine = create_engine("sqlite://")
@@ -767,7 +768,8 @@ class TestAdminAnnouncementEmail(unittest.TestCase):
 
             with (
                 patch("Backend.api.routes.admin.record_audit_event"),
-                patch("Backend.api.routes.admin.send_announcement_emails") as send_email,
+                patch.multiple("Backend.core.config.settings", resend_api_key="test", resend_from_email="from@example.test"),
+                patch("Backend.core.mailer.resend.Batch.send") as send_email,
             ):
                 response = create_announcement(
                     AnnouncementCreateRequest(
@@ -786,11 +788,10 @@ class TestAdminAnnouncementEmail(unittest.TestCase):
 
         self.assertEqual(response.target_university, "KNUST")
         self.assertEqual(notified_user_ids, expected_student_ids)
-        send_email.assert_called_once_with(
-            to_emails=["enabled@example.test"],
-            title="University update",
-            content="Details",
-        )
+        send_email.assert_called_once()
+        messages = send_email.call_args.args[0]
+        self.assertEqual([message["to"] for message in messages], [["enabled@example.test"]])
+        self.assertIn("University update\n\nDetails", messages[0]["text"])
 
 
 class TestAnnouncementAudienceListing(unittest.TestCase):

@@ -84,7 +84,13 @@ def get_site_image(slot: SiteImageSlot, version: UUID, session: Session = Depend
     row = session.get(site_image, slot)
     if row is None or row.version != version:
         raise HTTPException(status_code=404, detail="Site image not found")
-    return Response(content=row.content, media_type=row.content_type)
+    # The address changes with every upload, so browsers and Vercel can keep the picture.
+    # The CORS headers must be the same for every copy because the cache is shared.
+    return Response(content=row.content, media_type=row.content_type, headers={
+        "Cache-Control": "public, max-age=31536000, s-maxage=31536000, immutable",
+        "Access-Control-Allow-Origin": "*",
+        "Vary": "Origin",
+    })
 
 
 @router.put("/api/admin/site-images/{slot}", response_model=SiteImageResponse)

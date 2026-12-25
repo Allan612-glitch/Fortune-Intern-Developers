@@ -4,7 +4,7 @@ import { useGoogleLogin } from "@react-oauth/google";
 import type { AppUser } from "../App";
 import { ApiError } from "../services/api";
 import { requestForgotPassword } from "../services/authNotifications";
-import { getProfile, login, loginWithGoogle, register, resendVerification, updateProfile, verifyEmail } from "../services/auth";
+import { getProfileAfterSignIn, login, loginWithGoogle, register, resendVerification, updateProfile, verifyEmail } from "../services/auth";
 import Field, { ErrorMsg } from "../components/ui/Field";
 import Spinner from "../components/ui/Spinner";
 import TurnstileChallenge from "../components/TurnstileChallenge";
@@ -150,7 +150,7 @@ export default function AuthPage({
         captchaToken || undefined,
         rememberMe,
       );
-      const profile = await getProfile();
+      const profile = await getProfileAfterSignIn();
       onLogin(
         {
           name: account.name,
@@ -202,10 +202,13 @@ export default function AuthPage({
         mode === "register" && policiesAccepted,
         mode === "login" && rememberMe,
       );
-      const profile = await getProfile();
+      const profile = await getProfileAfterSignIn();
       if (mode === "register") {
         const resolvedSchool = form.school === "Other" ? form.otherSchool.trim() : form.school;
-        await updateProfile({ university: resolvedSchool, major: form.major });
+        // The account exists by now, so a failure here must not look like a failed sign-up.
+        await updateProfile({ university: resolvedSchool, major: form.major }).catch((profileError: unknown) => {
+          console.error("Unable to save the university after sign-up.", profileError);
+        });
         profile.university = resolvedSchool;
         profile.major = form.major;
       }
@@ -782,7 +785,7 @@ export default function AuthPage({
       {showOTP && (
         <OTPModal
           email={pendingEmail}
-          university={form.school}
+          university={form.school === "Other" ? form.otherSchool.trim() : form.school}
           major={form.major}
           onVerified={() =>
             onOTPVerified(new URLSearchParams(location.search).get("program"))
@@ -1006,7 +1009,10 @@ function OTPModal({
     setError("");
     try {
       await verifyEmail(email, code);
-      await updateProfile({ university, major, course: major });
+      // The code works only once, so a failure here must not ask for it again.
+      await updateProfile({ university, major, course: major }).catch((profileError: unknown) => {
+        console.error("Unable to save the university after verification.", profileError);
+      });
       onVerified();
     } catch (verificationError) {
       setError(

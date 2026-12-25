@@ -18,6 +18,14 @@ class Settings:
     resend_api_key: str | None = os.getenv("RESEND_API_KEY")
     resend_from_email: str | None = os.getenv("RESEND_FROM_EMAIL")
     turnstile_secret_key: str | None = os.getenv("TURNSTILE_SECRET_KEY")
+    # Hard limit per IP address on sign-in related calls. A whole campus can share one address,
+    # so this stays high; each account also has its own much lower limit.
+    auth_ip_limit: int = int(os.getenv("AUTH_IP_LIMIT", "3000"))
+    # Announcement batches per second (100 emails each). Resend's limit covers the whole team,
+    # so this leaves room for sign-up codes while a large announcement is going out.
+    bulk_email_requests_per_second: float = float(os.getenv("BULK_EMAIL_REQUESTS_PER_SECOND", "4"))
+    # Each password check uses about 64 MB, so only a few run at once per server.
+    password_check_concurrency: int = int(os.getenv("PASSWORD_CHECK_CONCURRENCY", "4"))
     verification_code_expire_minutes: int = 10
     verification_code_max_attempts: int = 5
     access_token_expire_minutes: int = 60

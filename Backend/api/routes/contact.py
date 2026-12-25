@@ -47,7 +47,7 @@ def submit_contact_message(
         request,
         "contact_submission",
         payload.email,
-        ip_limit=10,
+        ip_limit=20,
         identity_limit=3,
         window_seconds=3600,
     )

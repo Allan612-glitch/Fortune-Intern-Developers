@@ -97,14 +97,15 @@ class AuditInvestigationTests(unittest.TestCase):
         self.assertNotIn("token", info["details"]["context"])
         self.assertIsNone(info["parent_id"])
 
-    @patch("Backend.api.routes.admin.send_announcement_emails")
+    @patch.multiple("Backend.core.config.settings", resend_api_key="test", resend_from_email="from@example.test")
+    @patch("Backend.core.mailer.resend.Batch.send")
     def test_private_notice_uses_explicit_recipient_for_visibility_and_email(self, send):
         response = self.client.post("/api/admin/announcements", json={
             "title": "Private test", "content": "Message", "category": "refund",
             "audience": "students", "student_ids": [str(self.first)],
         })
         self.assertEqual(response.status_code, 201, response.text)
-        self.assertEqual(send.call_args.kwargs["to_emails"], ["first@example.test"])
+        self.assertEqual([message["to"] for message in send.call_args.args[0]], [["first@example.test"]])
         self.assertEqual(len(self.client.get("/api/admin/announcements?category=refund").json()), 1)
         self.assertEqual(self.client.get("/api/admin/announcements?category=payments").json(), [])
         for account, visible in ((self.first, True), (self.second, False), (self.owner, False), (None, False)):

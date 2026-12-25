@@ -9,6 +9,7 @@ import { ApplicationReviewWork, ReviewQueueFilter, ReviewQueueSummary } from "..
 import type { AdminApplication, ApplicationReview } from "../services/platform";
 import AccountManagementDialog from "./AccountManagementDialog";
 import { FinanceOverview, RecentActivity } from "./FinancePage";
+import AnnouncementDelivery from "../components/AnnouncementDelivery";
 import AnnouncementComposer, { announcementCategories } from "../components/AnnouncementComposer";
 import RowActions, { type RowAction } from "../components/RowActions";
 import ProgramOverview from "./ProgramOverview";
@@ -209,6 +210,7 @@ export default function AdminPage({ tab, onNavigate, allowedSections, programDet
   const [announcementRemoving, setAnnouncementRemoving] = useState(false);
   const [announcementOpen, setAnnouncementOpen] = useState(false);
   const [announcementNotice, setAnnouncementNotice] = useState("");
+  const [publishedCount, setPublishedCount] = useState(0);
   const categoryFilter = tab === "announcements" ? searchParams.get("category") || "all" : "all";
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -1076,6 +1078,7 @@ export default function AdminPage({ tab, onNavigate, allowedSections, programDet
             {!loadState && pagination}
           </section>
           {announcementNotice && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{announcementNotice}</p>}
+          <AnnouncementDelivery trigger={publishedCount} />
           <PanelDialog dialog={announcementDetails} title={viewedAnnouncement?.title || "Announcement"}>
             {viewedAnnouncement && <div className="space-y-2">
               <p className="text-xs text-muted-foreground">{viewedAnnouncement.category || "General"} · {dateLabel(viewedAnnouncement.created_at)} · {viewedAnnouncement.audience_label || viewedAnnouncement.target_university || "All students"}</p>
@@ -1084,6 +1087,7 @@ export default function AdminPage({ tab, onNavigate, allowedSections, programDet
           </PanelDialog>
           {announcementOpen && <AnnouncementComposer onClose={() => setAnnouncementOpen(false)} onPublished={() => {
             setAnnouncementNotice("Announcement published.");
+            setPublishedCount(count => count + 1);
             setSearchParams(new URLSearchParams());
             setRetryCount(count => count + 1);
           }} />}

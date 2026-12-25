@@ -7,6 +7,7 @@ from Backend.api.deps import get_current_user, workspace_applications
 from Backend.api.routes.applications import _validated_date_of_birth
 from Backend.core.age import age_on, requires_minor_review
 from Backend.core.audit import record_audit_event
+from Backend.core.config import settings
 from Backend.core.rate_limit import enforce_rate_limit
 from Backend.database import get_session
 from Database.models import user, work_study_registration
@@ -40,7 +41,7 @@ def create_registration(
     session: Session = Depends(get_session),
 ):
     enforce_rate_limit(session, request, "work-study-create", str(account.id),
-                       ip_limit=500, identity_limit=10, window_seconds=60, identity_window_seconds=3600)
+                       ip_limit=settings.auth_ip_limit, identity_limit=10, window_seconds=60, identity_window_seconds=3600)
     now = datetime.now(timezone.utc)
     birth_date = _validated_date_of_birth(payload.date_of_birth, today=now.date())
     if age_on(birth_date, now.date()) < 16:

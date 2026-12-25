@@ -1,6 +1,9 @@
 from datetime import datetime, timedelta, timezone
 import hmac
+from threading import BoundedSemaphore
+from functools import lru_cache
 from hashlib import sha256
+from secrets import token_urlsafe
 from uuid import UUID
 
 import jwt
@@ -29,12 +32,35 @@ def verify_one_time_secret(secret: str, stored_hash: str, purpose: str) -> bool:
     return verify_password(secret, stored_hash)
 
 
+PASSWORD_CHECK_WAIT_SECONDS = 20
+_password_slots = BoundedSemaphore(max(1, settings.password_check_concurrency))
+
+
+def _run_password_work(work, *args):
+    if not _password_slots.acquire(timeout=PASSWORD_CHECK_WAIT_SECONDS):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Many people are signing in right now. Please try again in a few seconds.",
+            headers={"Retry-After": "5"},
+        )
+    try:
+        return work(*args)
+    finally:
+        _password_slots.release()
+
+
+@lru_cache(maxsize=1)
+def unknown_account_hash() -> str:
+    """A real hash that no password matches, checked when an email has no account."""
+    return password_hash.hash(token_urlsafe(32))
+
+
 def hash_password(password: str) -> str:
-    return password_hash.hash(password)
+    return _run_password_work(password_hash.hash, password)
 
 
 def verify_password(password: str, password_hash_value: str) -> bool:
-    return password_hash.verify(password, password_hash_value)
+    return _run_password_work(password_hash.verify, password, password_hash_value)
 
 
 def create_access_token(user_id: UUID, token_version: int = 0) -> str:
