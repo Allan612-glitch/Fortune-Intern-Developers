@@ -1,6 +1,10 @@
 {
   "headers": [
     {
+      "source": "/api/auth/(.*)",
+      "headers": [{ "key": "x-vercel-enable-rewrite-caching", "value": "0" }]
+    },
+    {
       "source": "/(.*)",
       "headers": [
         {
@@ -36,6 +40,7 @@
     }
   ],
   "rewrites": [
+    { "source": "/api/auth/:path*", "destination": "https://fortune-intern-developers-backend.vercel.app/api/auth/:path*" },
     { "source": "/(.*)", "destination": "/" }
   ]
 }

@@ -26,7 +26,7 @@ import {
 import { useNavigate } from "react-router-dom"
 import "./FinConnectSection.css"
 
-import { getAccessToken } from "../../services/api"
+import { isSignedIn } from "../../services/api"
 import {
   activeLabApplication,
   activeRegistration,
@@ -1469,7 +1469,7 @@ export default function FinConnectSection() {
   // The visitor's own registrations and Lab applications, so the buttons can show
   // "Awaiting approval". Re-read each time a window opens, to pick up decisions made since.
   useEffect(() => {
-    if (!area || !getAccessToken()) return
+    if (!area || !isSignedIn()) return
     let active = true
     listMyFinConnectRegistrations()
       .then((found) => {
@@ -1488,7 +1488,7 @@ export default function FinConnectSection() {
 
   const openArea = (id: FinAreaId, trigger: HTMLElement) => {
     // Visitors who are not logged in are sent to the login page instead.
-    if (!getAccessToken()) {
+    if (!isSignedIn()) {
       navigate("/login")
       return
     }

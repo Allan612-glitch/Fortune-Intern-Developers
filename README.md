@@ -218,6 +218,8 @@ npm run dev
 
 Set `VITE_TURNSTILE_SITE_KEY` in `Frontend/.env.local` for signup and elevated-risk login challenges. Vite proxies `/api` requests to `http://127.0.0.1:8000` by default. Set `API_PROXY_TARGET` to change the development backend address. When the frontend and backend are hosted separately, set the frontend build variable `VITE_API_URL` to the backend origin and include the frontend origin in backend `CORS_ORIGINS`.
 
+The access token is kept only in the page's memory. After a reload the browser exchanges the `HttpOnly`, `SameSite=Strict` sign-in cookie for a new token. For Safari to accept that cookie, a production build sends `/api/auth/*` to the website's own address, and `Frontend/vercel.json` passes it on to the backend. If the backend address changes, change it there too; any other host for the frontend needs the same pass-through. Logging out cancels every session of the account, on all devices.
+
 The internship application processing fee is GHS 5 per application. Internship application payment is temporarily bypassed by default, including in production builds; applications are currently submitted to the backend without collecting the fee. To re-enable the existing Paystack checkout, set the frontend build variable `VITE_APPLICATION_CHECKOUT_ENABLED=true`, configure `VITE_PAYSTACK_PUBLIC_KEY` and the matching backend `PAYSTACK_SECRET_KEY`, then rebuild and deploy the frontend. The application API does not enforce or link payment verification, so this frontend setting is not a payment-enforcement mechanism.
 
 ## Admin Access

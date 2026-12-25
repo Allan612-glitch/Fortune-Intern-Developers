@@ -5,13 +5,15 @@ from urllib.parse import urlencode
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi.security import HTTPAuthorizationCredentials
 from google.auth.exceptions import GoogleAuthError, TransportError
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token
+from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
-from Backend.api.deps import can_manage_staff, get_current_user
+from Backend.api.deps import bearer_scheme, can_manage_staff, get_current_user
 from Backend.core.captcha import verify_turnstile
 from Backend.core.config import settings
 from Backend.core.audit import record_audit_event
@@ -32,6 +34,7 @@ from Backend.core.security import (
     STAFF_SESSION_SECONDS,
     create_trusted_device_token,
     get_user_id_from_refresh_token,
+    get_user_id_from_token,
     hash_one_time_secret,
     hash_password,
     verify_one_time_secret,
@@ -39,7 +42,7 @@ from Backend.core.security import (
     verify_password,
     verify_trusted_device_token,
 )
-from Backend.core.rate_limit import enforce_rate_limit
+from Backend.core.rate_limit import enforce_local_rate_limit, enforce_rate_limit
 from Backend.database import get_session
 from Database.models import consent_log, password_reset, registration_verification, user
 from Database.schemas import (
@@ -165,6 +168,8 @@ def serialize_user(account: user) -> UserResponse:
     return UserResponse(id=str(account.id), name=account.name, email=account.email, is_admin=account.is_admin, staff_permissions=staff_permissions(account))
 
 
+# The website passes /api/auth on to this API (Frontend/vercel.json), so the browser sees one site:
+# the cookie works in Safari, and "strict" keeps other websites from using it.
 def _set_refresh_cookie(
     response: Response,
     account: user,
@@ -185,7 +190,7 @@ def _set_refresh_cookie(
         ),
         httponly=True,
         secure=is_secure,
-        samesite="none" if is_secure else "lax",
+        samesite="strict",
         path="/api/auth",
     )
 
@@ -196,7 +201,7 @@ def _clear_refresh_cookie(response: Response) -> None:
         key=REFRESH_COOKIE_NAME,
         httponly=True,
         secure=is_secure,
-        samesite="none" if is_secure else "lax",
+        samesite="strict",
         path="/api/auth",
     )
 
@@ -388,15 +393,8 @@ def refresh_access_token(
             detail="Session has expired",
         )
 
-    enforce_rate_limit(
-        session,
-        request,
-        "token-refresh",
-        str(account.id),
-        ip_limit=settings.auth_ip_limit,
-        identity_limit=60,
-        window_seconds=60,
-    )
+    # Per account only: every page load comes here, and a whole campus can share one address.
+    enforce_local_rate_limit("token-refresh", str(account.id), limit=60, window_seconds=60)
     _set_refresh_cookie(response, account, remember_me)
     return AccessTokenResponse(
         access_token=create_access_token(account.id, account.token_version),
@@ -406,8 +404,29 @@ def refresh_access_token(
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
-def logout(response: Response):
+def logout(
+    request: Request,
+    response: Response,
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    session: Session = Depends(get_session),
+):
+    """End every session of this account, so a copied token stops working too."""
     _clear_refresh_cookie(response)
+    try:
+        refresh_token = request.cookies.get(REFRESH_COOKIE_NAME)
+        if refresh_token:
+            account_id, token_version, _ = get_user_id_from_refresh_token(refresh_token)
+        else:
+            account_id, token_version = get_user_id_from_token(credentials)
+    except HTTPException:
+        pass  # Nothing valid to end.
+    else:
+        # An old token must not end sessions started after it was cancelled.
+        session.execute(
+            update(user).where(user.id == account_id, user.token_version == token_version)
+            .values(token_version=user.token_version + 1)
+        )
+        session.commit()
     response.status_code = status.HTTP_204_NO_CONTENT
     return response
 
