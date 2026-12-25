@@ -14,7 +14,7 @@ import InstallBanner from "./components/InstallBanner"
 import LandingPage from "./pages/LandingPage"
 import Footer from "./components/layout/Footer"
 import { getCurrentUser, getProfileAfterSignIn, logout, profilePhotoUpdatedEvent, staffInviteStorageKey } from "./services/auth"
-import { ApiError, getAccessToken, setAccessToken } from "./services/api"
+import { ApiError, isSignedIn, setAccessToken } from "./services/api"
 
 // Performance: these pages load only when a visitor opens them, so the
 // landing page no longer downloads the logged-in app, admin code, etc.
@@ -71,7 +71,7 @@ export default function App() {
   const navigate = useNavigate()
   const location = useLocation()
   const [user, setUser] = useState<AppUser | null>(null)
-  const [authLoading, setAuthLoading] = useState(Boolean(getAccessToken()))
+  const [authLoading, setAuthLoading] = useState(Boolean(isSignedIn()))
   const [sessionUnavailable, setSessionUnavailable] = useState(false)
   const [showOTP, setShowOTP] = useState(false)
   const [pendingUser, setPendingUser] = useState<AppUser | null>(null)
@@ -133,7 +133,7 @@ export default function App() {
   }
 
   useEffect(() => {
-    if (getAccessToken()) {
+    if (isSignedIn()) {
       let active = true
 
       Promise.all([getCurrentUser(), getProfileAfterSignIn()])
@@ -174,7 +174,7 @@ export default function App() {
         .catch((error: unknown) => {
           if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
             setAccessToken(null)
-          } else if (active && getAccessToken()) {
+          } else if (active && isSignedIn()) {
             // The session is still good; the server just could not be reached.
             setSessionUnavailable(true)
           }

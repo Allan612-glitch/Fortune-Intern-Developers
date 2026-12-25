@@ -6,6 +6,8 @@ from uuid import uuid4
 from fastapi import HTTPException, Response
 from fastapi.security import HTTPAuthorizationCredentials
 from fastapi.testclient import TestClient
+from sqlalchemy.pool import StaticPool
+from sqlmodel import Session, SQLModel, create_engine
 
 from Backend.api.routes.auth import (
     REFRESH_COOKIE_NAME,
@@ -20,6 +22,7 @@ from Backend.core.security import (
 )
 from Backend.database import get_session
 from Backend.main import create_app
+from Database.models import user
 from Database.schemas import LoginRequest
 
 
@@ -81,7 +84,7 @@ class TestRefreshEndpoint(unittest.TestCase):
                 "Backend.api.routes.auth.get_user_id_from_refresh_token",
                 return_value=(account.id, account.token_version, True),
             ),
-            patch("Backend.api.routes.auth.enforce_rate_limit"),
+            patch("Backend.api.routes.auth.enforce_local_rate_limit"),
             patch(
                 "Backend.api.routes.auth.create_access_token",
                 return_value="new-access-token",
@@ -128,7 +131,7 @@ class TestRefreshEndpoint(unittest.TestCase):
                 "Backend.api.routes.auth.get_user_id_from_refresh_token",
                 return_value=(account.id, account.token_version, False),
             ),
-            patch("Backend.api.routes.auth.enforce_rate_limit"),
+            patch("Backend.api.routes.auth.enforce_local_rate_limit"),
             patch(
                 "Backend.api.routes.auth.create_access_token",
                 return_value="new-access-token",
@@ -147,6 +150,54 @@ class TestRefreshEndpoint(unittest.TestCase):
         self.assertIn("HttpOnly", cookie)
         self.assertIn("Path=/api/auth", cookie)
         self.assertNotIn("Max-Age=", cookie)
+
+    def sessions(self):
+        """An app with one real account, and a client for each of its devices."""
+        engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+        self.addCleanup(engine.dispose)
+        SQLModel.metadata.create_all(engine)
+        with Session(engine, expire_on_commit=False) as session:
+            account = user(name="Student", email="student@example.test")
+            session.add(account)
+            session.commit()
+        app = create_app()
+
+        def database():
+            with Session(engine, expire_on_commit=False) as session:
+                yield session
+
+        app.dependency_overrides[get_session] = database
+        return account, lambda: TestClient(app)
+
+    def test_logout_cancels_copied_tokens_on_every_device(self):
+        account, device = self.sessions()
+        copied = {"Authorization": f"Bearer {create_access_token(account.id)}"}
+        phone, laptop = device(), device()
+        for client in (phone, laptop):
+            client.cookies.set(REFRESH_COOKIE_NAME, create_refresh_token(account.id), path="/api/auth")
+        self.assertEqual(laptop.get("/api/auth/me", headers=copied).status_code, 200)
+        self.assertEqual(phone.post("/api/auth/logout").status_code, 204)
+        self.assertEqual(laptop.get("/api/auth/me", headers=copied).status_code, 401)
+        self.assertEqual(laptop.post("/api/auth/refresh").status_code, 401)
+
+    def test_logout_works_without_the_cookie_and_ignores_cancelled_tokens(self):
+        account, device = self.sessions()
+        old = {"Authorization": f"Bearer {create_access_token(account.id)}"}
+        client = device()
+        self.assertEqual(client.post("/api/auth/logout", headers=old).status_code, 204)
+        current = {"Authorization": f"Bearer {create_access_token(account.id, 1)}"}
+        self.assertEqual(client.post("/api/auth/logout", headers=old).status_code, 204)
+        self.assertEqual(client.post("/api/auth/logout").status_code, 204)
+        self.assertEqual(client.get("/api/auth/me", headers=current).status_code, 200)
+
+    def test_other_websites_cannot_use_the_sign_in_cookie(self):
+        account, device = self.sessions()
+        client = device()
+        client.cookies.set(REFRESH_COOKIE_NAME, create_refresh_token(account.id), path="/api/auth")
+        with patch.object(settings, "environment", "production"):
+            cookie = client.post("/api/auth/refresh").headers["set-cookie"]
+        for part in ("HttpOnly", "Secure", "SameSite=strict", "Path=/api/auth"):
+            self.assertIn(part, cookie)
 
     def test_logout_clears_refresh_cookie(self):
         with TestClient(create_app()) as client:

@@ -5,14 +5,24 @@ const apiBase =
   (import.meta.env.PROD
     ? "https://fortune-intern-developers-backend.vercel.app"
     : "");
-const tokenStorageKey = "fortune-intern-access-token";
+const signedInKey = "fortune-intern-signed-in";
+// The token lives only in this page's memory, where it cannot be read from storage later. After a
+// reload, the sign-in cookie (which scripts cannot read) is exchanged for a new one.
+let accessToken: string | null = null;
 let staffSession = "";
+// Tokens saved by earlier versions of the site.
+for (const name of ["localStorage", "sessionStorage"] as const) {
+  if (typeof window !== "undefined") window[name].removeItem("fortune-intern-access-token");
+}
 
 export function setStaffSession(token: string) {
   staffSession = token;
 }
 
 function apiUrl(path: string) {
+  // Sign-in calls go through this website's own address (see vercel.json), because Safari
+  // refuses the sign-in cookie when it comes from another site.
+  if (import.meta.env.PROD && path.startsWith("/api/auth/")) return path;
   return `${apiBase}/${path.replace(/^\/+/, "")}`;
 }
 
@@ -22,18 +32,24 @@ export function photoSource(photo: string | null) {
 }
 
 export function getAccessToken() {
-  return localStorage.getItem(tokenStorageKey) || sessionStorage.getItem(tokenStorageKey);
+  return accessToken;
+}
+
+/** Whether this browser has a session. Only a yes/no note is stored, never the token. */
+export function isSignedIn() {
+  return Boolean(accessToken || localStorage.getItem(signedInKey) || sessionStorage.getItem(signedInKey));
 }
 
 export function setAccessToken(token: string | null, rememberMe = true) {
-  localStorage.removeItem(tokenStorageKey);
-  sessionStorage.removeItem(tokenStorageKey);
+  accessToken = token;
+  localStorage.removeItem(signedInKey);
+  sessionStorage.removeItem(signedInKey);
   if (!token) {
     setStaffSession("");
     return;
   }
   const storage = rememberMe ? localStorage : sessionStorage;
-  storage.setItem(tokenStorageKey, token);
+  storage.setItem(signedInKey, "1");
 }
 
 export class ApiError extends Error {
@@ -73,6 +89,7 @@ const authRefreshRetryExemptPaths = new Set([
   "/api/auth/forgot-password",
   "/api/auth/reset-password",
   "/api/auth/refresh",
+  "/api/auth/logout",
 ]);
 
 function shouldSkipRefreshRetry(path: string) {
@@ -125,6 +142,7 @@ async function authorizedFetch(path: string, init: RequestInit) {
       credentials: "include",
     });
   };
+  if (!accessToken && isSignedIn() && !shouldSkipRefreshRetry(path)) await refreshAccessToken();
   const send = () => (repeatable ? fetchWithRetry(sendOnce) : sendOnce());
 
   const response = await send();
