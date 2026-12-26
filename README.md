@@ -148,6 +148,12 @@ image uploads. Apply the latest migration and allow that origin in the
 frontend's `img-src` CSP; the production backend domain is already allowed.
 
 `JWT_SECRET` must be at least 32 characters. The backend will refuse to start with the example placeholder or an insecure short value.
+Administrators (`is_admin` accounts and `ADMIN_EMAIL`) need an authenticator app code to open the admin workspace. The first staff sign-in emails a setup code (so Resend must be configured), then shows a QR code and eight one-time recovery codes. After ten wrong codes in 24 hours, only recovery codes are accepted. Administrators are emailed when a phone is connected, a recovery code is used, or that limit is reached. If an administrator loses both the phone and the recovery codes, or `JWT_SECRET` is changed, remove their setup in the database and let them sign in again to connect a new app:
+
+```sql
+DELETE FROM admin_two_factor WHERE user_id = (SELECT id FROM users WHERE email = 'admin@example.com');
+```
+
 Account deletion disables access immediately and retains account data for 30 days before scheduled permanent deletion. Configure `CRON_SECRET` in the production deployment; the daily Vercel Cron job uses it to authenticate the cleanup endpoint. Run the database migration after deployment so the deletion schedule can be stored.
 Set `TURNSTILE_SECRET_KEY` in the backend environment and `VITE_TURNSTILE_SITE_KEY` in the frontend build environment. Signup presents a Cloudflare Turnstile challenge when an IP exceeds 500 signup requests per minute. Password login also challenges elevated-risk client groups; configure both keys so users can complete those challenges.
 

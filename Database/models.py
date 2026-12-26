@@ -1,4 +1,4 @@
-from sqlalchemy import Boolean, Column, Date, DateTime, Float, ForeignKey, Index, Integer, JSON, LargeBinary, String, Text, Uuid, text
+from sqlalchemy import BigInteger, Boolean, Column, Date, DateTime, Float, ForeignKey, Index, Integer, JSON, LargeBinary, String, Text, Uuid, text
 from sqlmodel import Field, SQLModel
 from uuid import UUID, uuid4
 from datetime import date, datetime,timezone
@@ -22,6 +22,17 @@ class user(SQLModel, table=True):
     privacy_accepted_at: datetime | None = Field(default=None, sa_column=Column("privacy_accepted_at", DateTime(timezone=True), nullable=True))
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), sa_column=Column("created_at", DateTime(timezone=True), nullable=False))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), sa_column=Column("updated_at", DateTime(timezone=True), nullable=False))
+
+class admin_two_factor(SQLModel, table=True):
+    __tablename__ = "admin_two_factor"
+    user_id: UUID = Field(sa_column=Column("user_id", Uuid, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True))
+    # Encrypted. Two-factor sign-in is on once "secret" is set; "pending_secret" waits for its first correct code.
+    secret: str | None = Field(default=None, sa_column=Column("secret", String(255), nullable=True))
+    pending_secret: str | None = Field(default=None, sa_column=Column("pending_secret", String(255), nullable=True))
+    recovery_hashes: list[str] = Field(default_factory=list, sa_column=Column("recovery_hashes", JSON, nullable=False))
+    last_step: int = Field(default=0, sa_column=Column("last_step", BigInteger, nullable=False))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), sa_column=Column("updated_at", DateTime(timezone=True), nullable=False))
+
 
 class staff_invitation(SQLModel, table=True):
     __tablename__ = "staff_invitations"

@@ -79,22 +79,60 @@ def create_access_token(user_id: UUID, token_version: int = 0) -> str:
 STAFF_SESSION_SECONDS = 15 * 60
 
 
-def create_staff_session(user_id: UUID, token_version: int) -> str:
+def create_staff_session(user_id: UUID, token_version: int, *, two_factor: bool = False) -> str:
     return jwt.encode(
-        {"sub": str(user_id), "ver": token_version, "type": "staff",
+        {"sub": str(user_id), "ver": token_version, "type": "staff", "two_factor": two_factor,
          "exp": datetime.now(timezone.utc) + timedelta(seconds=STAFF_SESSION_SECONDS)},
         settings.jwt_secret,
         algorithm=settings.jwt_algorithm,
     )
 
 
-def verify_staff_session(token: str, user_id: UUID, token_version: int) -> bool:
+def verify_staff_session(token: str, user_id: UUID, token_version: int, *, need_two_factor: bool) -> bool:
     try:
         claims = jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm],
                             options={"require": ["exp", "sub", "ver", "type"]})
     except jwt.InvalidTokenError:
         return False
+    if need_two_factor and claims.get("two_factor") is not True:
+        return False
     return claims["type"] == "staff" and claims["sub"] == str(user_id) and claims["ver"] == token_version
+
+
+TWO_FACTOR_CHALLENGE_SECONDS = 10 * 60
+
+
+def _email_code_hash(user_id: UUID, code: str) -> str:
+    return hash_one_time_secret(code, f"two-factor-email\0{user_id}")
+
+
+def create_two_factor_challenge(user_id: UUID, token_version: int, stage: str, email_code: str = "") -> str:
+    """Proof that the earlier sign-in steps passed. stage is "email", "setup" or "verify"."""
+    return jwt.encode(
+        {"sub": str(user_id), "ver": token_version, "type": f"two-factor-{stage}",
+         "code": _email_code_hash(user_id, email_code) if stage == "email" else None,
+         "exp": datetime.now(timezone.utc) + timedelta(seconds=TWO_FACTOR_CHALLENGE_SECONDS)},
+        settings.jwt_secret,
+        algorithm=settings.jwt_algorithm,
+    )
+
+
+def two_factor_challenge_stage(token: str, user_id: UUID, token_version: int) -> str | None:
+    try:
+        claims = jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm],
+                            options={"require": ["exp", "sub", "ver", "type"]})
+    except jwt.InvalidTokenError:
+        return None
+    if claims["sub"] != str(user_id) or claims["ver"] != token_version:
+        return None
+    return {"two-factor-email": "email", "two-factor-setup": "setup",
+            "two-factor-verify": "verify"}.get(claims["type"])
+
+
+def email_code_matches(challenge: str, user_id: UUID, code: str) -> bool:
+    """Call only after two_factor_challenge_stage accepted this challenge as "email"."""
+    claims = jwt.decode(challenge, settings.jwt_secret, algorithms=[settings.jwt_algorithm])
+    return hmac.compare_digest(claims["code"], _email_code_hash(user_id, code))
 
 
 def create_refresh_token(

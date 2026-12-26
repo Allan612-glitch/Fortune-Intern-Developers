@@ -1,4 +1,6 @@
 from datetime import date
+import re
+from time import time
 from unittest import TestCase
 from unittest.mock import patch
 from uuid import UUID
@@ -11,6 +13,7 @@ from sqlmodel import Session, SQLModel, create_engine
 from Backend.api.routes import applications, auth, chapters, finance
 from Backend.core.config import settings
 from Backend.core.security import create_access_token, hash_password
+from Backend.core.two_factor import STEP_SECONDS, totp_code
 from Backend.database import get_session
 from Database.admin_records import FinanceRecord
 from Database.models import user
@@ -52,7 +55,17 @@ class ReleaseBoundaryTests(TestCase):
         headers = self.headers(self.admin)
         self.assertEqual(self.client.get("/api/chapters", headers=headers).status_code, 200)
         self.assertEqual(self.client.get("/api/chapters/admin", headers=headers).status_code, 403)
-        sign_in = self.client.post("/api/auth/staff-session", headers=headers, json={"password": self.password})
+        with (patch("Backend.api.routes.auth.email_configured", return_value=True),
+              patch("Backend.api.routes.auth.send_email") as mail):
+            sign_in = self.client.post("/api/auth/staff-session", headers=headers, json={"password": self.password})
+        emailed = re.search(r"\b\d{6}\b", mail.call_args.args[0]["text"]).group()
+        sign_in = self.client.post("/api/auth/staff-session/two-factor", headers=headers,
+                                   json={"challenge": sign_in.json()["challenge"], "code": emailed})
+        self.assertEqual(sign_in.status_code, 200, sign_in.text)
+        self.assertNotIn("token", sign_in.json())
+        code = totp_code(sign_in.json()["secret"], int(time()) // STEP_SECONDS)
+        sign_in = self.client.post("/api/auth/staff-session/two-factor", headers=headers,
+                                   json={"challenge": sign_in.json()["challenge"], "code": code})
         self.assertEqual(sign_in.status_code, 200, sign_in.text)
         headers["X-Staff-Session"] = sign_in.json()["token"]
         self.assertEqual(self.client.get("/api/chapters/admin", headers=headers).status_code, 200)
