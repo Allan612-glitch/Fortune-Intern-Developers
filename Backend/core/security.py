@@ -97,6 +97,30 @@ def verify_staff_session(token: str, user_id: UUID, token_version: int) -> bool:
     return claims["type"] == "staff" and claims["sub"] == str(user_id) and claims["ver"] == token_version
 
 
+TWO_FACTOR_CHALLENGE_SECONDS = 10 * 60
+
+
+def create_two_factor_challenge(user_id: UUID, token_version: int, stage: str) -> str:
+    """Proof that the first sign-in step passed. stage is "setup" or "verify"."""
+    return jwt.encode(
+        {"sub": str(user_id), "ver": token_version, "type": f"two-factor-{stage}",
+         "exp": datetime.now(timezone.utc) + timedelta(seconds=TWO_FACTOR_CHALLENGE_SECONDS)},
+        settings.jwt_secret,
+        algorithm=settings.jwt_algorithm,
+    )
+
+
+def two_factor_challenge_stage(token: str, user_id: UUID, token_version: int) -> str | None:
+    try:
+        claims = jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm],
+                            options={"require": ["exp", "sub", "ver", "type"]})
+    except jwt.InvalidTokenError:
+        return None
+    if claims["sub"] != str(user_id) or claims["ver"] != token_version:
+        return None
+    return {"two-factor-setup": "setup", "two-factor-verify": "verify"}.get(claims["type"])
+
+
 def create_refresh_token(
     user_id: UUID,
     token_version: int = 0,

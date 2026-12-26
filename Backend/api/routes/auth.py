@@ -19,6 +19,15 @@ from Backend.core.config import settings
 from Backend.core.audit import record_audit_event
 from Backend.core.mailer import email_configured, send_email
 from Backend.core.staff_access import staff_permissions
+from Backend.core.two_factor import (
+    decrypt_secret,
+    encrypt_secret,
+    hash_recovery_code,
+    matching_step,
+    new_recovery_codes,
+    new_secret,
+    setup_qr_code,
+)
 from Backend.core.login_risk import (
     LoginRisk,
     account_risk_key,
@@ -33,18 +42,20 @@ from Backend.core.security import (
     create_staff_session,
     STAFF_SESSION_SECONDS,
     create_trusted_device_token,
+    create_two_factor_challenge,
     get_user_id_from_refresh_token,
     get_user_id_from_token,
     hash_one_time_secret,
     hash_password,
     verify_one_time_secret,
+    two_factor_challenge_stage,
     unknown_account_hash,
     verify_password,
     verify_trusted_device_token,
 )
 from Backend.core.rate_limit import enforce_local_rate_limit, enforce_rate_limit
 from Backend.database import get_session
-from Database.models import consent_log, password_reset, registration_verification, user
+from Database.models import admin_two_factor, consent_log, password_reset, registration_verification, user
 from Database.schemas import (
     AccessTokenResponse,
     ForgotPasswordRequest,
@@ -94,10 +105,108 @@ def start_staff_session(
         confirmed = claims.get("sub") == account.google_sub and claims.get("email_verified") is True
     if not confirmed:
         raise HTTPException(403, "Could not confirm your staff sign-in")
+    if can_manage_staff(account):
+        # Administrators can do everything, so a password or Google sign-in alone is not enough.
+        two_factor = _locked_two_factor(session, account)
+        if two_factor and two_factor.secret:
+            return {"two_factor": "verify",
+                    "challenge": create_two_factor_challenge(account.id, account.token_version, "verify")}
+        two_factor = two_factor or admin_two_factor(user_id=account.id)
+        answer = _start_two_factor_setup(session, account, two_factor)
+        try:
+            session.commit()
+        except IntegrityError:
+            # A double click started this setup a moment earlier.
+            session.rollback()
+            raise HTTPException(409, "Please try again") from None
+        return answer
+    return _open_staff_session(session, request, account)
+
+
+def _open_staff_session(session: Session, request: Request, account: user) -> dict:
     record_audit_event(session, request, actor_id=account.id, action="auth.staff_session",
                        object_type="security", object_id=None)
     session.commit()
     return {"token": create_staff_session(account.id, account.token_version), "expires_in": STAFF_SESSION_SECONDS}
+
+
+def _locked_two_factor(session: Session, account: user) -> admin_two_factor | None:
+    """Locked until commit, so two requests at the same moment cannot use one code or restart a setup."""
+    return session.exec(
+        select(admin_two_factor).where(admin_two_factor.user_id == account.id)
+        .with_for_update().execution_options(populate_existing=True)
+    ).first()
+
+
+def _start_two_factor_setup(session: Session, account: user, two_factor: admin_two_factor) -> dict:
+    """The current authenticator keeps working until a code from the new one is entered."""
+    secret = new_secret()
+    two_factor.pending_secret = encrypt_secret(secret)
+    two_factor.updated_at = datetime.now(timezone.utc)
+    session.add(two_factor)
+    return {
+        "two_factor": "setup",
+        "challenge": create_two_factor_challenge(account.id, account.token_version, "setup"),
+        "secret": secret,
+        "qr_code": setup_qr_code(secret, account.email),
+    }
+
+
+class TwoFactorRequest(BaseModel):
+    challenge: str = Field(min_length=1, max_length=2048)
+    code: str = Field(min_length=6, max_length=32)
+
+
+@router.post("/staff-session/two-factor")
+def finish_staff_session(
+    payload: TwoFactorRequest,
+    request: Request,
+    account: user = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    if not can_manage_staff(account):
+        raise HTTPException(403, "Administrator access required")
+    enforce_rate_limit(session, request, "staff-two-factor", str(account.id),
+                       ip_limit=100, identity_limit=8, window_seconds=900)
+    stage = two_factor_challenge_stage(payload.challenge, account.id, account.token_version)
+    two_factor = _locked_two_factor(session, account)
+    stored = two_factor and (two_factor.pending_secret if stage == "setup" else two_factor.secret)
+    if stage is None or not stored:
+        raise HTTPException(403, detail={"code": "two_factor_restart", "message": "This sign-in expired. Please start again."})
+
+    code = "".join(payload.code.split())
+    secret = decrypt_secret(stored)
+    # A new authenticator has no used codes yet.
+    step = matching_step(secret, code, 0 if stage == "setup" else two_factor.last_step) if secret else None
+    if step is not None:
+        two_factor.last_step = step
+        two_factor.updated_at = datetime.now(timezone.utc)
+        recovery_codes = None
+        if stage == "setup":
+            recovery_codes = new_recovery_codes()
+            two_factor.secret, two_factor.pending_secret = two_factor.pending_secret, None
+            two_factor.recovery_hashes = [hash_recovery_code(value) for value in recovery_codes]
+            record_audit_event(session, request, actor_id=account.id, action="auth.two_factor.enabled",
+                               object_type="security", object_id=str(account.id))
+        session.add(two_factor)
+        answer = _open_staff_session(session, request, account)
+        return {**answer, "recovery_codes": recovery_codes} if recovery_codes else answer
+
+    recovery_hash = hash_recovery_code(code)
+    if stage == "verify" and recovery_hash in two_factor.recovery_hashes:
+        # The phone is gone: this code is used up and a new authenticator must be connected.
+        two_factor.recovery_hashes = [value for value in two_factor.recovery_hashes if value != recovery_hash]
+        answer = _start_two_factor_setup(session, account, two_factor)
+        record_audit_event(session, request, actor_id=account.id, action="auth.two_factor.recovery",
+                           object_type="security", object_id=str(account.id))
+        session.commit()
+        return answer
+
+    record_audit_event(session, request, actor_id=account.id, action="auth.two_factor",
+                       object_type="security", object_id=str(account.id), result="failure",
+                       context={"error_category": "invalid_code"})
+    session.commit()
+    raise HTTPException(403, "That code is not correct. Wait for a new code and try again.")
 
 
 class AccountDeletionRequest(BaseModel):

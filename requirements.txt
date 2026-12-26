@@ -2,6 +2,7 @@ fastapi==0.141.1
 uvicorn[standard]==0.52.4
 starlette==1.6.0
 google-auth==2.59.1
+cryptography==50.0.2
 sqlmodel==0.0.42
 psycopg[binary]==3.3.5
 alembic==1.19.2
