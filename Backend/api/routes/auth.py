@@ -9,7 +9,7 @@ from fastapi.security import HTTPAuthorizationCredentials
 from google.auth.exceptions import GoogleAuthError, TransportError
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token
-from sqlalchemy import update
+from sqlalchemy import func, update
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
@@ -43,6 +43,7 @@ from Backend.core.security import (
     STAFF_SESSION_SECONDS,
     create_trusted_device_token,
     create_two_factor_challenge,
+    email_code_matches,
     get_user_id_from_refresh_token,
     get_user_id_from_token,
     hash_one_time_secret,
@@ -55,7 +56,7 @@ from Backend.core.security import (
 )
 from Backend.core.rate_limit import enforce_local_rate_limit, enforce_rate_limit
 from Backend.database import get_session
-from Database.models import admin_two_factor, consent_log, password_reset, registration_verification, user
+from Database.models import admin_two_factor, audit_event, consent_log, password_reset, registration_verification, user
 from Database.schemas import (
     AccessTokenResponse,
     ForgotPasswordRequest,
@@ -76,6 +77,7 @@ router = APIRouter(prefix="/api/auth", tags=["authentication"])
 logger = logging.getLogger(__name__)
 REFRESH_COOKIE_NAME = "fortune-intern-refresh-token"
 RESEND_COOLDOWN = timedelta(seconds=60)
+TWO_FACTOR_DAILY_FAILURES = 10
 
 
 class StaffSessionRequest(BaseModel):
@@ -111,23 +113,67 @@ def start_staff_session(
         if two_factor and two_factor.secret:
             return {"two_factor": "verify",
                     "challenge": create_two_factor_challenge(account.id, account.token_version, "verify")}
-        two_factor = two_factor or admin_two_factor(user_id=account.id)
-        answer = _start_two_factor_setup(session, account, two_factor)
-        try:
-            session.commit()
-        except IntegrityError:
-            # A double click started this setup a moment earlier.
-            session.rollback()
-            raise HTTPException(409, "Please try again") from None
-        return answer
+        # Someone who only knows the password must not be able to connect their own phone.
+        session.commit()
+        code = f"{randbelow(1_000_000):06d}"
+        _send_two_factor_code(account.email, code)
+        return {"two_factor": "email",
+                "challenge": create_two_factor_challenge(account.id, account.token_version, "email", code)}
     return _open_staff_session(session, request, account)
 
 
-def _open_staff_session(session: Session, request: Request, account: user) -> dict:
+def _open_staff_session(session: Session, request: Request, account: user, *, two_factor: bool = False) -> dict:
     record_audit_event(session, request, actor_id=account.id, action="auth.staff_session",
                        object_type="security", object_id=None)
     session.commit()
-    return {"token": create_staff_session(account.id, account.token_version), "expires_in": STAFF_SESSION_SECONDS}
+    return {"token": create_staff_session(account.id, account.token_version, two_factor=two_factor),
+            "expires_in": STAFF_SESSION_SECONDS}
+
+
+def _send_two_factor_code(email: str, code: str) -> None:
+    if not email_configured():
+        raise HTTPException(503, "Email delivery is not configured, so two-step sign-in cannot be set up")
+    try:
+        send_email({
+            "from": settings.resend_from_email,
+            "to": [email],
+            "subject": "Your administrator setup code",
+            "text": (
+                f"Your code to set up two-step sign-in for Fortune Intern Network is {code}. "
+                "It expires in 10 minutes.\n\n"
+                "If you did not just sign in to the staff workspace, someone knows your password: change it now."
+            ),
+        })
+    except Exception as error:
+        logger.exception("Failed to send two-factor setup code")
+        raise HTTPException(503, "We could not send your setup code. Please try again in a moment.") from error
+
+
+def _send_two_factor_alert(email: str, event: str) -> None:
+    """Best effort: a mail problem must not stop an administrator from signing in."""
+    if not email_configured():
+        logger.warning("Skipping two-factor alert: email is not configured")
+        return
+    try:
+        send_email({
+            "from": settings.resend_from_email,
+            "to": [email],
+            "subject": "Security alert for your administrator account",
+            "text": (
+                f"{event}\n\nIf this was you, there is nothing to do. If it was not you, reset your password "
+                f"now at {settings.frontend_url}/login and tell the other administrators."
+            ),
+        })
+    except Exception:
+        logger.exception("Failed to send two-factor alert")
+
+
+def _two_factor_failures_today(session: Session, account: user) -> int:
+    return session.exec(select(func.count(audit_event.id)).where(
+        audit_event.object_type == "security", audit_event.object_id == str(account.id),
+        audit_event.action == "auth.two_factor", audit_event.result == "failure",
+        audit_event.created_at > datetime.now(timezone.utc) - timedelta(days=1),
+    )).one()
 
 
 def _locked_two_factor(session: Session, account: user) -> admin_two_factor | None:
@@ -170,14 +216,32 @@ def finish_staff_session(
                        ip_limit=100, identity_limit=8, window_seconds=900)
     stage = two_factor_challenge_stage(payload.challenge, account.id, account.token_version)
     two_factor = _locked_two_factor(session, account)
-    stored = two_factor and (two_factor.pending_secret if stage == "setup" else two_factor.secret)
-    if stage is None or not stored:
+    if stage == "email":
+        usable = not (two_factor and two_factor.secret)
+    else:
+        usable = bool(two_factor and (two_factor.pending_secret if stage == "setup" else two_factor.secret))
+    if stage is None or not usable:
         raise HTTPException(403, detail={"code": "two_factor_restart", "message": "This sign-in expired. Please start again."})
 
     code = "".join(payload.code.split())
-    secret = decrypt_secret(stored)
-    # A new authenticator has no used codes yet.
-    step = matching_step(secret, code, 0 if stage == "setup" else two_factor.last_step) if secret else None
+    # Short codes could be guessed over many days. Recovery codes are too long for that, so they still work.
+    failures = _two_factor_failures_today(session, account)
+    blocked = failures >= TWO_FACTOR_DAILY_FAILURES
+    step = None
+    if stage == "email":
+        if not blocked and email_code_matches(payload.challenge, account.id, code):
+            answer = _start_two_factor_setup(session, account, two_factor or admin_two_factor(user_id=account.id))
+            try:
+                session.commit()
+            except IntegrityError:
+                # A double click started this setup a moment earlier.
+                session.rollback()
+                raise HTTPException(409, "Please try again") from None
+            return answer
+    elif not blocked:
+        secret = decrypt_secret(two_factor.pending_secret if stage == "setup" else two_factor.secret)
+        # A new authenticator has no used codes yet.
+        step = matching_step(secret, code, 0 if stage == "setup" else two_factor.last_step) if secret else None
     if step is not None:
         two_factor.last_step = step
         two_factor.updated_at = datetime.now(timezone.utc)
@@ -189,8 +253,11 @@ def finish_staff_session(
             record_audit_event(session, request, actor_id=account.id, action="auth.two_factor.enabled",
                                object_type="security", object_id=str(account.id))
         session.add(two_factor)
-        answer = _open_staff_session(session, request, account)
-        return {**answer, "recovery_codes": recovery_codes} if recovery_codes else answer
+        answer = _open_staff_session(session, request, account, two_factor=True)
+        if recovery_codes:
+            _send_two_factor_alert(account.email, "An authenticator app was connected to your administrator account.")
+            return {**answer, "recovery_codes": recovery_codes}
+        return answer
 
     recovery_hash = hash_recovery_code(code)
     if stage == "verify" and recovery_hash in two_factor.recovery_hashes:
@@ -200,13 +267,19 @@ def finish_staff_session(
         record_audit_event(session, request, actor_id=account.id, action="auth.two_factor.recovery",
                            object_type="security", object_id=str(account.id))
         session.commit()
+        _send_two_factor_alert(account.email, "A recovery code was used to sign in to your administrator account.")
         return answer
 
+    if blocked:
+        raise HTTPException(429, "Too many wrong codes in the last 24 hours. Use a recovery code, or try again later.")
     record_audit_event(session, request, actor_id=account.id, action="auth.two_factor",
                        object_type="security", object_id=str(account.id), result="failure",
                        context={"error_category": "invalid_code"})
     session.commit()
-    raise HTTPException(403, "That code is not correct. Wait for a new code and try again.")
+    if failures + 1 == TWO_FACTOR_DAILY_FAILURES:
+        _send_two_factor_alert(account.email, "Someone who knows your password entered too many wrong sign-in codes. "
+                               "App codes are blocked for up to 24 hours; recovery codes still work.")
+    raise HTTPException(403, "That code is not correct. Check for the newest code and try again.")
 
 
 class AccountDeletionRequest(BaseModel):

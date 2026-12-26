@@ -1,19 +1,21 @@
 import base64
+import re
 import unittest
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
+from sqlalchemy import delete
 from sqlalchemy.pool import StaticPool
 from sqlmodel import Session, SQLModel, create_engine, select
 
 from Backend.core import rate_limit
 from Backend.core.account_deletion import purge_account
 from Backend.core.config import settings
-from Backend.core.security import create_access_token, create_two_factor_challenge, hash_password
+from Backend.core.security import create_access_token, create_staff_session, create_two_factor_challenge, hash_password
 from Backend.core.two_factor import STEP_SECONDS, matching_step, totp_code
 from Backend.database import get_session
 from Backend.main import create_app
-from Database.models import admin_two_factor, user
+from Database.models import admin_two_factor, audit_event, rate_limit_bucket, user
 
 PASSWORD = "fixture-password-123!"
 START = 1_800_000_000
@@ -43,6 +45,12 @@ class AdminTwoFactorTests(unittest.TestCase):
         clock = patch("Backend.core.two_factor.time", side_effect=lambda: self.now)
         clock.start()
         self.addCleanup(clock.stop)
+        mail = patch("Backend.api.routes.auth.send_email")
+        self.mail = mail.start()
+        self.addCleanup(mail.stop)
+        configured = patch("Backend.api.routes.auth.email_configured", return_value=True)
+        configured.start()
+        self.addCleanup(configured.stop)
         app = create_app()
 
         def sessions():
@@ -77,14 +85,34 @@ class AdminTwoFactorTests(unittest.TestCase):
     def code(self, secret):
         return totp_code(secret, self.now // STEP_SECONDS)
 
+    def last_mail(self):
+        return self.mail.call_args.args[0]
+
+    def emailed_code(self):
+        return re.search(r"\b\d{6}\b", self.last_mail()["text"]).group()
+
+    def start_setup(self, account=None):
+        first = self.start(account)
+        self.assertEqual(set(first), {"two_factor", "challenge"})
+        self.assertEqual(first["two_factor"], "email")
+        answer = self.finish(first["challenge"], self.emailed_code(), account)
+        self.assertEqual(answer.status_code, 200, answer.text)
+        return answer.json()
+
+    def fail_codes(self, count):
+        with Session(self.engine) as session:
+            session.add_all(audit_event(actor_id=self.admin.id, action="auth.two_factor", object_type="security",
+                                        object_id=str(self.admin.id), result="failure") for _ in range(count))
+            session.commit()
+
     def enroll(self):
-        setup = self.start()
+        setup = self.start_setup()
         done = self.finish(setup["challenge"], self.code(setup["secret"]))
         self.assertEqual(done.status_code, 200, done.text)
         return setup, done.json()
 
     def test_password_alone_never_opens_the_admin_workspace(self):
-        setup = self.start()
+        setup = self.start_setup()
         self.assertEqual(setup["two_factor"], "setup")
         self.assertNotIn("token", setup)
         headers = {**self.headers(), "X-Staff-Session": setup["challenge"]}
@@ -110,13 +138,68 @@ class AdminTwoFactorTests(unittest.TestCase):
                     return_value={"sub": "google-id", "email_verified": True})):
             answer = self.client.post("/api/auth/staff-session", headers=self.headers(),
                                       json={"google_access_token": "google-token"})
-        self.assertEqual(answer.json()["two_factor"], "setup")
-        self.assertNotIn("token", answer.json())
+        self.assertEqual(set(answer.json()), {"two_factor", "challenge"})
 
     def test_the_owner_named_in_settings_needs_a_code(self):
         owner = self.account("owner@example.test")
         with patch.object(settings, "admin_email", "owner@example.test"):
-            self.assertEqual(self.start(owner)["two_factor"], "setup")
+            self.assertEqual(self.start(owner)["two_factor"], "email")
+
+    def test_the_password_alone_cannot_connect_a_phone(self):
+        first = self.start()
+        self.assertEqual(self.last_mail()["to"], ["admin@example.test"])
+        right = self.emailed_code()
+        wrong = f"{(int(right) + 1) % 1_000_000:06d}"
+        refused = self.finish(first["challenge"], wrong)
+        self.assertEqual(refused.status_code, 403)
+        self.assertNotIn("secret", refused.text)
+        with Session(self.engine) as session:
+            self.assertIsNone(session.exec(select(admin_two_factor)).first())
+
+    def test_an_emailed_code_cannot_replace_a_working_authenticator(self):
+        first = self.start()
+        code = self.emailed_code()
+        setup = self.finish(first["challenge"], code).json()
+        self.assertEqual(self.finish(setup["challenge"], self.code(setup["secret"])).status_code, 200)
+        self.assertEqual(self.finish(first["challenge"], code).status_code, 403)
+
+    def test_setup_waits_when_the_email_cannot_be_sent(self):
+        self.mail.side_effect = RuntimeError("mail is down")
+        answer = self.client.post("/api/auth/staff-session", headers=self.headers(), json={"password": PASSWORD})
+        self.assertEqual(answer.status_code, 503)
+
+    def test_wrong_codes_are_limited_per_day_but_recovery_codes_still_work(self):
+        setup, done = self.enroll()
+        self.now += STEP_SECONDS
+        challenge = self.start()["challenge"]
+        self.fail_codes(9)
+        self.assertEqual(self.finish(challenge, "not-it").status_code, 403)
+        self.assertIn("too many wrong", self.last_mail()["text"])
+        self.assertEqual(self.finish(challenge, self.code(setup["secret"])).status_code, 429)
+        self.assertEqual(self.finish(challenge, done["recovery_codes"][0]).status_code, 200)
+
+    def test_emailed_codes_share_the_daily_limit(self):
+        challenge = self.start()["challenge"]
+        self.fail_codes(10)
+        self.assertEqual(self.finish(challenge, self.emailed_code()).status_code, 429)
+
+    def test_the_admin_is_told_about_new_phones_and_recovery_codes(self):
+        _, done = self.enroll()
+        self.assertIn("authenticator app was connected", self.last_mail()["text"])
+        self.mail.side_effect = RuntimeError("mail is down")
+        self.assertEqual(self.finish(self.start()["challenge"], done["recovery_codes"][0]).status_code, 200)
+        self.assertIn("recovery code was used", self.last_mail()["text"])
+
+    def test_a_staff_session_stops_working_when_its_owner_becomes_an_admin(self):
+        staff = self.account("staff@example.test", staff_role="support", staff_status="active")
+        headers = {**self.headers(staff), "X-Staff-Session": self.start(staff)["token"]}
+        self.assertEqual(self.client.get("/api/admin/support", headers=headers).status_code, 200)
+        with Session(self.engine) as session:
+            session.get(user, staff.id).is_admin = True
+            session.commit()
+        self.assertEqual(self.client.get("/api/admin/support", headers=headers).status_code, 403)
+        headers["X-Staff-Session"] = create_staff_session(staff.id, 0, two_factor=True)
+        self.assertEqual(self.client.get("/api/admin/support", headers=headers).status_code, 200)
 
     def test_a_code_works_once(self):
         setup, _ = self.enroll()
@@ -151,6 +234,9 @@ class AdminTwoFactorTests(unittest.TestCase):
         self.now += STEP_SECONDS
         self.assertEqual(self.finish(challenge, self.code(setup["secret"])).status_code, 200)
 
+        with Session(self.engine) as session:
+            session.execute(delete(rate_limit_bucket))  # A later quarter of an hour.
+            session.commit()
         self.assertEqual(self.finish(new["challenge"], self.code(new["secret"])).status_code, 200)
         self.now += STEP_SECONDS
         self.assertEqual(self.finish(challenge, self.code(setup["secret"])).status_code, 403)

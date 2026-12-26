@@ -3,7 +3,7 @@ import { useState, type FormEvent } from "react";
 import { ApiError, apiRequest } from "../services/api";
 
 type Credentials = { password: string } | { google_access_token: string };
-type Challenge = { two_factor: "setup" | "verify"; challenge: string; secret?: string; qr_code?: string };
+type Challenge = { two_factor: "email" | "setup" | "verify"; challenge: string; secret?: string; qr_code?: string };
 type Unlocked = { token: string; expires_in: number; recovery_codes?: string[] };
 type Props = {
   onUnlock: (token: string, expiresIn: number) => void;
@@ -80,16 +80,17 @@ export default function StaffSessionPage({ onUnlock, onCancel }: Props) {
 
   if (challenge) return <main className="grid min-h-screen place-items-center bg-cream p-4">
     <form onSubmit={submitCode} className="grid w-full max-w-sm gap-4 rounded-xl border border-border bg-white p-5">
-      <h1 className="text-xl font-bold">{challenge.two_factor === "setup" ? "Set up two-step sign-in" : "Enter your code"}</h1>
+      <h1 className="text-xl font-bold">{challenge.two_factor === "setup" ? "Set up two-step sign-in" : challenge.two_factor === "email" ? "Check your email" : "Enter your code"}</h1>
       {challenge.two_factor === "setup" ? <>
         <p className="text-sm text-muted-foreground">Administrators need an authenticator app, such as Google Authenticator. Scan this picture with the app, then type the 6-digit code it shows.</p>
         <img src={challenge.qr_code} alt="QR code for your authenticator app" className="mx-auto h-48 w-48" />
         <p className="text-sm text-muted-foreground">Cannot scan it? Type this key into the app:
           <span className="mt-1 block break-all font-mono text-foreground">{challenge.secret}</span></p>
-      </> : <p className="text-sm text-muted-foreground">Open your authenticator app and type the 6-digit code. Lost your phone? Type a recovery code instead.</p>}
+      </> : challenge.two_factor === "email" ? <p className="text-sm text-muted-foreground">Before you connect an authenticator app, type the 6-digit code we sent to your email. It expires in 10 minutes.</p>
+        : <p className="text-sm text-muted-foreground">Open your authenticator app and type the 6-digit code. Lost your phone? Type a recovery code instead.</p>}
       <label className="grid gap-1">Code
         <input key={challenge.challenge} type="text" autoComplete="one-time-code" autoCapitalize="none" spellCheck={false}
-          inputMode={challenge.two_factor === "setup" ? "numeric" : "text"} autoFocus required minLength={6} maxLength={32}
+          inputMode={challenge.two_factor === "verify" ? "text" : "numeric"} autoFocus required minLength={6} maxLength={32}
           value={code} onChange={event => setCode(event.target.value)} className="rounded-lg border border-border p-3" />
       </label>
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}

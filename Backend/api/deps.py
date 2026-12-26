@@ -39,7 +39,8 @@ def get_current_user(
     # Per account only: students on one campus network share an IP address.
     enforce_local_rate_limit("authenticated-api", str(account.id), limit=120, window_seconds=60)
     if staff_session_required(request.method, request.url.path) and not verify_staff_session(
-        request.headers.get("X-Staff-Session", ""), account.id, account.token_version
+        request.headers.get("X-Staff-Session", ""), account.id, account.token_version,
+        need_two_factor=can_manage_staff(account),
     ):
         raise HTTPException(403, detail={"code": "staff_session_required", "message": "Sign in to the staff workspace"})
     return account
